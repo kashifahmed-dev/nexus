@@ -16,7 +16,7 @@ import { sendWsJson } from "@/services/ws.service";
 import { IconStopwatch } from "@tabler/icons-react";
 
 export type ModelType = {
-  provider: "gemini" | "local_gemini";
+  provider: "gemini" | "apinex";
   name: string;
   displayName: string;
   isLiveModel: boolean;
@@ -25,38 +25,32 @@ export type ModelType = {
 const Models: ModelType[] = [
   {
     provider: "gemini",
-    name: "gemini-3.6-flash",
+    name: "gemini-3.5-flash-lite",
     displayName: "Nexus (Stable)",
     isLiveModel: false,
   },
   {
     provider: "gemini",
-    name: "gemini-3.7-flash",
-    displayName: "Nexus (Smart)",
+    name: "gemini-3.6-flash",
+    displayName: "Nexus (Balanced)",
     isLiveModel: false,
   },
   {
     provider: "gemini",
-    name: "gemini-3.1-pro",
-    displayName: "Nexus (Pro)",
-    isLiveModel: false,
-  },
-  {
-    provider: "gemini",
-    name: "gemini-3.5-flash-lite",
+    name: "gemini-3.8-live",
     displayName: "Nexus (Fast)",
+    isLiveModel: true,
+  },
+  {
+    provider: "apinex",
+    name: "free/deepseek-v4-pro-0813",
+    displayName: "Nexus (Smart)",
     isLiveModel: false,
   },
   {
     provider: "gemini",
     name: "gemini-3.1-flash-live-preview",
     displayName: "Nexus (Experimental)",
-    isLiveModel: true,
-  },
-  {
-    provider: "gemini",
-    name: "gemini-3.8-live",
-    displayName: "Nexus (Latest)",
     isLiveModel: true,
   },
 ];

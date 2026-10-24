@@ -202,15 +202,19 @@ export class AskAI {
         ...this.commandRunningMsgs,
       ];
       this.BroadCastTheState();
-      this.aiResponse = await callAI(this.model.provider, {
+      const isExecuting = this.retries > 0;
+      const provider = isExecuting ? "gemini" : this.model.provider;
+      const modelName = isExecuting ? "gemini-3.8-live" : this.model.name;
+      const isLive = isExecuting ? true : this.model.isLiveModel;
+      this.aiResponse = await callAI(provider, {
         userId: this.userId,
         chatMessages: ChatMsgs,
         session: this.sessionId,
         instructions: this.systemInstructions,
         isJson: true,
-        isLiveModel: this.model.isLiveModel,
+        isLiveModel: isLive,
         retryCount: 0,
-        model: this.model.name,
+        model: modelName,
       });
       const { cmd, workingon, msg, success } = this.aiResponse;
       let action = "";

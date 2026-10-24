@@ -14,7 +14,10 @@ import {
   GEMINI_API_DIALYUI,
   initializeKeys,
 } from "../../EnvVariables.js";
+import { Rotator } from "../Helper/keyRotator.js";
+import { GeminiModelsTypes } from "../Types/AIProviders.js";
 await initializeKeys();
+
 export const GEMINI_API_KEYS = [
   GEMINI_API_Main_Acc,
   GEMINI_API_Don_Acc,
@@ -25,16 +28,24 @@ export const GEMINI_API_KEYS = [
   GEMINI_API_DIALYUI,
 ].filter(Boolean) as string[];
 
-export type GeminiModelsTypes =
-  | "gemini-3.7-flash"
-  | "gemini-3.6-flash"
-  | "gemini-3.5-flash"
-  | "gemini-3.5-flash-lite"
-  | "gemini-3.1-flash-lite"
-  | "gemini-3.1-pro"
-  | "gemini-3.1-pro-preview"
-  | "gemini-3.1-flash-live-preview"
-  | "gemini-3.8-live";
+export const models = [
+  "gemini-3.6-flash",
+  "gemini-3.7-flash",
+  "gemini-3.5-flash",
+  "gemini-3.5-flash-lite",
+  "gemini-3.1-flash-lite",
+  "gemini-3.1-pro",
+  "gemini-3.1-pro-preview",
+  "gemini-3.1-flash-live-preview",
+];
+
+const geminiKeysRotator = new Rotator(GEMINI_API_KEYS, models, "Gemini");
+const livegeminikeysRotator = new Rotator(
+  GEMINI_API_KEYS,
+  ["gemini-3.8-live"],
+  "GEMINI LIVE",
+);
+
 type GeminiAICallOptions = {
   chatMessages: Array<{ role: string; content: string }>;
   retryCount: number;
@@ -43,34 +54,27 @@ type GeminiAICallOptions = {
   isJson: boolean;
   keyIndex?: number;
 };
+
 export const geminiAICall = async ({
   chatMessages,
   retryCount = 0,
   model,
   instructionString = instructions,
   isJson = true,
-  keyIndex = 0,
 }: GeminiAICallOptions): Promise<GeminiResponse> => {
-  const maxKeys = Math.max(GEMINI_API_KEYS.length, 1);
-  const safeKeyIndex =
-    GEMINI_API_KEYS.length > 0 ? keyIndex % GEMINI_API_KEYS.length : 0;
-  const Current_API_KEY = GEMINI_API_KEYS[safeKeyIndex] || GEMINI_API_Main_Acc;
-  console.log(
-    `[GEMINI AI CALL] Model: ${model} | KeyIndex: ${safeKeyIndex} | Retry: ${retryCount}`,
-  );
-  if (retryCount >= maxKeys) {
+  if (retryCount >= geminiKeysRotator.totalKeys) {
     return {
       success: false,
       content: {
         cmd: "",
-        msg: "Gemini API Failed or Rate Limited!",
+        msg: "All Gemini Keys Rate Limited!",
         workingon: "",
       },
-      usedKeyIndex: safeKeyIndex,
     };
   }
+  const Current_API_KEY = geminiKeysRotator.getNextKey();
 
-  let targetModel = model || "gemini-3.7-flash";
+  let targetModel = model || "gemini-3.5-flash-lite";
   if (targetModel === "gemini-3.1-pro") {
     targetModel = "gemini-3.1-pro-preview";
   }
@@ -100,8 +104,6 @@ export const geminiAICall = async ({
           Authorization: `Bearer ${Current_API_KEY}`,
           "Content-Type": "application/json",
         },
-        // uncomment if you want to use the proxy
-        // httpsAgent: agent,
       },
     );
 
@@ -126,42 +128,37 @@ export const geminiAICall = async ({
     return {
       content: parsedContent,
       success: true,
-      usedKeyIndex: safeKeyIndex,
     };
   } catch (error: any) {
     console.error("[GEMINI AI] API CALL FAILED");
 
     const status = error.response?.status;
-    const errorMsg = error.message || "";
-    const errorData = JSON.stringify(error.response?.data || "");
-    const isParseError = error instanceof SyntaxError;
+    const errorStr =
+      `${error.message || ""} ${JSON.stringify(error.response?.data || "")}`.toLowerCase();
 
-    // Detect Service Busy, Overloaded, Rate Limits (429), or Quota Exceeded
+    // 1. Guard: If prompt is physically too long for context window, DO NOT retry across keys!
+    if (/context_length|too many tokens|maximum context/i.test(errorStr)) {
+      return {
+        success: false,
+        content: {
+          cmd: "",
+          msg: "⚠️ Conversation exceeds model token limit. Please start a new chat!",
+          workingon: "",
+        },
+      };
+    }
+
+    const errorCodes: number[] = [401, 403, 429, 500, 502, 503, 504];
     const isRetryableError =
-      status === 429 ||
-      status === 401 ||
-      status === 403 ||
-      status === 404 ||
-      status === 503 ||
-      status === 500 ||
-      status === 504 ||
-      error.code === "ECONNABORTED" ||
-      error.code === "ETIMEDOUT" ||
-      errorMsg.toLowerCase().includes("overloaded") ||
-      errorMsg.toLowerCase().includes("busy") ||
-      errorMsg.toLowerCase().includes("capacity") ||
-      errorMsg.toLowerCase().includes("unavailable") ||
-      errorData.includes("RESOURCE_EXHAUSTED") ||
-      errorData.includes("UNAVAILABLE") ||
-      errorData.toLowerCase().includes("overloaded") ||
-      errorData.toLowerCase().includes("quota") ||
-      isParseError;
+      errorCodes.includes(status) ||
+      /overloaded|busy|capacity|unavailable|quota|exhausted|timeout|econn/i.test(
+        errorStr,
+      ) ||
+      error instanceof SyntaxError;
 
-    const maxKeys = Math.max(GEMINI_API_KEYS.length, 1);
-    if (isRetryableError && retryCount < maxKeys - 1) {
-      const nextKeyIndex = (safeKeyIndex + 1) % maxKeys;
+    if (isRetryableError && retryCount < geminiKeysRotator.totalKeys - 1) {
       console.warn(
-        `[GEMINI AI] Service busy or rate-limited (${status || errorMsg}). Silently switching to key index ${nextKeyIndex} (Attempt ${retryCount + 1}/${maxKeys})...`,
+        `[GEMINI AI] Service busy/rate-limited. Switching to next key (Attempt ${retryCount + 1}/${geminiKeysRotator.totalKeys})...`,
       );
       await new Promise((resolve) => setTimeout(resolve, 800));
       return geminiAICall({
@@ -170,34 +167,11 @@ export const geminiAICall = async ({
         model,
         instructionString,
         isJson,
-        keyIndex: nextKeyIndex,
       });
     }
 
     let userFriendlyMsg =
       "AI service encountered an unexpected error. Please try again.";
-
-    if (
-      status === 429 ||
-      errorData.includes("RESOURCE_EXHAUSTED") ||
-      errorMsg.includes("quota")
-    ) {
-      userFriendlyMsg =
-        "AI request limit or quota exceeded. Please wait a few moments before trying again.";
-    } else if (status === 401 || status === 403) {
-      userFriendlyMsg =
-        "AI authentication error. Please verify your API key in configuration.";
-    } else if (
-      status === 503 ||
-      status === 500 ||
-      error.code === "ECONNABORTED"
-    ) {
-      userFriendlyMsg =
-        "AI service is currently busy or experiencing high traffic. Please try again shortly.";
-    } else if (error instanceof SyntaxError) {
-      userFriendlyMsg =
-        "AI response format was invalid. Please try rephrasing your request.";
-    }
 
     if (error.response) {
       console.error("[GEMINI AI] Status:", error.response.status);
@@ -212,7 +186,6 @@ export const geminiAICall = async ({
         msg: userFriendlyMsg,
         workingon: "",
       },
-      usedKeyIndex: safeKeyIndex,
     };
   }
 };
@@ -223,26 +196,18 @@ export const liveGeminiAICall = async ({
   model = "gemini-3.8-live",
   instructionString = instructions,
   isJson = true,
-  keyIndex = 0,
 }: GeminiAICallOptions): Promise<GeminiResponse> => {
-  const maxKeys = Math.max(GEMINI_API_KEYS.length, 1);
-  const safeKeyIndex =
-    GEMINI_API_KEYS.length > 0 ? keyIndex % GEMINI_API_KEYS.length : 0;
-  const Current_API_KEY = GEMINI_API_KEYS[safeKeyIndex] || GEMINI_API_Main_Acc;
-  console.log(
-    `[GEMINI LIVE AI CALL] Model: ${model} | KeyIndex: ${safeKeyIndex} | Retry: ${retryCount}`,
-  );
-
-  if (retryCount >= maxKeys) {
+  if (retryCount >= livegeminikeysRotator.totalKeys) {
     return {
       success: false,
       content: {
         cmd: "",
-        msg: "Gemini Live API Failed or Rate Limited!",
+        msg: "All Gemini Live Keys Rate Limited!",
         workingon: "",
       },
     };
   }
+  const Current_API_KEY = livegeminikeysRotator.getNextKey();
 
   const ai = new GoogleGenAI({
     apiKey: Current_API_KEY,
@@ -299,26 +264,8 @@ export const liveGeminiAICall = async ({
             console.error("[GEMINI LIVE] Error:", error);
           },
           onclose: async (event: any) => {
-            // Prioritize modelTurnText; fallback to audio transcription
             const textToParse =
               modelTurnText.trim() || transcriptionText.trim();
-
-            if (!textToParse && retryCount < maxKeys - 1) {
-              const nextKeyIndex = (safeKeyIndex + 1) % maxKeys;
-              console.warn(
-                `[GEMINI LIVE] Empty response / closed early (code ${event?.code}). Retrying with next key index ${nextKeyIndex}... (Attempt ${retryCount + 1}/${maxKeys})`,
-              );
-              await new Promise((r) => setTimeout(r, 1500));
-              const retryRes = await liveGeminiAICall({
-                chatMessages,
-                retryCount: retryCount + 1,
-                model,
-                instructionString,
-                isJson,
-                keyIndex: nextKeyIndex,
-              });
-              return resolve(retryRes);
-            }
 
             let parsedContent: any;
             if (isJson) {
@@ -341,7 +288,6 @@ export const liveGeminiAICall = async ({
             resolve({
               content: parsedContent,
               success: Boolean(textToParse),
-              usedKeyIndex: safeKeyIndex,
             });
           },
         },
@@ -376,23 +322,6 @@ export const liveGeminiAICall = async ({
       });
     } catch (error: any) {
       console.error("[GEMINI LIVE] Failed to execute call:", error);
-
-      if (retryCount < maxKeys - 1) {
-        const nextKeyIndex = (safeKeyIndex + 1) % maxKeys;
-        console.warn(
-          `[GEMINI LIVE] Service busy or disconnected. Retrying with next key index ${nextKeyIndex}... (Attempt ${retryCount + 1}/${maxKeys})`,
-        );
-        await new Promise((r) => setTimeout(r, 1200));
-        const retryRes = await liveGeminiAICall({
-          chatMessages,
-          retryCount: retryCount + 1,
-          model,
-          instructionString,
-          isJson,
-          keyIndex: nextKeyIndex,
-        });
-        return resolve(retryRes);
-      }
 
       resolve({
         success: false,

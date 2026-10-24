@@ -1,36 +1,26 @@
-import {
-  geminiAICall,
-  GeminiModelsTypes,
-  liveGeminiAICall,
-} from "./Providers/geminiAI.js";
+import { geminiAICall, liveGeminiAICall } from "./Providers/geminiAI.js";
 import {
   tokenRouterAICall,
   TokenRouterModelsTypes,
 } from "./Providers/tokenRouterAI.js";
 import { instructions as defaultInstructions } from "./instructions/main.Instructions.js";
 import type { ChatMessageType, GeminiResponse } from "./Types.ts";
+import {
+  AIName,
+  GeminiModelsTypes,
+  modelsNames,
+  TokenRouterModels,
+} from "./Types/AIProviders.js";
+import { ApiNexBond } from "./Providers/apinex_bond.js";
+import { freeLLMGatewayCall } from "./Providers/freellm_gateway.js";
 // import { localGeminiAICall } from "./Providers/localGeminiCall.js";
-
-export type AIName = "gemini" | "tokenrouter" | "local_gemini";
-export type GeminiModels = GeminiModelsTypes;
-export type LocalGeminiModels =
-  | "gemini-3.7-flash"
-  | "gemini-3.1-pro"
-  | "gemini-3.6-flash"
-  | "gemini-3.5-flash-thinking";
-export type TokenRouterModels =
-  | "qwen/qwen3.8-max-free"
-  | "google/gemini-2.0-flash-exp-image-preview"
-  | "google/gemini-2.0-flash-exp-video-preview-09-2024"
-  | "mistralai/mistral-large-2407"
-  | "openai/gpt-oss-20b-instruct-20241022"
-  | "google/nano-banana-128b-1218";
 
 export type ModelType = {
   provider: AIName;
-  name: GeminiModels | TokenRouterModels | LocalGeminiModels;
+  name: modelsNames;
   isLiveModel?: boolean;
 };
+
 export type AIProviderType = "live" | "local";
 export type AIProviderParams = {
   chatMessages: ChatMessageType[];
@@ -42,7 +32,7 @@ export type AIProviderParams = {
   modeltype?: AIProviderType;
   // Specific to Gemini / TokenRouter / Local Gemini
   retryCount?: number;
-  model?: GeminiModels | TokenRouterModels | LocalGeminiModels;
+  model?: modelsNames;
 };
 
 export type UnifiedAIResponse = {
@@ -52,22 +42,15 @@ export type UnifiedAIResponse = {
   success: boolean;
   rawContent: any;
 };
-let geminiKeyIndex: number = 0;
 export const callAI = async (
   name: AIName,
   params: AIProviderParams,
 ): Promise<UnifiedAIResponse> => {
   const {
     chatMessages,
-    session,
     instructions = defaultInstructions,
     isJson = true,
   } = params;
-
-  // Alias local_gemini to gemini for backwards compatibility
-  if ((name as string) === "local_gemini") {
-    name = "gemini";
-  }
 
   if (name === "gemini") {
     const modelType = params.modeltype;
@@ -82,22 +65,18 @@ export const callAI = async (
         res = await liveGeminiAICall({
           chatMessages,
           retryCount: params.retryCount || 0,
-          model:
-            (params.model as GeminiModelsTypes) ||
-            "gemini-3.8-live",
+          model: (params.model as GeminiModelsTypes) || "gemini-3.8-live",
           instructionString: instructions,
           isJson: isJson,
-          keyIndex: geminiKeyIndex,
         });
       } else {
         // Default to API GEMINI
         res = await geminiAICall({
           chatMessages,
           retryCount: params.retryCount || 0,
-          model: (params.model as GeminiModelsTypes) || "gemini-3.7-flash",
+          model: (params.model as GeminiModelsTypes) || "gemini-3.5-flash-lite",
           instructionString: instructions,
           isJson: isJson,
-          keyIndex: geminiKeyIndex,
         });
       }
     } catch (err: any) {
@@ -124,7 +103,6 @@ export const callAI = async (
             instructionString: instructions,
             retryCount: params.retryCount || 0,
             isJson: isJson,
-            keyIndex: geminiKeyIndex,
           });
         } catch (liveErr: any) {
           console.warn(
@@ -134,40 +112,49 @@ export const callAI = async (
         }
       }
 
-      // 2. If still unsuccessful, fallback to stable Gemini 3.6 Flash
+      // 2. Tier 2 Fallback: Apinex Bond
+      if (!res || !res.success) {
+        console.warn("[GEMINI FALLBACK] Retrying with Tier 2: Apinex Bond...");
+        try {
+          const apinexRes = await ApiNexBond({
+            chatMessages,
+            instructionString: instructions,
+            isJson: isJson,
+          });
+          res = {
+            success: apinexRes.success,
+            content: apinexRes.content,
+          } as GeminiResponse;
+        } catch (apErr: any) {
+          console.error("[APINEX FALLBACK ERROR]:", apErr?.message || apErr);
+        }
+      }
+
+      // 3. Tier 3 Fallback: FreeLLMAPI Gateway on Render
       if (!res || !res.success) {
         console.warn(
-          "[GEMINI FALLBACK] Retrying with stable Gemini 3.6 Flash API...",
+          "[GEMINI/APINEX FALLBACK] Retrying with Tier 3: FreeLLMAPI Gateway...",
         );
         try {
-          res = await geminiAICall({
+          const freeLLMRes = await freeLLMGatewayCall({
             chatMessages,
-            model: "gemini-3.6-flash",
             instructionString: instructions,
-            retryCount: params.retryCount || 0,
             isJson: isJson,
-            keyIndex: geminiKeyIndex,
           });
-        } catch (fallbackErr: any) {
-          console.error(
-            "[GEMINI FALLBACK ERROR]:",
-            fallbackErr?.message || fallbackErr,
-          );
           res = {
-            success: false,
-            content: {
-              msg:
-                fallbackErr?.message || "AI failed to respond. Please try again.",
-            },
+            success: freeLLMRes.success,
+            content: freeLLMRes.content,
           } as GeminiResponse;
+        } catch (freeLLMErr: any) {
+          console.error(
+            "[FREELLM GATEWAY FALLBACK ERROR]:",
+            freeLLMErr?.message || freeLLMErr,
+          );
         }
       }
     }
 
     const actualContent = res.content || {};
-    if (res.usedKeyIndex !== undefined) {
-      geminiKeyIndex = res.success ? res.usedKeyIndex : res.usedKeyIndex + 1;
-    }
 
     let cmd = "";
     let msg = "";
@@ -186,6 +173,61 @@ export const callAI = async (
       cmd,
       msg,
       workingon,
+      success: res.success ?? false,
+      rawContent: actualContent,
+    };
+  }
+  if (name === "apinex") {
+    let res: { success: boolean; content: any } = await ApiNexBond({
+      chatMessages,
+      instructionString: instructions,
+      isJson: true,
+    });
+
+    // Fallback to Tier 3 FreeLLMAPI Gateway if Apinex fails
+    if (!res || !res.success) {
+      console.warn(
+        "[APINEX FALLBACK] Retrying with Tier 3: FreeLLMAPI Gateway...",
+      );
+      try {
+        const freeLLMRes = await freeLLMGatewayCall({
+          chatMessages,
+          instructionString: instructions,
+          isJson: true,
+        });
+        res = {
+          success: freeLLMRes.success,
+          content: freeLLMRes.content,
+        };
+      } catch (freeLLMErr: any) {
+        console.error(
+          "[FREELLM GATEWAY FALLBACK ERROR]:",
+          freeLLMErr?.message || freeLLMErr,
+        );
+      }
+    }
+
+    const actualContent = res.content || {};
+    return {
+      cmd: actualContent.cmd || "",
+      msg: actualContent.msg || "",
+      workingon: actualContent.workingon || "",
+      success: res.success ?? false,
+      rawContent: actualContent,
+    };
+  }
+
+  if (name === "freellm") {
+    const res = await freeLLMGatewayCall({
+      chatMessages,
+      instructionString: instructions,
+      isJson: true,
+    });
+    const actualContent = res.content || {};
+    return {
+      cmd: actualContent.cmd || "",
+      msg: actualContent.msg || "",
+      workingon: actualContent.workingon || "",
       success: res.success ?? false,
       rawContent: actualContent,
     };
