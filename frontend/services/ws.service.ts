@@ -36,6 +36,13 @@ const WebSocketInit = async (): Promise<WebSocket | undefined> => {
   ws.onopen = () => {
     activeSocket = ws;
     ws.send(JSON.stringify({ type: "auth", token }));
+    ws.send(JSON.stringify({ type: "get_devices" }));
+    const currentSesssion = useChat.getState().session;
+    if (currentSesssion) {
+      ws.send(
+        JSON.stringify({ type: "sync_session", sessionId: currentSesssion }),
+      );
+    }
   };
   ws.onmessage = (event) => {
     try {
@@ -62,7 +69,9 @@ const WebSocketInit = async (): Promise<WebSocket | undefined> => {
         const deviceId = payload.device?.id || payload.deviceId;
         if (deviceId) {
           if (payload.online !== undefined) {
-            useDevices.getState().setOnlineDevices(deviceId, payload.online);
+            useDevices
+              .getState()
+              .setOnlineDevices(deviceId, payload.online, payload.status);
           }
           // Save the ipAddress sent by Local-BE on first connect (note: backend uses lowercase 'ipaddress')
           const ip =
@@ -93,8 +102,9 @@ const WebSocketInit = async (): Promise<WebSocket | undefined> => {
           return;
         }
         useChat.getState().setMiddleMsg(null);
-        if (payload.data?.workingon) {
-          useChat.getState().setWorkingOn(payload.data.workingon);
+        const nextWorking = payload.data?.workingon || payload.data?.workingOn;
+        if (nextWorking) {
+          useChat.getState().setWorkingOn(nextWorking);
         }
         if (payload.data?.executions) {
           useChat.getState().setLiveExecutions(payload.data.executions);
@@ -149,9 +159,11 @@ const WebSocketInit = async (): Promise<WebSocket | undefined> => {
         const currentSession = useChat.getState().session;
         if (payload.sessionId === currentSession) {
           if (payload.isRunning && payload.data) {
-            useChat
-              .getState()
-              .setWorkingOn(payload.data.workingon || "Nexus is working...");
+            const nextWorking =
+              payload.data.workingon ||
+              payload.data.workingOn ||
+              "Nexus is working...";
+            useChat.getState().setWorkingOn(nextWorking);
             useChat.getState().setLiveExecutions(payload.data.executions || []);
             if (payload.data.userMessage) {
               const chatList = useChat.getState().chat;
@@ -236,8 +248,18 @@ const WebSocketInit = async (): Promise<WebSocket | undefined> => {
 export const requestDevices = () => {
   if (activeSocket && activeSocket.readyState === WebSocket.OPEN) {
     activeSocket.send(JSON.stringify({ type: "get_devices" }));
+  } else if (activeSocket && activeSocket.readyState === WebSocket.CONNECTING) {
+    activeSocket.addEventListener(
+      "open",
+      () => {
+        try {
+          activeSocket?.send(JSON.stringify({ type: "get_devices" }));
+        } catch {}
+      },
+      { once: true },
+    );
   } else {
-    console.warn("WebSocket not connected");
+    WebSocketInit();
   }
 };
 

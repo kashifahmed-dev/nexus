@@ -12,12 +12,10 @@ import {
   GEMINI_API_K69,
   GEMINI_API_COLLGEWISE,
   GEMINI_API_DIALYUI,
-  initializeKeys,
 } from "../../EnvVariables.js";
+
 import { Rotator } from "../Helper/keyRotator.js";
 import { GeminiModelsTypes } from "../Types/AIProviders.js";
-await initializeKeys();
-
 export const GEMINI_API_KEYS = [
   GEMINI_API_Main_Acc,
   GEMINI_API_Don_Acc,
