@@ -1,0 +1,22 @@
+name: Test Backend
+
+on: [push]
+
+jobs:
+  check-code:
+    runs-on: ubuntu-latest
+
+    steps:
+      - name: 1. Download my code
+        uses: actions/checkout@v4
+
+      - name: 2. Install Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: 22
+
+      - name: 3. Run build
+        run: |
+          cd backend
+          npm install
+          npm run build
