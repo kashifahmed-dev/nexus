@@ -1,1 +1,0 @@
-start-process pwsh -argumentlist '-command "cd D:/coding/projects/next/nexus_v2/local-be-v2/companion && dotnet run --stop && dotnet run -- --service"' -Verb RunAs

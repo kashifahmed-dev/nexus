@@ -1,4 +1,5 @@
 import React from "react";
+import nexusLogo from "../../assets/nexus-main-icon.png";
 import { Monitor, ClipboardList, Settings } from "lucide-react";
 type Tab = "device" | "activity" | "settings";
 
@@ -11,7 +12,7 @@ const NAV_ITEMS: { tab: Tab; icon: React.FC<any>; label: string }[] = [
   { tab: "device", icon: Monitor, label: "Device" },
   { tab: "activity", icon: ClipboardList, label: "Activity" },
 ];
-const nexusLogo = "../../assets/nexus-main-icon.png";
+
 const Sidebar = ({ activeTab, onTabChange }: SidebarProps) => {
   return (
     <aside className="flex flex-col w-48 h-full bg-brand-surface/80 border-r border-brand-border/30 p-3 shrink-0 select-none backdrop-blur-xl">

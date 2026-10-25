@@ -1,6 +1,9 @@
 import { spawn, SpawnOptions } from "child_process";
 import { BrowserWindow } from "electron";
 import net from "node:net";
+import path from "node:path";
+import fs from "node:fs";
+import { exec } from "node:child_process";
 
 const PIPE_NAME = "\\\\.\\pipe\\NexusAgentPipe";
 let pipeSocket: net.Socket | null = null;
@@ -9,6 +12,7 @@ let retryTimeout: NodeJS.Timeout | null = null;
 let pendingResolver: ((value: string) => void) | null = null;
 
 export const initPipeClient = () => {
+  startCompanionAgent();
   if (pipeSocket) {
     pipeSocket.destroy();
     pipeSocket = null;
@@ -71,4 +75,34 @@ export const sendPipeRequest = (
       }
     });
   });
+};
+
+export const startCompanionAgent = () => {
+  const possiblePaths = [
+    path.join(process.resourcesPath, "nexus-agent.exe"),
+    path.join(process.resourcesPath, "resources", "nexus-agent.exe"),
+    path.resolve(__dirname, "../../companion/dist/nexus.exe"),
+    path.resolve(__dirname, "../../companion/dist/nexus-agent.exe"),
+  ];
+  const agentExe = possiblePaths.find((p) => fs.existsSync(p));
+  if (agentExe) {
+    console.log("[AGENT] Starting companion daemon from:", agentExe);
+    const child = spawn(agentExe, ["--service"], {
+      detached: true,
+      stdio: "ignore",
+      windowsHide: true,
+    });
+    child.unref();
+  } else {
+    console.warn("[AGENT] Companion executable not found in:", possiblePaths);
+  }
+};
+
+export const stopCompanionAgent = () => {
+  // Gracefully stop the background agent daemon
+  if (pipeSocket && !pipeSocket.destroyed) {
+    try {
+      pipeSocket.write("STOP\n");
+    } catch {}
+  }
 };

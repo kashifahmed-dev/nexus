@@ -59,22 +59,7 @@ public static class SetupServices
         if (string.IsNullOrEmpty(CurrentExePath)) return false;
         return CurrentExePath.Equals(TargetExePath, StringComparison.OrdinalIgnoreCase);
     }
-    public static void OpenDashboard()
-    {
-        try
-        {
-            Process.Start(new ProcessStartInfo
-            {
-                FileName = "http://localhost:4100/",
-                UseShellExecute = true
 
-            });
-        }
-        catch (Exception ex)
-        {
-            Console.WriteLine($"[Setup] Could not open browser: {ex.Message}");
-        }
-    }
     public static void StopRunningInstances()
     {
         int currentPid = Environment.ProcessId;

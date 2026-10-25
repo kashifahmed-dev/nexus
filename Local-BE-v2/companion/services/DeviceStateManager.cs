@@ -11,55 +11,13 @@ public static class DeviceStateManager
 
     public static bool IsServiceEnabled { get; set; } = true;
     public static bool IsConnectedToBackend { get; set; } = false;
-    public static string? CurrentPairingCode { get; private set; }
-    public static DateTime? CodeExpiresAt { get; private set; }
     public static string PairingError { get; set; } = "";
-    public static DateTime? LastCodeGeneratedAt { get; set; }
-
-    public static int CooldownSecondsRemaining
-    {
-        get
-        {
-            if (LastCodeGeneratedAt == null) return 0;
-            var elapsed = (DateTime.UtcNow - LastCodeGeneratedAt.Value).TotalSeconds;
-            return Math.Max(0, 15 - (int)elapsed);
-        }
-    }
-
-    public static int RemainingSeconds
-    {
-        get
-        {
-            if (CodeExpiresAt == null) return 0;
-            var remaining = (int)(CodeExpiresAt.Value - DateTime.UtcNow).TotalSeconds;
-            return Math.Max(0, remaining);
-        }
-    }
-
-    public static string GenerateNewPairingCode()
-    {
-        lock (_lock)
-        {
-            const string chars = "ABCDEFGHJKLMNPQRSTUVWXYZ23456789";
-            var random = Random.Shared;
-            char[] codeChars = new char[6];
-            for (int i = 0; i < 6; i++) // Increase the length of the pairing code 
-            {
-                codeChars[i] = chars[random.Next(chars.Length)];
-            }
-            CurrentPairingCode = new string(codeChars); // Removed the NX- prefix
-            CodeExpiresAt = DateTime.UtcNow.AddMinutes(5);
-            LastCodeGeneratedAt = DateTime.UtcNow;
-            return CurrentPairingCode;
-        }
-    }
 
     public static void ClearPairingCode()
     {
         lock (_lock)
         {
-            CurrentPairingCode = null;
-            CodeExpiresAt = null;
+            PairingError = "";
         }
     }
 

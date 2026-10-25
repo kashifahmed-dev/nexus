@@ -65,6 +65,16 @@ public static class ProcessHandler
            });
        };
         handleFunctions["UNPAIR"] = async (_) => await Unpair();
+        handleFunctions["STOP"] = (cmd) =>
+        {
+            Task.Run(async () =>
+            {
+                await Task.Delay(200);
+                Environment.Exit(0);
+            });
+            return Task.FromResult(JsonSerializer.Serialize(new { success = true, message = "Agent stopping..." }));
+        };
+
     }
     public static string GetStatusJson()
     {
@@ -132,7 +142,7 @@ public static class ProcessHandler
                         string result = await func(arg);
                         writer.WriteLine(result);
                         pipe.Flush();
-                    
+
                     }
                     else
                     {

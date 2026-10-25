@@ -10,9 +10,13 @@ import {
 import path from "node:path";
 import started from "electron-squirrel-startup";
 import fs from "fs";
-import { initPipeClient, sendPipeRequest } from "./helpers";
+import { initPipeClient, sendPipeRequest, stopCompanionAgent } from "./helpers";
 if (started) {
   app.quit();
+}
+
+if (process.platform === "win32") {
+  app.setAppUserModelId("com.nexus.desktop");
 }
 
 let tray: Tray | null = null;
@@ -20,9 +24,9 @@ let isQuitting = false;
 
 const getAppIcon = () => {
   const possiblePaths = [
+    path.join(process.resourcesPath, "nexus-main-icon.png"),
     path.resolve(__dirname, "../../assets/nexus-main-icon.png"),
     path.resolve(__dirname, "../assets/nexus-main-icon.png"),
-    path.join(process.resourcesPath, "assets/nexus-main-icon.png"),
   ];
   for (const p of possiblePaths) {
     if (fs.existsSync(p)) {
@@ -44,6 +48,8 @@ const createWindow = () => {
     maxHeight: 700,
     icon: appIcon,
     webPreferences: {
+      devTools: false, //Uncomment this one before compilation into package file
+
       preload: path.join(__dirname, "preload.cjs"),
     },
   });
@@ -155,6 +161,8 @@ const createWindow = () => {
 app.setPath("userData", path.join(app.getPath("appData"), "NexusDesktopApp"));
 
 app.whenReady().then(() => {
+  Menu.setApplicationMenu(null); // Uncomment on compilation please 🙏
+
   createWindow();
 
   // On OS X it's common to re-create a window in the app when the
@@ -168,6 +176,7 @@ app.whenReady().then(() => {
 
 app.on("before-quit", () => {
   isQuitting = true;
+  stopCompanionAgent();
 });
 
 // Do not quit when windows are closed if tray is running

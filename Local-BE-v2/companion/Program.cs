@@ -63,14 +63,6 @@ if (args.Length > 0)
     }
 }
 
-if (!SetupServices.IsInstalled())
-{
-    SetupServices.EnsureElevated(args.Length > 0 ? args : ["--install"]);
-    Console.Title = "Nexus Setup";
-    await SetupServices.InstallAsync();
-    await Task.Delay(1500);
-    return;
-}
 #endif
 
 // 3. Handle CLI Commands (if user passed any arguments)
@@ -229,211 +221,11 @@ var app = builder.Build();
 app.UseCors();
 app.UseWebSockets();
 
-// 1. Direct P2P LAN WebSocket Stream for Devices.tsx & Local Dashboard
-// app.Use(async (context, next) =>
-// {
-//     if (context.WebSockets.IsWebSocketRequest)
-//     {
-//         using var ws = await context.WebSockets.AcceptWebSocketAsync();
-//         Console.WriteLine("[LOCAL WS] Browser / Client connected directly via LAN!");
+// 2. Health & Status Endpoints
+app.MapGet("/", () => Results.Ok(new { success = true, name = "Nexus Agent", version = "2.6.2" }));
+app.MapGet("/status", () => Results.Ok(new { success = true, isConnected = DeviceStateManager.IsConnectedToBackend, isServiceEnabled = DeviceStateManager.IsServiceEnabled }));
 
-//         // Handshake welcome message
-//         var welcomeMsg = Encoding.UTF8.GetBytes(JsonSerializer.Serialize(new { message = "Connected to Local-BE!" }));
-//         await ws.SendAsync(welcomeMsg, WebSocketMessageType.Text, true, CancellationToken.None);
-
-//         // Immediately push initial telemetry snapshot
-//         var initial = Encoding.UTF8.GetBytes(SystemInfoService.GetLiveFeedJson());
-//         await ws.SendAsync(initial, WebSocketMessageType.Text, true, CancellationToken.None);
-
-//         // Stream telemetry every 5 seconds while connected
-//         while (ws.State == WebSocketState.Open && !context.RequestAborted.IsCancellationRequested)
-//         {
-//             try
-//             {
-//                 await Task.Delay(1000, context.RequestAborted);
-//                 if (ws.State == WebSocketState.Open)
-//                 {
-//                     var bytes = Encoding.UTF8.GetBytes(SystemInfoService.GetLiveFeedJson());
-//                     await ws.SendAsync(bytes, WebSocketMessageType.Text, true, CancellationToken.None);
-//                 }
-//             }
-//             catch { break; }
-//         }
-//         return;
-//     }
-//     await next();
-// });
-
-// 2. Serve Local Pairing Dashboard (setupPage.html)
-string htmlPath = Path.Combine(AppContext.BaseDirectory, "setupPage.html");
-if (!File.Exists(htmlPath))
-{
-    htmlPath = Path.Combine(Directory.GetCurrentDirectory(), "setupPage.html");
-}
-
-string GetHtmlContent()
-{
-    if (File.Exists(htmlPath)) return File.ReadAllText(htmlPath);
-    try
-    {
-        using var stream = System.Reflection.Assembly.GetExecutingAssembly().GetManifestResourceStream("Nexus.Agent.setupPage.html");
-        if (stream != null)
-        {
-            using var reader = new StreamReader(stream);
-            return reader.ReadToEnd();
-        }
-    }
-    catch { }
-    return "<h1>Nexus Agent Running</h1><p>Setup page (setupPage.html) not found in directory.</p>";
-}
-
-app.MapGet("/", () => Results.Content(GetHtmlContent(), "text/html"));
-app.MapGet("/setup", () => Results.Content(GetHtmlContent(), "text/html"));
-app.MapGet("/pairing", () => Results.Content(GetHtmlContent(), "text/html"));
-
-// 3. Status & Pairing Endpoints
-app.MapGet("/api/pairing-status", async () =>
-{
-    string? token = await WebSocketClientService.GetTokenAsync();
-    string? code = DeviceStateManager.CurrentPairingCode;
-    if (DeviceStateManager.IsConnectedToBackend && string.IsNullOrEmpty(code) && string.IsNullOrEmpty(token))
-    {
-        code = DeviceStateManager.GenerateNewPairingCode();
-        _ = WebSocketClientService.SendPairingInitAsync();
-    }
-
-    bool isInstalled = File.Exists(SetupServices.TargetExePath);
-
-    return Results.Ok(new
-    {
-        success = true,
-        isConnected = DeviceStateManager.IsConnectedToBackend,
-        isPaired = !string.IsNullOrEmpty(token),
-        isEnable = DeviceStateManager.IsServiceEnabled,
-        isInstalled,
-        installPath = SetupServices.TargetExePath,
-        token,
-        deviceName = Environment.MachineName,
-        code,
-        expiresat = DeviceStateManager.CodeExpiresAt?.ToString("o"),
-        remainingSeconds = DeviceStateManager.RemainingSeconds,
-        cooldown = DeviceStateManager.CooldownSecondsRemaining,
-        pairingError = DeviceStateManager.PairingError,
-        message = ""
-    });
-});
-
-app.MapGet("/getParingCode", () =>
-{
-    string? code = DeviceStateManager.CurrentPairingCode;
-    if (!DeviceStateManager.IsConnectedToBackend)
-    {
-        return Results.Ok(new
-        {
-            success = false,
-            hasCode = !string.IsNullOrEmpty(code),
-            code,
-            expiresat = DeviceStateManager.CodeExpiresAt?.ToString("o"),
-            remainingSeconds = DeviceStateManager.RemainingSeconds,
-            cooldown = DeviceStateManager.CooldownSecondsRemaining,
-            isConnected = false,
-            message = "Backend server is not connected."
-        });
-    }
-    if (string.IsNullOrEmpty(code))
-    {
-        code = DeviceStateManager.GenerateNewPairingCode();
-        _ = WebSocketClientService.SendPairingInitAsync();
-    }
-    return Results.Ok(new
-    {
-        success = true,
-        hasCode = !string.IsNullOrEmpty(code),
-        code,
-        expiresat = DeviceStateManager.CodeExpiresAt?.ToString("o"),
-        remainingSeconds = DeviceStateManager.RemainingSeconds,
-        cooldown = DeviceStateManager.CooldownSecondsRemaining,
-        isConnected = DeviceStateManager.IsConnectedToBackend,
-        message = ""
-    });
-});
-
-app.MapGet("/getService", () => Results.Ok(new
-{
-    success = true,
-    isEnable = DeviceStateManager.IsServiceEnabled
-}));
-
-app.MapPut("/switch", async (JsonElement body) =>
-{
-    bool value = body.TryGetProperty("value", out var v) && v.GetBoolean();
-    DeviceStateManager.IsServiceEnabled = value;
-    await WebSocketClientService.BroadcastStatusAsync(value);
-    return Results.Ok(new
-    {
-        success = true,
-        message = "Service switched successfully."
-    });
-});
-
-app.MapPost("/api/generate-code", async () =>
-{
-    if (DeviceStateManager.CooldownSecondsRemaining > 0)
-    {
-        return Results.Ok(new
-        {
-            success = false,
-            code = DeviceStateManager.CurrentPairingCode,
-            expiresat = DeviceStateManager.CodeExpiresAt?.ToString("o"),
-            remainingSeconds = DeviceStateManager.RemainingSeconds,
-            cooldown = DeviceStateManager.CooldownSecondsRemaining,
-            message = $"Please wait {DeviceStateManager.CooldownSecondsRemaining}s before generating a new code."
-        });
-    }
-
-    string code = DeviceStateManager.GenerateNewPairingCode();
-    await WebSocketClientService.SendPairingInitAsync();
-    return Results.Ok(new
-    {
-        success = true,
-        code = code,
-        expiresat = DeviceStateManager.CodeExpiresAt?.ToString("o"),
-        remainingSeconds = DeviceStateManager.RemainingSeconds,
-        cooldown = 15,
-        message = "New pairing code generated"
-    });
-});
-
-app.MapPost("/api/stop-server", (IHostApplicationLifetime lifetime) =>
-{
-    _ = Task.Run(async () =>
-    {
-        await Task.Delay(500);
-        lifetime.StopApplication();
-    });
-    return Results.Ok(new { success = true, message = "Nexus service is stopping..." });
-});
-
-app.MapPost("/api/uninstall", async (IHostApplicationLifetime lifetime) =>
-{
-    await WebSocketClientService.SendRevokeAsync();
-
-    _ = Task.Run(async () =>
-    {
-        await Task.Delay(500);
-        await SetupServices.UninstallAsync();
-    });
-    return Results.Ok(new { success = true, message = "Uninstaller launched successfully." });
-});
-app.MapPost("/api/revoke", async () =>
-{
-    await WebSocketClientService.SendRevokeAsync();
-    string freshCode = DeviceStateManager.GenerateNewPairingCode();
-    await WebSocketClientService.SendPairingInitAsync();
-    return Results.Ok(new { success = true, message = "Device pairing revoked." });
-});
-
-// 4. Existing Test & Debug Endpoints
+// 3. Execution & LAN Workbench Endpoints
 app.MapPost("/test-cmd", async (RunCommandDto body) =>
 {
     var response = await ExecuteServices.RunAsync(body);
@@ -517,7 +309,5 @@ app.MapGet("/capture-screen", () =>
     var (success, base64, msg) = CaptureScreenShots.CaptureScreen();
     return Results.Ok(new { success, imageBase64 = base64, message = msg });
 });
-app.MapGet("/status", () => Results.Ok(new { success = true, message = "Nexus is running..." }));
-// Bind to 0.0.0.0 to accept LAN connections from other devices and browsers
 
-app.Run("http://0.0.0.0:4100");
+app.Run();
