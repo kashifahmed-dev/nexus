@@ -3,6 +3,7 @@ import "./globals.css";
 import { cn } from "@/lib/utils";
 import DownloadAlertModal from "./components/DownloadAlertModal";
 import { Inter } from "next/font/google";
+import { Analytics } from "@vercel/analytics/next";
 const font = Inter({
   weight: ["300", "400", "500", "600", "700"],
   subsets: ["latin"],
@@ -39,6 +40,7 @@ export default function RootLayout({
       <body className="min-h-dvh flex flex-col bg-gradient-to-b from-black via-[#0d091a] to-[#080711] bg-no-repeat text-white">
         <DownloadAlertModal />
         {children}
+        <Analytics />
       </body>
     </html>
   );
