@@ -222,7 +222,7 @@ app.UseCors();
 app.UseWebSockets();
 
 // 2. Health & Status Endpoints
-app.MapGet("/", () => Results.Ok(new { success = true, name = "Nexus Agent", version = "2.6.2" }));
+app.MapGet("/", () => Results.Ok(new { success = true, name = "Nexus Agent", version = "3.0.0" }));
 app.MapGet("/status", () => Results.Ok(new { success = true, isConnected = DeviceStateManager.IsConnectedToBackend, isServiceEnabled = DeviceStateManager.IsServiceEnabled }));
 
 // 3. Execution & LAN Workbench Endpoints

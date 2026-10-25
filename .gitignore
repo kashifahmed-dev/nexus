@@ -50,6 +50,7 @@ backend/AI/history/*
 backend/memory/*
 backend/AI/chats/*
 backend/screenshot.png
+backend/keys.txt
 Local-BE/deviceToken.json
 Local-BE/services/deviceToken.json
 Local-BE/paringCode.json

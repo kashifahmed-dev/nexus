@@ -50,7 +50,7 @@ const Paired = () => {
                 {deviceName || "Nexus Desktop"}
               </p>
               <p className="text-[11px] font-mono text-zinc-400 truncate">
-                Windows x64 · Agent v2.6.2
+                Windows x64 · Agent v3.0.0
               </p>
             </div>
           </div>
