@@ -1,6 +1,6 @@
 "use client";
 
-import React, { useState, useEffect } from "react";
+import React, { useState, useEffect, useCallback, useRef } from "react";
 import { useDevices } from "../store/useDevices";
 import { useUserCredentials } from "../store/useUserCredentials";
 import {
@@ -8,18 +8,17 @@ import {
   X,
   CheckCircle2,
   AlertCircle,
-  Loader2,
-  ExternalLink,
   Download,
+  Copy,
 } from "lucide-react";
-import { requestDevices } from "@/services/ws.service";
 import useData from "../store/useData";
+import { IconReload } from "@tabler/icons-react";
 const WindowAlert = ({
   setWindowAlert,
 }: {
   setWindowAlert?: (val: boolean) => void;
 }) => {
-  const isDownloadAlertOpen = useData((state) => state.isDownloadAlertOpen);
+  // const isDownloadAlertOpen = useData((state) => state.isDownloadAlertOpen);
   const closeDownloadAlert = useData((state) => state.closeDownloadAlert);
   const localBackendVersion = useData((state) => state.localBackendVersion);
 
@@ -36,7 +35,7 @@ const WindowAlert = ({
 
   return (
     <div
-      className="fixed inset-0 flex items-center justify-center p-4 bg-black/80 backdrop-blur-md animate-in fade-in duration-200 z-[9999]"
+      className="fixed inset-0 flex items-center justify-center p-4 bg-black/80 backdrop-blur-md animate-in fade-in duration-200 z-9999"
       onClick={handleClose}
     >
       <div
@@ -60,7 +59,9 @@ const WindowAlert = ({
               Download Nexus v{localBackendVersion} (Windows)
             </h3>
             <p className="text-xs text-zinc-300 leading-relaxed">
-              <strong className="text-amber-400 font-medium">Notice:</strong> Because Nexus is a free open-source companion, browsers and Windows Defender may flag the download or mark it as unverified.
+              <strong className="text-amber-400 font-medium">Notice:</strong>{" "}
+              Because Nexus is a free open-source companion, browsers and
+              Windows Defender may flag the download or mark it as unverified.
             </p>
           </div>
         </div>
@@ -68,15 +69,25 @@ const WindowAlert = ({
         <div className="bg-brand-surface/40 border border-brand-border/40 rounded-xl p-3.5 space-y-2 text-xs text-zinc-300">
           <div className="flex items-start gap-2">
             <span className="w-1.5 h-1.5 rounded-full bg-brand-hover shrink-0 mt-1.5" />
-            <span><strong>Browser warning:</strong> If Chrome/Edge blocks the file, click &quot;Keep&quot; or &quot;Download unverified file&quot;.</span>
+            <span>
+              <strong>Browser warning:</strong> If Chrome/Edge blocks the file,
+              click &quot;Keep&quot; or &quot;Download unverified file&quot;.
+            </span>
           </div>
           <div className="flex items-start gap-2">
             <span className="w-1.5 h-1.5 rounded-full bg-brand-hover shrink-0 mt-1.5" />
-            <span><strong>SmartScreen alert:</strong> Click &quot;More info&quot; &rarr; &quot;Run anyway&quot;.</span>
+            <span>
+              <strong>SmartScreen alert:</strong> Click &quot;More info&quot;
+              &rarr; &quot;Run anyway&quot;.
+            </span>
           </div>
           <div className="flex items-start gap-2">
             <span className="w-1.5 h-1.5 rounded-full bg-brand-hover shrink-0 mt-1.5" />
-            <span><strong>Run with Administrator rights:</strong> Required for live hardware sensors (CPU/GPU temps) and background service auto-start.</span>
+            <span>
+              <strong>Run with Administrator rights:</strong> Required for live
+              hardware sensors (CPU/GPU temps) and background service
+              auto-start.
+            </span>
           </div>
         </div>
 
@@ -91,13 +102,25 @@ const WindowAlert = ({
           <button
             type="button"
             onClick={realNexusDownloadHandler}
-            className="px-5 py-2.5 bg-gradient-to-r from-brand to-brand-hover hover:brightness-110 text-white rounded-xl text-xs font-semibold flex items-center gap-2 transition-all shadow-lg shadow-brand/30 cursor-pointer active:scale-95"
+            className="px-5 py-2.5 bg-linear-to-r from-brand to-brand-hover hover:brightness-110 text-white rounded-xl text-xs font-semibold flex items-center gap-2 transition-all shadow-lg shadow-brand/30 cursor-pointer active:scale-95"
           >
             <Download className="w-4 h-4" />
             <span>Download Nexus.exe</span>
           </button>
         </div>
       </div>
+    </div>
+  );
+};
+
+const PairCodeBox = ({ code }: { code: string }) => {
+  return (
+    <div
+      className="w-11 h-13 rounded-xl border border-brand-border/60 bg-brand-base/80
+      text-xl font-mono font-bold text-white shadow-[0_0_15px_rgba(168,85,247,0.15)]
+      flex items-center justify-center transition-all duration-200 hover:border-brand-glow hover:scale-105"
+    >
+      {code}
     </div>
   );
 };
@@ -108,96 +131,80 @@ const PairDevice = ({
 }) => {
   const { isPairModalOpen, closePairModal } = useDevices();
   const token = useUserCredentials((state) => state.token);
-  const localBackendVersion = useData((state) => state.localBackendVersion);
-  const openDownloadAlert = useData((state) => state.openDownloadAlert);
-  const [code, setCode] = useState("");
-  const [isLoading, setIsLoading] = useState(false);
-  const [error, setError] = useState<string | null>(null);
+  const {
+    code,
+    expiresIn,
+    cooldown,
+    isLoading,
+    error,
+    setError,
+    localBackendVersion,
+    openDownloadAlert,
+    fetchOrGenerateCode,
+    tick,
+    resetPairing,
+  } = useData();
+
   const [success, setSuccess] = useState<string | null>(null);
+  const closeTimerRef = useRef<NodeJS.Timeout | null>(null);
 
-  // Close modal on Escape key press
-  useEffect(() => {
-    const handleKeyDown = (e: KeyboardEvent) => {
-      if (e.key === "Escape" && isPairModalOpen) {
-        handleClose();
-      }
-    };
-    window.addEventListener("keydown", handleKeyDown);
-    return () => window.removeEventListener("keydown", handleKeyDown);
-  }, [isPairModalOpen]);
-
-  if (!isPairModalOpen) return null;
-
-  const handleClose = () => {
+  // Close modal and cleanup
+  const handleClose = useCallback(() => {
     if (isLoading) return;
-    setCode("");
-    setError(null);
+    if (closeTimerRef.current) {
+      clearTimeout(closeTimerRef.current);
+      closeTimerRef.current = null;
+    }
+    resetPairing();
     setSuccess(null);
     closePairModal();
-  };
+  }, [isLoading, resetPairing, closePairModal]);
 
-  const handlePairing = async (e?: React.FormEvent) => {
-    if (e) e.preventDefault();
-    const cleanCode = code.trim().toUpperCase();
+  // 1-second countdown tick for TTL & cooldown
+  useEffect(() => {
+    if (!isPairModalOpen) return;
+    const interval = setInterval(tick, 1000);
+    return () => clearInterval(interval);
+  }, [isPairModalOpen, tick]);
 
-    if (!cleanCode) {
-      setError("Please enter a valid pairing code.");
-      return;
-    }
+  // Sync active code or fetch new on modal open
+  useEffect(() => {
+    if (!isPairModalOpen || !token) return;
+    fetchOrGenerateCode(token);
+  }, [isPairModalOpen, token, fetchOrGenerateCode]);
 
-    if (!token) {
-      setError("You must be logged in to pair a device.");
-      return;
-    }
+  // Listen for pairing completion
+  useEffect(() => {
+    if (!isPairModalOpen) return;
 
-    setIsLoading(true);
-    setError(null);
-    setSuccess(null);
-
-    try {
-      const backendUrl =
-        process.env.NEXT_PUBLIC_BACKEND_URL ||
-        "https://nexus-v2-e38m.onrender.com";
-
-      const res = await fetch(`${backendUrl}/api/pairrequest`, {
-        method: "POST",
-        headers: {
-          "Content-Type": "application/json",
-          Authorization: `Bearer ${token}`,
-        },
-        body: JSON.stringify({
-          pairingcode: cleanCode,
-          pairingCode: cleanCode,
-        }),
-      });
-
-      const data = await res.json();
-
-      if (res.ok && data.success) {
-        setSuccess(data.message || "Device paired successfully!");
-        requestDevices();
-        setTimeout(() => {
+    const onWsMessage = (e: Event) => {
+      const customEvent = e as CustomEvent;
+      const payload = customEvent.detail;
+      if (
+        payload?.type === "device_list" ||
+        payload?.type === "pairing_success"
+      ) {
+        setSuccess("Pairing Successful! Machine linked.");
+        if (closeTimerRef.current) clearTimeout(closeTimerRef.current);
+        closeTimerRef.current = setTimeout(() => {
           handleClose();
-        }, 1200);
-      } else {
-        setError(
-          data.message ||
-            "Pairing failed. Please check the code and ensure your local device is running.",
-        );
+        }, 2000);
       }
-    } catch (err: any) {
-      console.error("[PAIRING ERROR]:", err);
-      setError(
-        "Could not reach the server. Please check your network connection.",
-      );
-    } finally {
-      setIsLoading(false);
-    }
-  };
+    };
+
+    window.addEventListener("nexus_ws_message", onWsMessage);
+    return () => {
+      window.removeEventListener("nexus_ws_message", onWsMessage);
+      if (closeTimerRef.current) clearTimeout(closeTimerRef.current);
+    };
+  }, [isPairModalOpen, handleClose]);
+
   const handleDownloadNexus = () => {
     if (setWindowAlert) setWindowAlert(true);
     openDownloadAlert();
   };
+
+  if (!isPairModalOpen) return null;
   return (
     <div
       className="fixed inset-0 z-999 flex items-center justify-center p-4 bg-black/80 backdrop-blur-md animate-in fade-in duration-200"
@@ -215,7 +222,7 @@ const PairDevice = ({
         <button
           onClick={handleClose}
           disabled={isLoading}
-          className="absolute top-4 right-4 p-1.5 rounded-lg text-zinc-400 hover:text-white hover:bg-white/10 transition-colors disabled:opacity-50"
+          className="absolute top-4 right-4 p-1.5 rounded-lg text-zinc-400 hover:text-white hover:bg-white/10 transition-colors disabled:opacity-50 cursor-pointer"
         >
           <X className="w-5 h-5" />
         </button>
@@ -229,15 +236,7 @@ const PairDevice = ({
             Link Companion Device
           </h2>
           <p className="text-xs sm:text-sm text-zinc-400 mt-1 max-w-xs">
-            Make sure your local Nexus is running and open the page{" "}
-            <a
-              href="http://localhost:4100"
-              target="_blank"
-              rel="noopener noreferrer"
-              className="text-brand-hover hover:underline inline-flex items-center gap-0.5"
-            >
-              localhost:4100 <ExternalLink className="w-3 h-3 inline" />
-            </a>
+            Enter this 6-character code in your Nexus Desktop app to pair.
           </p>
         </div>
 
@@ -258,61 +257,79 @@ const PairDevice = ({
         )}
 
         {/* Pairing Form */}
-        <form onSubmit={handlePairing} className="flex flex-col gap-4">
+        <div className="flex flex-col gap-4">
           <div className="flex flex-col gap-1.5">
             <label
               htmlFor="pairing-code"
-              className="text-xs font-semibold text-zinc-400 uppercase tracking-wider"
+              className="text-xs font-semibold text-zinc-400 uppercase tracking-wider text-center"
             >
               Pairing Code
             </label>
-            <input
-              id="pairing-code"
-              type="text"
-              autoFocus
-              disabled={isLoading || Boolean(success)}
-              value={code}
-              onChange={(e) => {
-                setCode(e.target.value.toUpperCase());
-                if (error) setError(null);
-              }}
-              placeholder="e.g. NX-AB12"
-              maxLength={12}
-              autoComplete="off"
-              className="w-full bg-brand-surface/70 border border-brand-border/60 rounded-xl px-4 py-3 text-center text-lg sm:text-xl font-mono font-bold tracking-widest text-white placeholder-zinc-600 outline-none focus:border-brand-hover focus:ring-2 focus:ring-brand/30 transition-all disabled:opacity-50"
-            />
+            <div className="flex justify-center items-center gap-2">
+              {code.split("").map((codeChar: string, index: number) => {
+                return <PairCodeBox key={index} code={codeChar} />;
+              })}
+            </div>
+
+            {/* Expiry Countdown */}
+            <div className="text-center text-xs mt-2 font-mono">
+              {expiresIn > 0 ? (
+                <span className="text-zinc-400">
+                  Expires in{" "}
+                  <span className="text-brand-hover font-semibold">
+                    {Math.floor(expiresIn / 60)}:
+                    {(expiresIn % 60).toString().padStart(2, "0")}
+                  </span>
+                </span>
+              ) : (
+                <span className="text-rose-400 font-medium">
+                  Code expired. Please request a new code.
+                </span>
+              )}
+            </div>
           </div>
 
-          <button
-            type="submit"
-            disabled={isLoading || !code.trim() || Boolean(success)}
-            className="w-full mt-2 py-3 px-4 rounded-xl font-medium text-sm flex items-center justify-center gap-2 transition-all bg-gradient-to-r from-brand to-brand-hover hover:brightness-110 text-white shadow-lg shadow-brand/30 disabled:opacity-50 disabled:cursor-not-allowed cursor-pointer active:scale-[0.99]"
-          >
-            {isLoading ? (
-              <>
-                <Loader2 className="w-4 h-4 animate-spin" />
-                <span>Pairing Device...</span>
-              </>
-            ) : success ? (
-              <>
-                <CheckCircle2 className="w-4 h-4" />
-                <span>Connected!</span>
-              </>
-            ) : (
-              <span>Pair Device</span>
-            )}
-          </button>
-        </form>
+          <div className="flex justify-center items-center gap-2 pt-1">
+            <button
+              type="button"
+              disabled={isLoading || !code || code.includes("-")}
+              className={`w-full py-3 px-4 rounded-xl font-medium text-sm flex items-center justify-center gap-2 transition-all bg-linear-to-r from-brand to-brand-hover hover:brightness-110 text-white shadow-lg shadow-brand/30 disabled:opacity-50 disabled:cursor-not-allowed cursor-pointer active:scale-[0.99] ${!code.includes("-") ? "block" : "hidden"}`}
+              onClick={async () => {
+                try {
+                  await navigator.clipboard.writeText(code);
+                  setSuccess("Code copied to clipboard");
+                  setTimeout(() => setSuccess(null), 3000);
+                } catch {
+                  setError("Failed to copy code");
+                }
+              }}
+            >
+              <Copy className="w-4 h-4" />
+              <span>Copy</span>
+            </button>
+            <button
+              type="button"
+              disabled={isLoading || cooldown > 0 || !token}
+              className="w-full py-3 px-4 rounded-xl font-medium text-sm flex items-center justify-center gap-2 transition-all bg-linear-to-r from-brand to-brand-hover hover:brightness-110 text-white shadow-lg shadow-brand/30 disabled:opacity-50 disabled:cursor-not-allowed cursor-pointer active:scale-[0.99]"
+              onClick={() => token && fetchOrGenerateCode(token, true)}
+            >
+              <div className={isLoading ? "animate-spin" : ""}>
+                <IconReload className="w-4 h-4" />
+              </div>
+              <span>{cooldown > 0 ? `Wait ${cooldown}s` : "Request Code"}</span>
+            </button>
+          </div>
+        </div>
 
-        {/* Footer Hint & Companion Download */}
+        {/* Footer Companion Download */}
         <div className="mt-5 pt-4 border-t border-zinc-800/80 flex flex-col gap-3">
           <div className="flex items-center justify-between bg-brand-surface/40 border border-brand-border/40 rounded-xl p-3">
             <div className="flex flex-col text-left">
               <span className="text-xs font-semibold text-zinc-200">
-                Need the companion app?
+                Nexus Desktop App
               </span>
               <span className="text-[11px] text-zinc-400">
-                Run it on your PC to get your pairing code.
+                Run it on your PC to link it securely.
               </span>
             </div>
             <button
@@ -324,14 +341,6 @@ const PairDevice = ({
               <span>Nexus.exe (v{localBackendVersion})</span>
             </button>
           </div>
-
-          <p className="text-[11px] text-zinc-500 leading-relaxed text-center">
-            Once installed, open{" "}
-            <span className="font-mono text-brand-hover">
-              http://localhost:4100
-            </span>{" "}
-            to retrieve your code.
-          </p>
         </div>
       </div>
     </div>

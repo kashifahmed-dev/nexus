@@ -42,12 +42,12 @@ public static class DeviceStateManager
         {
             const string chars = "ABCDEFGHJKLMNPQRSTUVWXYZ23456789";
             var random = Random.Shared;
-            char[] codeChars = new char[4];
-            for (int i = 0; i < 4; i++)
+            char[] codeChars = new char[6];
+            for (int i = 0; i < 6; i++) // Increase the length of the pairing code 
             {
                 codeChars[i] = chars[random.Next(chars.Length)];
             }
-            CurrentPairingCode = "NX-" + new string(codeChars);
+            CurrentPairingCode = new string(codeChars); // Removed the NX- prefix
             CodeExpiresAt = DateTime.UtcNow.AddMinutes(5);
             LastCodeGeneratedAt = DateTime.UtcNow;
             return CurrentPairingCode;

@@ -1,42 +1,74 @@
 import { spawn, SpawnOptions } from "child_process";
 import { BrowserWindow } from "electron";
+import net from "node:net";
 
-export const runNexusWithLogs = (
-  exePath: string,
-  args: string[],
-  mainWindow: BrowserWindow,
-  options?: SpawnOptions,
-) => {
-  const defaultOpt: SpawnOptions = {
-    detached: options?.detached ?? false,
-    stdio: ["ignore", "pipe", "pipe"],
-    windowsHide: true,
-    shell: false,
+const PIPE_NAME = "\\\\.\\pipe\\NexusAgentPipe";
+let pipeSocket: net.Socket | null = null;
+let isConnected = false;
+let retryTimeout: NodeJS.Timeout | null = null;
+let pendingResolver: ((value: string) => void) | null = null;
+
+export const initPipeClient = () => {
+  if (pipeSocket) {
+    pipeSocket.destroy();
+    pipeSocket = null;
+  }
+  const socket = net.createConnection(PIPE_NAME);
+  pipeSocket = socket;
+  socket.on("connect", () => {
+    console.log("Socket Connected");
+    isConnected = true;
+    if (retryTimeout) {
+      clearTimeout(retryTimeout);
+      retryTimeout = null;
+    }
+  });
+  socket.on("data", (data) => {
+    const text = data.toString().trim();
+    if (pendingResolver) {
+      const resolve = pendingResolver;
+      pendingResolver = null;
+      resolve(text);
+    }
+  });
+
+  const onDisconnection = () => {
+    isConnected = false;
+    pendingResolver = null;
+    if (!retryTimeout) {
+      retryTimeout = setTimeout(() => {
+        retryTimeout = null;
+        console.log("[PIPE]: 🔄 Retrying connection to Nexus Agent...");
+        initPipeClient();
+      }, 1500);
+    }
   };
-  const proc = spawn(exePath, args, { ...defaultOpt, ...options });
+  socket.on("error", () => onDisconnection());
+  socket.on("close", () => onDisconnection());
+};
+export const sendPipeRequest = (
+  cmd: string,
+  timeoutMs: number = 2000,
+): Promise<string> => {
+  return new Promise((resolve, reject) => {
+    if (!isConnected || !pipeSocket || pipeSocket.destroyed) {
+      return reject(new Error("Nexus Agent Offline"));
+    }
 
-  const streamOutput = (stream: NodeJS.ReadableStream | null, tag: string) => {
-    stream?.on("data", (data) => {
-      const lines = data.toString().split(/\r?\n/).filter(Boolean);
-      for (const line of lines) {
-        const trimmed = line.trim();
-        console.log(`[${tag}]:`, trimmed);
-        if (mainWindow && !mainWindow.isDestroyed()) {
-          mainWindow.webContents.send("nexus-log", trimmed);
-        }
+    const timer = setTimeout(() => {
+      pendingResolver = null;
+      reject(new Error("Pipe request timed out"));
+    }, timeoutMs);
+    pendingResolver = (val: string) => {
+      clearTimeout(timer);
+      resolve(val);
+    };
+    pipeSocket.write(cmd + "\n", (err) => {
+      if (err) {
+        clearTimeout(timer);
+        pendingResolver = null;
+        reject(err);
       }
     });
-  };
-  streamOutput(proc.stdout, "Nexus Log");
-  streamOutput(proc.stderr, "Nexus Err");
-  const promise = new Promise<{ success: boolean; code: number | null }>(
-    (resolve) => {
-      proc.on("close", (code) => resolve({ success: code === 0, code }));
-      proc.on("error", (err) => {
-        console.error("[Nexus Error]:", err);
-        resolve({ success: false, code: -1 });
-      });
-    },
-  );
-  return { proc, promise };
+  });
 };

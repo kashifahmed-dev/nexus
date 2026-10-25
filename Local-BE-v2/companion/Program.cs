@@ -128,7 +128,7 @@ if (args.Length > 0)
         }
 
         // Fallback: direct start with elevation if not installed via task
-        SetupServices.EnsureElevated(args);
+        // SetupServices.EnsureElevated(args);
 
         Process.Start(new ProcessStartInfo
         {
@@ -151,7 +151,7 @@ if (args.Length > 0)
 
     if (command is "--service")
     {
-        SetupServices.EnsureElevated(args);
+        // SetupServices.EnsureElevated(args);
         // Internal flag: proceed to start the web server!
     }
     else
@@ -209,6 +209,9 @@ if (!args.Contains("--service", StringComparer.OrdinalIgnoreCase))
 {
     return;
 }
+_ = Task.Run(ProcessHandler.StartAsync);
+
+// // Start Named Pipe server in background for Electron IPC
 
 var builder = WebApplication.CreateBuilder(args);
 builder.Logging.SetMinimumLevel(LogLevel.Warning); // Silence all internal HTTP ping spam!
@@ -227,39 +230,39 @@ app.UseCors();
 app.UseWebSockets();
 
 // 1. Direct P2P LAN WebSocket Stream for Devices.tsx & Local Dashboard
-app.Use(async (context, next) =>
-{
-    if (context.WebSockets.IsWebSocketRequest)
-    {
-        using var ws = await context.WebSockets.AcceptWebSocketAsync();
-        Console.WriteLine("[LOCAL WS] Browser / Client connected directly via LAN!");
+// app.Use(async (context, next) =>
+// {
+//     if (context.WebSockets.IsWebSocketRequest)
+//     {
+//         using var ws = await context.WebSockets.AcceptWebSocketAsync();
+//         Console.WriteLine("[LOCAL WS] Browser / Client connected directly via LAN!");
 
-        // Handshake welcome message
-        var welcomeMsg = Encoding.UTF8.GetBytes(JsonSerializer.Serialize(new { message = "Connected to Local-BE!" }));
-        await ws.SendAsync(welcomeMsg, WebSocketMessageType.Text, true, CancellationToken.None);
+//         // Handshake welcome message
+//         var welcomeMsg = Encoding.UTF8.GetBytes(JsonSerializer.Serialize(new { message = "Connected to Local-BE!" }));
+//         await ws.SendAsync(welcomeMsg, WebSocketMessageType.Text, true, CancellationToken.None);
 
-        // Immediately push initial telemetry snapshot
-        var initial = Encoding.UTF8.GetBytes(SystemInfoService.GetLiveFeedJson());
-        await ws.SendAsync(initial, WebSocketMessageType.Text, true, CancellationToken.None);
+//         // Immediately push initial telemetry snapshot
+//         var initial = Encoding.UTF8.GetBytes(SystemInfoService.GetLiveFeedJson());
+//         await ws.SendAsync(initial, WebSocketMessageType.Text, true, CancellationToken.None);
 
-        // Stream telemetry every 5 seconds while connected
-        while (ws.State == WebSocketState.Open && !context.RequestAborted.IsCancellationRequested)
-        {
-            try
-            {
-                await Task.Delay(1000, context.RequestAborted);
-                if (ws.State == WebSocketState.Open)
-                {
-                    var bytes = Encoding.UTF8.GetBytes(SystemInfoService.GetLiveFeedJson());
-                    await ws.SendAsync(bytes, WebSocketMessageType.Text, true, CancellationToken.None);
-                }
-            }
-            catch { break; }
-        }
-        return;
-    }
-    await next();
-});
+//         // Stream telemetry every 5 seconds while connected
+//         while (ws.State == WebSocketState.Open && !context.RequestAborted.IsCancellationRequested)
+//         {
+//             try
+//             {
+//                 await Task.Delay(1000, context.RequestAborted);
+//                 if (ws.State == WebSocketState.Open)
+//                 {
+//                     var bytes = Encoding.UTF8.GetBytes(SystemInfoService.GetLiveFeedJson());
+//                     await ws.SendAsync(bytes, WebSocketMessageType.Text, true, CancellationToken.None);
+//                 }
+//             }
+//             catch { break; }
+//         }
+//         return;
+//     }
+//     await next();
+// });
 
 // 2. Serve Local Pairing Dashboard (setupPage.html)
 string htmlPath = Path.Combine(AppContext.BaseDirectory, "setupPage.html");

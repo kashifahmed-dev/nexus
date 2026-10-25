@@ -9,11 +9,14 @@ using System.Text.Json.Nodes;
 
 public class WebSocketClientService : BackgroundService
 {
+    private readonly string _backendurl = Environment.GetEnvironmentVariable("NEXUS_BACKEND_URL")
+        ?? (Environment.GetEnvironmentVariable("NEXUS_ENV") == "local" ||
 #if DEBUG
-    private readonly string _backendurl = "ws://localhost:3100";
+            true
 #else
-    private readonly string _backendurl =  "wss://nexus-v2-e38m.onrender.com";
+            false
 #endif
+            ? "ws://localhost:3100" : "wss://nexus-v2-e38m.onrender.com");
     private static readonly JsonSerializerOptions _jsonOptions = new() { PropertyNameCaseInsensitive = true, PropertyNamingPolicy = JsonNamingPolicy.CamelCase };
     private static ClientWebSocket? _activeWs;
 
@@ -63,13 +66,6 @@ public class WebSocketClientService : BackgroundService
                         ipAddress = DeviceStateManager.GetLocalIpAddress()
                     }, stoppingToken);
                     Console.WriteLine($"[WS] Broadcasted device_status (IP: {DeviceStateManager.GetLocalIpAddress()})");
-                }
-                else
-                {
-                    string pairingCode = DeviceStateManager.GenerateNewPairingCode();
-                    Console.WriteLine($"[WS] No device token found. Pairing Code: {pairingCode}");
-                    Console.WriteLine($"[WS] Enter code '{pairingCode}' in your Nexus Web UI to pair this machine.");
-                    await SendJsonAsync(ws, new { type = "PairingInit", code = pairingCode }, stoppingToken);
                 }
                 Console.WriteLine("[WS] Connected to Cloud Backend!");
                 await ReceiveLoopAsync(ws, stoppingToken);
@@ -155,16 +151,13 @@ public class WebSocketClientService : BackgroundService
                     string errMsg = json?["message"]?.GetValue<string>() ?? "Pairing failed";
                     Console.WriteLine($"[WS] Pairing failed: {errMsg}");
                     DeviceStateManager.PairingError = errMsg;
-                    await SaveDeviceTokenAsync("");
-                    string freshCode = DeviceStateManager.GenerateNewPairingCode();
-                    await SendJsonAsync(ws, new { type = "PairingInit", code = freshCode }, ct);
                 }
+
                 else if (type == "RevokeResponse")
                 {
                     Console.WriteLine("[WS] Device revoke confirmed by cloud backend");
                     await SaveDeviceTokenAsync("");
-                    string freshCode = DeviceStateManager.GenerateNewPairingCode();
-                    await SendJsonAsync(ws, new { type = "PairingInit", code = freshCode }, ct);
+                    DeviceStateManager.ClearPairingCode();
                 }
                 else if (type == "kill_task")
                 {
@@ -461,11 +454,10 @@ public class WebSocketClientService : BackgroundService
         Console.WriteLine($"[WS] Broadcasted device_status (service={isServiceEnabled})");
     }
 
-    public static async Task SendPairingInitAsync()
+    public static async Task SendPairingInitAsync(string? code = null)
     {
         if (_activeWs == null || _activeWs.State != WebSocketState.Open) return;
-        string code = DeviceStateManager.CurrentPairingCode ?? DeviceStateManager.GenerateNewPairingCode();
-        await SendJsonAsync(_activeWs, new { type = "PairingInit", code }, CancellationToken.None);
+        await SendJsonAsync(_activeWs, new { type = "PairingInit", code, deviceName = Environment.MachineName }, CancellationToken.None);
         Console.WriteLine($"[WS] Sent PairingInit with code: {code}");
     }
 

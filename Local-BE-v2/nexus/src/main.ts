@@ -1,23 +1,110 @@
-import { app, BrowserWindow, ipcMain, shell } from "electron";
+import {
+  app,
+  BrowserWindow,
+  ipcMain,
+  shell,
+  Tray,
+  Menu,
+  nativeImage,
+} from "electron";
 import path from "node:path";
 import started from "electron-squirrel-startup";
-import { exec, spawn } from "node:child_process";
 import fs from "fs";
-import { runNexusWithLogs } from "./helpers";
-// Handle creating/removing shortcuts on Windows when installing/uninstalling.
+import { initPipeClient, sendPipeRequest } from "./helpers";
 if (started) {
   app.quit();
 }
 
+let tray: Tray | null = null;
+let isQuitting = false;
+
+const getAppIcon = () => {
+  const possiblePaths = [
+    path.resolve(__dirname, "../../assets/nexus-main-icon.png"),
+    path.resolve(__dirname, "../assets/nexus-main-icon.png"),
+    path.join(process.resourcesPath, "assets/nexus-main-icon.png"),
+  ];
+  for (const p of possiblePaths) {
+    if (fs.existsSync(p)) {
+      return nativeImage.createFromPath(p);
+    }
+  }
+  return nativeImage.createEmpty();
+};
+
 const createWindow = () => {
   // Create the browser window.
+  const appIcon = getAppIcon();
   const mainWindow = new BrowserWindow({
-    width: 800,
-    height: 600,
+    width: 720,
+    height: 580,
+    maxWidth: 800,
+    minWidth: 700,
+    minHeight: 500,
+    maxHeight: 700,
+    icon: appIcon,
     webPreferences: {
       preload: path.join(__dirname, "preload.cjs"),
     },
   });
+
+  // Handle window close -> hide to system tray instead of quitting
+  mainWindow.on("close", (event) => {
+    if (!isQuitting) {
+      event.preventDefault();
+      mainWindow.hide();
+      return false;
+    }
+  });
+
+  // Setup System Tray if not created yet
+  if (!tray) {
+    const trayIcon = appIcon.isEmpty()
+      ? nativeImage.createEmpty()
+      : appIcon.resize({ width: 16, height: 16 });
+    tray = new Tray(trayIcon);
+    tray.setToolTip("Nexus Desktop Companion");
+
+    const contextMenu = Menu.buildFromTemplate([
+      {
+        label: "Open Nexus",
+        click: () => {
+          mainWindow.show();
+          mainWindow.focus();
+        },
+      },
+      {
+        label: "Web Dashboard",
+        click: () => {
+          shell.openExternal("https://nexuspcai.vercel.app");
+        },
+      },
+      { type: "separator" },
+      {
+        label: "Quit Nexus",
+        click: () => {
+          isQuitting = true;
+          app.quit();
+        },
+      },
+    ]);
+
+    tray.setContextMenu(contextMenu);
+
+    tray.on("click", () => {
+      if (mainWindow.isVisible()) {
+        mainWindow.hide();
+      } else {
+        mainWindow.show();
+        mainWindow.focus();
+      }
+    });
+
+    tray.on("double-click", () => {
+      mainWindow.show();
+      mainWindow.focus();
+    });
+  }
 
   // and load the index.html of the app.
   if (MAIN_WINDOW_VITE_DEV_SERVER_URL) {
@@ -29,7 +116,10 @@ const createWindow = () => {
   }
 
   // Open the DevTools.
-  mainWindow.webContents.openDevTools();
+  if (!app.isPackaged) {
+    mainWindow.webContents.openDevTools();
+  }
+
   // External links ko user ke default browser me open karo (Electron ke andar nahi):
   mainWindow.webContents.setWindowOpenHandler(({ url }) => {
     if (url.startsWith("http:") || url.startsWith("https:")) {
@@ -38,67 +128,24 @@ const createWindow = () => {
     }
     return { action: "allow" };
   });
-  const getSourceNexusExe = () => {
-    return app.isPackaged
-      ? path.join(process.resourcesPath, "nexus.exe")
-      : path.resolve(__dirname, "../../../production/nexus.exe");
-  };
   //background node handlers//
-  ipcMain.handle("nexus-status", async () => {
-    try {
-      const res = await fetch("http://localhost:4100/status");
-      console.log(res);
-      const data = await res.json();
-      return { isRunnign: true, data };
-    } catch (error: any) {
-      return { isRunnign: false, data: error.message };
-    }
-  });
-  ipcMain.handle("nexus-start", async () => {
-    try {
-      const { proc } = runNexusWithLogs("nexus", ["--service"], mainWindow, {
-        detached: true,
-        shell: false,
-        windowsHide: true,
-      });
-      proc.unref();
-      return {
-        status: "success",
-        message: "Nexus started successfully",
-        pid: proc.pid,
-      };
-    } catch (error: any) {
-      return { status: "failed", message: error.message };
-    }
-  });
-  ipcMain.handle("nexus-stop", async () => {
-    try {
-      const { promise } = runNexusWithLogs("nexus", ["--stop"], mainWindow);
-      await promise;
-      return { status: "success", message: "Nexus stopped successfully" };
-    } catch (error: any) {
-      return { status: "failed", message: error.message };
-    }
-  });
-  ipcMain.handle("nexus-installed", () => {
-    const pathOfInstalledExeFile = `${process.env.LOCALAPPDATA}/Programs/Nexus/nexus.exe`;
-    return fs.existsSync(pathOfInstalledExeFile);
-  });
-  // mainWindow ko event bhejne ke liye:
-  ipcMain.handle("nexus-install", async () => {
-    const { promise } = runNexusWithLogs(
-      getSourceNexusExe(),
-      ["--install"],
-      mainWindow,
-    );
-    return await promise;
+  initPipeClient();
+
+  ipcMain.handle("nexus-ping", async () => {
+    return await sendPipeRequest("PING");
   });
 
-  ipcMain.handle("nexus-uninstall", async () => {
-    const targetExe = `${process.env.LOCALAPPDATA}/Programs/Nexus/nexus.exe`;
-    const exeToRun = fs.existsSync(targetExe) ? targetExe : "nexus";
-    const { promise } = runNexusWithLogs(exeToRun, ["--uninstall"], mainWindow);
-    return await promise;
+  ipcMain.handle("nexus-unpair", async () => {
+    return await sendPipeRequest("UNPAIR");
+  });
+  ipcMain.handle("nexus-toggle-service", async () => {
+    return await sendPipeRequest("TOGGLE_SERVICE");
+  });
+  ipcMain.handle("nexus-pair", async (_event, code: string) => {
+    return await sendPipeRequest(`SEND_CODE ${code}`, 6000);
+  });
+  ipcMain.handle("nexus-status", async () => {
+    return await sendPipeRequest("STATUS");
   });
 };
 
@@ -119,11 +166,13 @@ app.whenReady().then(() => {
   });
 });
 
-// Quit when all windows are closed, except on macOS. There, it's common
-// for applications and their menu bar to stay active until the user quits
-// explicitly with Cmd + Q.
+app.on("before-quit", () => {
+  isQuitting = true;
+});
+
+// Do not quit when windows are closed if tray is running
 app.on("window-all-closed", () => {
-  if (process.platform !== "darwin") {
+  if (isQuitting) {
     app.quit();
   }
 });
