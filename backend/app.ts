@@ -21,7 +21,7 @@ const app = express();
 app.use(express.json());
 app.use(
   cors({
-    origin: "*", // Frontend url should be here!
+    origin: ["https://nexuspcai.vercel.app", "http://localhost:3000"], // Frontend url should be here!
     credentials: true,
   }),
 );

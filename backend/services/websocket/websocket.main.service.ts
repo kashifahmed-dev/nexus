@@ -14,7 +14,13 @@ import { randomUUID } from "crypto";
 import { Types } from "mongoose";
 import { ClientSession } from "./Frontend.js";
 import { ClientDeviceSession } from "./LocalBackend.js";
+import { removePairingCode, validateCode } from "../pairingcode.service.js";
+import { AuthenticateDevice, registerDevice } from "./Helpers.js";
 
+type PairingEntry = {
+  userId?: string;
+  expiresAt: number;
+};
 export class WebSocketService {
   private static wss: WebSocketServer;
   public static activeSessions = new Map<string, ActiveSessions>();
@@ -24,7 +30,9 @@ export class WebSocketService {
     string,
     Map<string, ClientDeviceSession>
   >();
+
   public static unknownDeviceWaitingList = new Map<string, WebSocket>();
+  public static activePairingCode = new Map<string, PairingEntry>();
 
   public static pendingTasks = new Map<string, PendingTask>();
   public static pendingRequest = new Map<string, PendingRequest>();
@@ -47,112 +55,26 @@ export class WebSocketService {
       }
     }
   }
+
+  public static async onInitialMessage(raw: WebSocket.RawData, ws: WebSocket) {
+    const payload: IncomingWSPayload = JSON.parse(raw.toString());
+    const type = payload.type;
+    if (type === "ping") {
+      ws.send(JSON.stringify({ type: "pong" }));
+      return;
+    }
+    console.log("Incoming Request type: ", type);
+    if (type === "PairingInit") {
+      await registerDevice(payload, ws);
+      return;
+    } else if (type === "auth") {
+      await AuthenticateDevice(payload, ws);
+      return;
+    }
+  }
   private static async onConnection(ws: WebSocket) {
-    ws.once("message", async (raw) => {
-      const payload: IncomingWSPayload = JSON.parse(raw.toString());
-      const type = payload.type;
-      if (type === "PairingInit") {
-        const rawCode = payload.code || payload.data?.code;
-        if (!rawCode) {
-          ws.send(
-            JSON.stringify({
-              type: "PairingFailed",
-              message: "Invalid Pairing Code",
-            }),
-          );
-          return;
-        }
-        const code = rawCode.toString().trim().toUpperCase();
-        const stripped = code.replace(/^NX-/i, "");
-        WebSocketService.unknownDeviceWaitingList.set(code, ws);
-        WebSocketService.unknownDeviceWaitingList.set(stripped, ws);
-        WebSocketService.unknownDeviceWaitingList.set(`NX-${stripped}`, ws);
-        console.log(
-          `[WS] Device registered waiting for pairing code: "${code}" (stripped: "${stripped}")`,
-        );
-        ws.on("close", () => {
-          WebSocketService.unknownDeviceWaitingList.delete(code);
-          WebSocketService.unknownDeviceWaitingList.delete(stripped);
-          WebSocketService.unknownDeviceWaitingList.delete(`NX-${stripped}`);
-        });
-      } else if (type === "auth") {
-        const token = payload.token?.replace(/^Bearer\s*/i, "").trim();
-        if (!token) {
-          ws.send(
-            JSON.stringify({
-              type: "PairingFailed",
-              message: "Invalid Token",
-            }),
-          );
-          return;
-        }
-        const decoded: any = verifyToken(token);
-        if (!decoded.success || !decoded.token) {
-          ws.send(
-            JSON.stringify({
-              type: "PairingFailed",
-              message: "Invalid or Expired Token",
-            }),
-          );
-          return;
-        }
-        const userId = (decoded.token.userId || decoded.token.id) as string;
-        const deviceId = decoded.token.deviceId as string | undefined;
-        if (!deviceId) {
-          // Client Tabs...
-          new ClientSession(ws, userId);
-          return;
-        }
-        // Client Device...
-        let userDevices = this.deviceClients.get(userId);
-        if (!userDevices) {
-          this.deviceClients.set(
-            userId,
-            new Map<string, ClientDeviceSession>(),
-          );
-          userDevices = this.deviceClients.get(userId);
-        }
-        if (userDevices?.has(deviceId)) {
-          const oldDevice = userDevices.get(deviceId);
-          oldDevice?.ws.terminate();
-        }
-        const user = await UserModel.findOne({
-          _id: userId,
-          "devices._id": deviceId,
-          "devices.deviceToken": token,
-        });
-        if (!user) {
-          ws.send(
-            JSON.stringify({
-              type: "PairingFailed",
-              message: "Invalid Device or Revoked",
-            }),
-          );
-          return;
-        }
-        const deviceDoc = user.devices.find(
-          (d) => d._id.toString() === deviceId,
-        );
-        if (!deviceDoc) {
-          ws.send(
-            JSON.stringify({
-              type: "PairingFailed",
-              message: "Invalid Device or Revoked (not found)",
-            }),
-          );
-          return;
-        }
-        const deviceName = deviceDoc?.deviceName || "Nexus Device";
-        const ipAddress =
-          payload.ipAddress || (payload as any)?.ipAddress || "";
-        const isService =
-          typeof payload.service === "boolean" ? payload.service : false;
-        new ClientDeviceSession(ws, userId, deviceId, {
-          deviceName,
-          ipAddress,
-          isService,
-        });
-      }
+    ws.on("message", (raw: WebSocket.RawData) => {
+      this.onInitialMessage(raw, ws);
     });
   }
   public static sendToClient(
@@ -202,11 +124,8 @@ export class WebSocketService {
       });
     }
 
-    const stripped = pairingCode.replace(/^NX-/i, "");
     const waitingDevice =
-      WebSocketService.unknownDeviceWaitingList.get(pairingCode) ||
-      WebSocketService.unknownDeviceWaitingList.get(stripped) ||
-      WebSocketService.unknownDeviceWaitingList.get(`NX-${stripped}`);
+      WebSocketService.unknownDeviceWaitingList.get(pairingCode);
 
     if (!waitingDevice || waitingDevice.readyState !== WebSocket.OPEN) {
       return res.status(404).json({
@@ -247,8 +166,6 @@ export class WebSocketService {
     new ClientDeviceSession(waitingDevice, userId, deviceId, { deviceName });
 
     WebSocketService.unknownDeviceWaitingList.delete(pairingCode);
-    WebSocketService.unknownDeviceWaitingList.delete(stripped);
-    WebSocketService.unknownDeviceWaitingList.delete(`NX-${stripped}`);
 
     // Broadcast updated device list to user tabs immediately
     const devices = await WebSocketService.GetDevices(userId);

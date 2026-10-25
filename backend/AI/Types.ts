@@ -1,15 +1,7 @@
 import type { ChatMessageType } from "./Types/ChatTypes.js";
-import type {
-  AIResponse,
-  GeminiResponse,
-} from "./Types/AIResponseTypes.js";
+import type { AIResponse, GeminiResponse } from "./Types/AIResponseTypes.js";
 import { commandParserType } from "./Types/ParserTypes.js";
-export type {
-  ChatMessageType,
-  GeminiResponse,
-  AIResponse,
-  commandParserType,
-};
+export type { ChatMessageType, GeminiResponse, AIResponse, commandParserType };
 export interface IncomingWSPayload {
   // 1. Message ka Type
   type:
@@ -46,7 +38,7 @@ export interface IncomingWSPayload {
   sessionId?: string;
   deviceId?: string;
   deviceToken?: string;
-
+  deviceName?: string;
   // 5. Fallback data container (agar koi nested bheje)
   data?: any;
 }
