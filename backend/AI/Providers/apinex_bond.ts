@@ -1,14 +1,15 @@
 import { instructions } from "../instructions/main.Instructions.js";
-import { ChatMessageType, GeminiResponse } from "../Types.js";
+import { ChatMessageType } from "../Types.js";
+
+import axios from "axios";
+import { extractJSON } from "../Parsers.js";
+import { Rotator } from "../Helper/keyRotator.js";
 import {
   APINEX_BOND_ACC2,
   APINEX_BOND_ACC3,
   APINEX_BOND_ACC4,
   APINEX_BOND_ACC5,
-} from "../../../backend/EnvVariables.js";
-import axios from "axios";
-import { extractJSON } from "../Parsers.js";
-import { Rotator } from "../Helper/keyRotator.js";
+} from "../../EnvVariables.js";
 
 const sleep = (ms: number) =>
   new Promise((resolve) => setTimeout(() => resolve(0), ms));
@@ -18,7 +19,6 @@ const API_KEYS = [
   APINEX_BOND_ACC4,
   APINEX_BOND_ACC5,
 ].filter(Boolean) as string[];
-const apikeys = API_KEYS.length;
 const modelsList = [
   "free/deepseek-v4-pro-0813", // 2.0s - Best overall & perfect Nexus persona
   "free/deepseek-v4.1-flash", // 2.2s - Top coding & JSON adherence
