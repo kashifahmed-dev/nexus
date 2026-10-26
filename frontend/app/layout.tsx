@@ -38,9 +38,9 @@ export default function RootLayout({
       )}
     >
       <body className="min-h-dvh flex flex-col bg-gradient-to-b from-black via-[#0d091a] to-[#080711] bg-no-repeat text-white">
-        <Analytics />
         <DownloadAlertModal />
         {children}
+        <Analytics />
       </body>
     </html>
   );
