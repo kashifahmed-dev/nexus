@@ -47,7 +47,10 @@ export const initPipeClient = () => {
       }, 1500);
     }
   };
-  socket.on("error", () => onDisconnection());
+  socket.on("error", (err) => {
+    console.warn("[PIPE] Socket:", err?.message);
+    onDisconnection();
+  });
   socket.on("close", () => onDisconnection());
 };
 export const sendPipeRequest = (
@@ -78,24 +81,32 @@ export const sendPipeRequest = (
 };
 
 export const startCompanionAgent = () => {
-  const possiblePaths = [
-    path.join(process.resourcesPath, "nexus-agent.exe"),
-    path.join(process.resourcesPath, "resources", "nexus-agent.exe"),
-    path.resolve(__dirname, "../../companion/dist/nexus.exe"),
-    path.resolve(__dirname, "../../companion/dist/nexus-agent.exe"),
-  ];
-  const agentExe = possiblePaths.find((p) => fs.existsSync(p));
-  if (agentExe) {
-    console.log("[AGENT] Starting companion daemon from:", agentExe);
-    const child = spawn(agentExe, ["--service"], {
-      detached: true,
-      stdio: "ignore",
-      windowsHide: true,
-    });
-    child.unref();
-  } else {
-    console.warn("[AGENT] Companion executable not found in:", possiblePaths);
-  }
+  // 1. In production, trigger the elevated Scheduled Task (ZERO UAC prompt)
+  exec('schtasks /run /tn "NexusAgent"', (taskErr) => {
+    if (taskErr) {
+      // 2. Fallback to direct spawn if scheduled task does not exist (e.g. during development)
+      const possiblePaths = [
+        path.join(process.resourcesPath, "nexus-agent.exe"),
+        path.join(process.resourcesPath, "resources", "nexus-agent.exe"),
+        path.resolve(__dirname, "../../companion/dist/nexus.exe"),
+        path.resolve(__dirname, "../../companion/dist/nexus-agent.exe"),
+      ];
+      const agentExe = possiblePaths.find((p) => fs.existsSync(p));
+      if (agentExe) {
+        console.log("[AGENT] Fallback: Starting companion daemon directly from:", agentExe);
+        const child = spawn(agentExe, ["--service"], {
+          detached: true,
+          stdio: "ignore",
+          windowsHide: true,
+        });
+        child.unref();
+      } else {
+        console.warn("[AGENT] Companion executable not found in:", possiblePaths);
+      }
+    } else {
+      console.log("[AGENT] Successfully triggered elevated task 'NexusAgent'");
+    }
+  });
 };
 
 export const stopCompanionAgent = () => {

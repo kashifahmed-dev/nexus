@@ -16,7 +16,7 @@ public class WebSocketClientService : BackgroundService
 #else
             false
 #endif
-            ? "ws://localhost:3100" : "wss://nexus-v2-e38m.onrender.com");
+            ? "ws://localhost:3100" : "wss://nexuspcai-backend.onrender.com");
     private static readonly JsonSerializerOptions _jsonOptions = new() { PropertyNameCaseInsensitive = true, PropertyNamingPolicy = JsonNamingPolicy.CamelCase };
     private static ClientWebSocket? _activeWs;
 

@@ -120,6 +120,7 @@ export const callAI = async (
             chatMessages,
             instructionString: instructions,
             isJson: isJson,
+            model: params.model,
           });
           res = {
             success: apinexRes.success,
@@ -186,6 +187,7 @@ export const callAI = async (
       chatMessages,
       instructionString: instructions,
       isJson: true,
+      model: params.model,
     });
 
     // Fallback to Tier 3 FreeLLMAPI Gateway if Apinex fails
@@ -224,7 +226,7 @@ export const callAI = async (
   if (name === "freellm") {
     const res = await freeLLMGatewayCall({
       chatMessages,
-      instructionString: instructions,
+      instructionString: params.instructions || instructions,
       isJson: true,
     });
     const actualContent = res.content || {};

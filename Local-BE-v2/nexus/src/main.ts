@@ -18,10 +18,23 @@ if (started) {
 if (process.platform === "win32") {
   app.setAppUserModelId("com.nexus.desktop");
 }
-
+let mainWindow: BrowserWindow | null = null;
 let tray: Tray | null = null;
 let isQuitting = false;
 
+const gotTheLock = app.requestSingleInstanceLock();
+if (!gotTheLock) {
+  app.quit();
+} else {
+  app.on("second-instance", () => {
+    // If user clicked desktop icon while app was hidden in tray, pop it up!
+    if (mainWindow) {
+      if (mainWindow.isMinimized()) mainWindow.restore();
+      if (!mainWindow.isVisible()) mainWindow.show();
+      mainWindow.focus();
+    }
+  });
+}
 const getAppIcon = () => {
   const possiblePaths = [
     path.join(process.resourcesPath, "nexus-main-icon.png"),
@@ -39,7 +52,9 @@ const getAppIcon = () => {
 const createWindow = () => {
   // Create the browser window.
   const appIcon = getAppIcon();
-  const mainWindow = new BrowserWindow({
+  const isHidden = process.argv.includes("--hidden");
+  const win = new BrowserWindow({
+    show: !isHidden,
     width: 720,
     height: 580,
     maxWidth: 800,
@@ -49,16 +64,16 @@ const createWindow = () => {
     icon: appIcon,
     webPreferences: {
       devTools: false, //Uncomment this one before compilation into package file
-
       preload: path.join(__dirname, "preload.cjs"),
     },
   });
+  mainWindow = win;
 
   // Handle window close -> hide to system tray instead of quitting
-  mainWindow.on("close", (event) => {
+  win.on("close", (event) => {
     if (!isQuitting) {
       event.preventDefault();
-      mainWindow.hide();
+      win.hide();
       return false;
     }
   });
@@ -75,8 +90,8 @@ const createWindow = () => {
       {
         label: "Open Nexus",
         click: () => {
-          mainWindow.show();
-          mainWindow.focus();
+          win.show();
+          win.focus();
         },
       },
       {
@@ -98,36 +113,36 @@ const createWindow = () => {
     tray.setContextMenu(contextMenu);
 
     tray.on("click", () => {
-      if (mainWindow.isVisible()) {
-        mainWindow.hide();
+      if (win.isVisible()) {
+        win.hide();
       } else {
-        mainWindow.show();
-        mainWindow.focus();
+        win.show();
+        win.focus();
       }
     });
 
     tray.on("double-click", () => {
-      mainWindow.show();
-      mainWindow.focus();
+      win.show();
+      win.focus();
     });
   }
 
   // and load the index.html of the app.
   if (MAIN_WINDOW_VITE_DEV_SERVER_URL) {
-    mainWindow.loadURL(MAIN_WINDOW_VITE_DEV_SERVER_URL);
+    win.loadURL(MAIN_WINDOW_VITE_DEV_SERVER_URL);
   } else {
-    mainWindow.loadFile(
+    win.loadFile(
       path.join(__dirname, `../renderer/${MAIN_WINDOW_VITE_NAME}/index.html`),
     );
   }
 
   // Open the DevTools.
   if (!app.isPackaged) {
-    mainWindow.webContents.openDevTools();
+    win.webContents.openDevTools();
   }
 
   // External links ko user ke default browser me open karo (Electron ke andar nahi):
-  mainWindow.webContents.setWindowOpenHandler(({ url }) => {
+  win.webContents.setWindowOpenHandler(({ url }) => {
     if (url.startsWith("http:") || url.startsWith("https:")) {
       shell.openExternal(url);
       return { action: "deny" }; // Electron window me load hona block kar do

@@ -93,6 +93,64 @@ PC Reconnects ──► Sends Active Task List & Log Tail ──► Cloud & UI R
   - Raw 1080p images are stored in a separate `Images` collection.
   - Clicking any thumbnail in the chat opens a zoomable fullscreen lightbox modal.
 
+### 5. Decider Middleware & Semantic Capability Model Router
+- **Core Concept:** An intelligent, cost-effective routing layer between user requests and LLM execution. Instead of hardcoding static models across all turns, a centralized `Decider Middleware` evaluates the user's intent, queries the active `Models` schema registry, and routes the payload to the optimal specialized agent.
+
+```
+                    ┌─────────────────────────┐
+                    │      User Message       │
+                    └────────────┬────────────┘
+                                 │
+                                 ▼
+                    ┌─────────────────────────┐
+                    │     Frontend (FE)       │
+                    └────────────┬────────────┘
+                                 │
+                                 ▼
+                    ┌─────────────────────────┐
+                    │     Backend Server      │
+                    └────────────┬────────────┘
+                                 │ (Evaluates Intent)
+                                 ▼
+┌─────────────────────────────────────────────────────────────┐
+│                    DECIDER MIDDLEWARE                       │
+│  • Evaluates prompt complexity, token load & intent          │
+│  • Queries Model Registry schema & real-time health checks   │
+│  • Cost Optimizer: Downgrades basic queries ("hey") to       │
+│    lightweight models (e.g., gemini-3.5-flash-lite)          │
+└──────────────┬───────────────────────────────┬──────────────┘
+               │                               │
+       ┌───────┴────────┐             ┌────────┴────────┐
+       ▼                ▼             ▼                 ▼
+┌──────────────┐ ┌──────────────┐ ┌──────────────┐ ┌──────────────┐
+│IntentAnalyzer│ │    Worker    │ │  Summarizer  │ │   Fallback   │
+│• Deep task   │ │• Sub-second  │ │• Articulate  │ │• Auto-retry  │
+│  planning &  │ │  terminal &  │ │  markdown    │ │  cascades    │
+│  intent      │ │  tool loop   │ │  reports &   │ │  across      │
+│  breakdown   │ │  (Gemini     │ │  syntheses   │ │  providers   │
+│  (Gemini     │ │   3.8 Live)  │ │  (DeepSeek   │ │  (FreeLLM/   │
+│   3.6 Flash) │ │              │ │   V4 / V4.1) │ │   Apinex)    │
+└──────────────┘ └──────────────┘ └──────────────┘ └──────────────┘
+```
+
+- **Model Registry Schema:**
+  ```typescript
+  interface ModelProfile {
+    modelName: string;
+    provider: "gemini" | "apinex" | "freellm";
+    bestFor: ("terminal_exec" | "deep_coding" | "report_writing" | "fast_chat")[];
+    latencyTier: "sub_second" | "medium" | "heavy";
+    costTier: "free" | "low" | "standard";
+    available: boolean;
+  }
+  ```
+- **Execution Strategy:**
+  1. **Zero-Lag Fast Path (Code/Regex Heuristics):** Casual greetings (`"hey"`, `"hi"`) and direct commands (`"dir"`, `"taskkill"`) skip heavy decider latency and route immediately to flash-lite models.
+  2. **Chained Multi-Agent Pipeline:** Complex developer tasks chain through the roles in a relay race:
+     - `Intent Analyzer` plans the steps.
+     - `Worker` runs the iterative execution loop with live tool feedback.
+     - `Summarizer` consumes the final execution log array and produces a polished, executive summary.
+
 ---
 
 ## 🗂️ Unified File Index

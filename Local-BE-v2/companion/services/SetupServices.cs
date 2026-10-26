@@ -316,7 +316,7 @@ public static class SetupServices
 #if DEBUG
                 "http://localhost:3100/api/device/revoke-self",
 #endif
-                "https://nexus-v2-e38m.onrender.com/api/device/revoke-self"
+                "https://nexuspcai-backend.onrender.com/api/device/revoke-self"
             };
 
             foreach (var url in endpoints)

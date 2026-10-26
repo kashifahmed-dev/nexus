@@ -35,11 +35,13 @@ export const ApiNexBond = async ({
   retry = 0,
   instructionString = instructions,
   isJson = true,
+  model,
 }: {
   chatMessages: ChatMessageType[];
   retry?: number;
   instructionString?: string;
   isJson?: boolean;
+  model?: string;
 }): Promise<{
   success: boolean;
   content: {
@@ -50,7 +52,8 @@ export const ApiNexBond = async ({
   statusCode: number;
 }> => {
   const currentKey = apinexRotator.getNextKey();
-  const currentModel = apinexRotator.getModel();
+  const currentModel = model || apinexRotator.getModel();
+  console.log("Callind model: ", model, currentModel);
   const MessageToAI = [
     {
       role: "system",

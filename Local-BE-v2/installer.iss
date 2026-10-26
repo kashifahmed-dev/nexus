@@ -54,14 +54,18 @@ Name: "{autodesktop}\{#MyAppName}"; Filename: "{app}\{#MyAppExeName}"; Tasks: de
 ; 1. Kill any existing running instances before installation completes
 Filename: "taskkill.exe"; Parameters: "/F /IM nexus-agent.exe /IM nexus.exe"; Flags: runhidden; StatusMsg: "Preparing installation..."
 
-; 2. Register Scheduled Task with HIGHEST admin privileges on login
-Filename: "powershell.exe"; Parameters: "-NoProfile -ExecutionPolicy Bypass -Command ""$a = New-ScheduledTaskAction -Execute '{app}\{#MyAppExeName}'; $t = New-ScheduledTaskTrigger -AtLogOn; $p = New-ScheduledTaskPrincipal -GroupId 'BUILTIN\Administrators' -RunLevel Highest; Register-ScheduledTask -TaskName 'NexusDesktopApp' -Action $a -Trigger $t -Principal $p -Force"""; Flags: runhidden waituntilterminated; StatusMsg: "Configuring startup task with Highest Privileges..."
+; 2. Register Elevated Background Daemon Task (Runs with HIGHEST Admin privileges silently)
+Filename: "powershell.exe"; Parameters: "-NoProfile -ExecutionPolicy Bypass -Command ""$a = New-ScheduledTaskAction -Execute '{app}\resources\nexus-agent.exe' -Argument '--service'; $t = New-ScheduledTaskTrigger -AtLogOn; $p = New-ScheduledTaskPrincipal -UserId $env:USERNAME -RunLevel Highest; $s = New-ScheduledTaskSettingsSet -AllowStartIfOnBatteries -DontStopIfGoingOnBatteries -ExecutionTimeLimit (New-TimeSpan -Days 365); Register-ScheduledTask -TaskName 'NexusAgent' -Action $a -Trigger $t -Principal $p -Settings $s -Force"""; Flags: runhidden waituntilterminated; StatusMsg: "Configuring Background Agent with Highest Privileges..."
 
-; 3. Launch the Nexus Desktop App on the final screen
+; 3. Register Desktop GUI Tray App Task (Runs in user desktop session on login)
+Filename: "powershell.exe"; Parameters: "-NoProfile -ExecutionPolicy Bypass -Command ""$a = New-ScheduledTaskAction -Execute '{app}\{#MyAppExeName}' -Argument '--hidden'; $t = New-ScheduledTaskTrigger -AtLogOn; $p = New-ScheduledTaskPrincipal -UserId $env:USERNAME; Register-ScheduledTask -TaskName 'NexusDesktopApp' -Action $a -Trigger $t -Principal $p -Force"""; Flags: runhidden waituntilterminated; StatusMsg: "Configuring Desktop App startup..."
+
+; 4. Launch the Nexus Desktop App on the final screen
 Filename: "{app}\{#MyAppExeName}"; Description: "{cm:LaunchProgram,{#StringChange(MyAppName, '&', '&&')}}"; Flags: nowait postinstall skipifsilent
 
 [UninstallRun]
 ; 1. Clean up any leftover tasks from previous versions
+Filename: "schtasks.exe"; Parameters: "/delete /tn ""NexusAgent"" /f"; Flags: runhidden; RunOnceId: "DelAgentTask"
 Filename: "schtasks.exe"; Parameters: "/delete /tn ""NexusDesktopApp"" /f"; Flags: runhidden; RunOnceId: "DelDesktopTask"
 Filename: "schtasks.exe"; Parameters: "/delete /tn ""NexusBackgroundService"" /f"; Flags: runhidden; RunOnceId: "DelOldServiceTask"
 

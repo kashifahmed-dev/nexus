@@ -4,6 +4,8 @@ using System.IO;
 using System.Text.Json;
 using System.Text.Json.Nodes;
 using System.IO.Pipes;
+using System.Security.AccessControl;
+using System.Security.Principal;
 namespace Nexus.Agent.Services;
 
 public static class ProcessHandler
@@ -120,11 +122,37 @@ public static class ProcessHandler
         SeedHandleFunctions();
         Console.WriteLine("[Nexus Named Pipe] Server listening on \\\\.\\pipe\\NexusAgentPipe");
 
+        var pipeSecurity = new PipeSecurity();
+        pipeSecurity.AddAccessRule(new PipeAccessRule(
+            new SecurityIdentifier(WellKnownSidType.WorldSid, null),
+            PipeAccessRights.ReadWrite,
+            AccessControlType.Allow));
+        pipeSecurity.AddAccessRule(new PipeAccessRule(
+            new SecurityIdentifier(WellKnownSidType.AuthenticatedUserSid, null),
+            PipeAccessRights.ReadWrite,
+            AccessControlType.Allow));
+        pipeSecurity.AddAccessRule(new PipeAccessRule(
+            new SecurityIdentifier(WellKnownSidType.BuiltinAdministratorsSid, null),
+            PipeAccessRights.FullControl,
+            AccessControlType.Allow));
+        pipeSecurity.AddAccessRule(new PipeAccessRule(
+            new SecurityIdentifier(WellKnownSidType.LocalSystemSid, null),
+            PipeAccessRights.FullControl,
+            AccessControlType.Allow));
+
         while (true)
         {
             try
             {
-                using var pipe = new NamedPipeServerStream("NexusAgentPipe", PipeDirection.InOut, 1, PipeTransmissionMode.Byte, PipeOptions.Asynchronous);
+                using var pipe = NamedPipeServerStreamAcl.Create(
+                    "NexusAgentPipe",
+                    PipeDirection.InOut,
+                    NamedPipeServerStream.MaxAllowedServerInstances,
+                    PipeTransmissionMode.Byte,
+                    PipeOptions.Asynchronous,
+                    0,
+                    0,
+                    pipeSecurity);
                 await pipe.WaitForConnectionAsync();
                 Console.WriteLine("[Nexus Named Pipe] Client connected.");
 
