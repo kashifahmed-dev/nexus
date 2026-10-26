@@ -8,7 +8,6 @@ import authRoutes from "./routes/auth.routes.js";
 import testCmdRoutes from "./routes/TestCMD.routes.js";
 import { userAuthentication } from "./middlewares/auth/authUserLogin.js";
 import {
-  startParingHandler,
   revokeDeviceHandler,
   revokeSelfHandler,
 } from "./services/websocket/websocket.main.service.js";
@@ -59,8 +58,6 @@ app.get("/api/health", async (req, res) => {
     },
   });
 });
-
-app.post("/api/pairrequest", userAuthentication, startParingHandler);
 app.use("/api/chat", chatRoutes);
 app.use("/api/auth", authRoutes);
 app.use("/api/devices", userAuthentication, deviceRoutes);

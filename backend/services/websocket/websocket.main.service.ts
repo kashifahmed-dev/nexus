@@ -14,13 +14,8 @@ import { randomUUID } from "crypto";
 import { Types } from "mongoose";
 import { ClientSession } from "./Frontend.js";
 import { ClientDeviceSession } from "./LocalBackend.js";
-import { removePairingCode, validateCode } from "../pairingcode.service.js";
 import { AuthenticateDevice, registerDevice } from "./Helpers.js";
 
-type PairingEntry = {
-  userId?: string;
-  expiresAt: number;
-};
 export class WebSocketService {
   private static wss: WebSocketServer;
   public static activeSessions = new Map<string, ActiveSessions>();
@@ -30,9 +25,6 @@ export class WebSocketService {
     string,
     Map<string, ClientDeviceSession>
   >();
-
-  public static unknownDeviceWaitingList = new Map<string, WebSocket>();
-  public static activePairingCode = new Map<string, PairingEntry>();
 
   public static pendingTasks = new Map<string, PendingTask>();
   public static pendingRequest = new Map<string, PendingRequest>();
@@ -105,81 +97,7 @@ export class WebSocketService {
       this.pendingTasks.set(taskId, { resolve, reject: () => {}, timer });
     });
   }
-  public static async startPairingHandler(req: any, res: any) {
-    const rawCode =
-      req.body.pairingcode || req.body.pairingCode || req.body.code;
-    const pairingCode = rawCode ? rawCode.toString().trim().toUpperCase() : "";
-    const userId: string = req.userId ? req.userId.toString() : "";
 
-    if (!userId) {
-      return res.status(401).json({
-        success: false,
-        message: "Unauthorized - Please login first",
-      });
-    }
-    if (!pairingCode) {
-      return res.status(400).json({
-        success: false,
-        message: "Please provide a pairing code.",
-      });
-    }
-
-    const waitingDevice =
-      WebSocketService.unknownDeviceWaitingList.get(pairingCode);
-
-    if (!waitingDevice || waitingDevice.readyState !== WebSocket.OPEN) {
-      return res.status(404).json({
-        success: false,
-        message:
-          "Invalid or expired pairing code. Please make sure companion is running.",
-      });
-    }
-
-    const deviceId = new Types.ObjectId().toString();
-    const deviceToken = generateToken({ userId, deviceId }, "30d");
-    const deviceName = req.body.deviceName || "Nexus Companion";
-
-    await UserModel.findOneAndUpdate(
-      { _id: userId },
-      {
-        $push: {
-          devices: {
-            _id: deviceId,
-            deviceToken,
-            deviceName,
-            createdAt: new Date(),
-            updatedAt: new Date(),
-          },
-        },
-      },
-    );
-
-    waitingDevice.send(
-      JSON.stringify({
-        type: "PairingSuccess",
-        token: deviceToken,
-        userId,
-        deviceId,
-      }),
-    );
-
-    new ClientDeviceSession(waitingDevice, userId, deviceId, { deviceName });
-
-    WebSocketService.unknownDeviceWaitingList.delete(pairingCode);
-
-    // Broadcast updated device list to user tabs immediately
-    const devices = await WebSocketService.GetDevices(userId);
-    WebSocketService.sendToClient(userId, {
-      type: "device_list",
-      devices,
-    });
-
-    return res.status(200).json({
-      success: true,
-      message: "Device Paired Successfully!",
-      data: { deviceId },
-    });
-  }
   public static async RevokeSelfHandler(req: any, res: any) {
     try {
       const authHeader = req.headers["authorization"];
@@ -442,8 +360,7 @@ export class WebSocketService {
   }
 }
 
-export const startParingHandler = (req: any, res: any) =>
-  WebSocketService.startPairingHandler(req, res);
+
 export const revokeDeviceHandler = (req: any, res: any) =>
   WebSocketService.RevokeDeviceHandler(req, res);
 export const revokeSelfHandler = (req: any, res: any) =>
