@@ -24,7 +24,7 @@ export default function DownloadAlertModal({
     handleClose();
     // Direct link to the latest standalone release binary
     window.location.href =
-      "https://github.com/Kashif-Coder404/nexus-v2/releases/latest/download/nexus.exe";
+      "https://gitlab.com/api/v4/projects/88090884/packages/generic/nexus-desktop/3.0.0/nexus-setup.exe";
   };
 
   return (
@@ -53,7 +53,9 @@ export default function DownloadAlertModal({
               Download Nexus v{localBackendVersion} (Windows)
             </h3>
             <p className="text-xs text-zinc-300 leading-relaxed">
-              <strong className="text-amber-400 font-medium">Notice:</strong> Because Nexus is a free open-source companion, browsers and Windows Defender may flag the download or mark it as unverified.
+              <strong className="text-amber-400 font-medium">Notice:</strong>{" "}
+              Because Nexus is a free open-source companion, browsers and
+              Windows Defender may flag the download or mark it as unverified.
             </p>
           </div>
         </div>
@@ -61,15 +63,25 @@ export default function DownloadAlertModal({
         <div className="bg-brand-surface/40 border border-brand-border/40 rounded-xl p-3.5 space-y-2 text-xs text-zinc-300">
           <div className="flex items-start gap-2">
             <span className="w-1.5 h-1.5 rounded-full bg-brand-hover shrink-0 mt-1.5" />
-            <span><strong>Browser warning:</strong> If Chrome/Edge blocks the file, click &quot;Keep&quot; or &quot;Download unverified file&quot;.</span>
+            <span>
+              <strong>Browser warning:</strong> If Chrome/Edge blocks the file,
+              click &quot;Keep&quot; or &quot;Download unverified file&quot;.
+            </span>
           </div>
           <div className="flex items-start gap-2">
             <span className="w-1.5 h-1.5 rounded-full bg-brand-hover shrink-0 mt-1.5" />
-            <span><strong>SmartScreen alert:</strong> Click &quot;More info&quot; &rarr; &quot;Run anyway&quot;.</span>
+            <span>
+              <strong>SmartScreen alert:</strong> Click &quot;More info&quot;
+              &rarr; &quot;Run anyway&quot;.
+            </span>
           </div>
           <div className="flex items-start gap-2">
             <span className="w-1.5 h-1.5 rounded-full bg-brand-hover shrink-0 mt-1.5" />
-            <span><strong>Run with Administrator rights:</strong> Required for live hardware sensors (CPU/GPU temps) and background service auto-start.</span>
+            <span>
+              <strong>Run with Administrator rights:</strong> Required for live
+              hardware sensors (CPU/GPU temps) and background service
+              auto-start.
+            </span>
           </div>
         </div>
 

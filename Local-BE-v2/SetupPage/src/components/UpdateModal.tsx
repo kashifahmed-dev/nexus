@@ -57,7 +57,7 @@ export default function UpdateModal({
 
         {hasUpdate ? (
           <a
-            href="https://github.com/Kashif-Coder404/nexus-v2/releases/latest"
+            href="https://gitlab.com/kashif-group4762244/nexus/-/releases"
             target="_blank"
             rel="noreferrer"
             className="w-full py-2.5 px-4 rounded-xl bg-gradient-to-r from-purple-600 to-indigo-600 hover:from-purple-500 hover:to-indigo-500 text-white text-xs font-bold flex items-center justify-center gap-2 transition shadow-md shadow-purple-900/40 active:scale-95"

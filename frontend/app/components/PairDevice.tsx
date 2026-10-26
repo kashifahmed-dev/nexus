@@ -30,7 +30,7 @@ const WindowAlert = ({
   const realNexusDownloadHandler = () => {
     handleClose();
     window.location.href =
-      "https://github.com/Kashif-Coder404/nexus-v2/releases/latest/download/nexus.exe";
+      "https://gitlab.com/api/v4/projects/88090884/packages/generic/nexus-desktop/3.0.0/nexus-setup.exe";
   };
 
   return (

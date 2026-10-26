@@ -3,6 +3,25 @@ import useChat from "@/app/store/useChat";
 import { useDevices } from "@/app/store/useDevices";
 let activeSocket: WebSocket | null = null;
 let reconnectTimer: NodeJS.Timeout | null = null;
+let pingInterval: NodeJS.Timeout | null = null;
+const pendingQueue: object[] = [];
+
+const flushPendingQueue = () => {
+  if (!activeSocket || activeSocket.readyState !== WebSocket.OPEN) return;
+  while (pendingQueue.length > 0) {
+    const msg = pendingQueue.shift();
+    if (msg) {
+      try {
+        activeSocket.send(JSON.stringify(msg));
+      } catch (err) {
+        console.error("[WS] Error sending queued message:", err);
+        pendingQueue.unshift(msg);
+        break;
+      }
+    }
+  }
+};
+
 const sleep = async (time: number) => {
   return new Promise((resolve) => setTimeout(resolve, time));
 };
@@ -22,10 +41,14 @@ const WebSocketInit = async (): Promise<WebSocket | undefined> => {
     return activeSocket;
   }
 
-  // Clear any existing reconnect timer
+  // Clear any existing reconnect timer and ping interval
   if (reconnectTimer) {
     clearTimeout(reconnectTimer);
     reconnectTimer = null;
+  }
+  if (pingInterval) {
+    clearInterval(pingInterval);
+    pingInterval = null;
   }
 
   const wsUrl =
@@ -43,6 +66,19 @@ const WebSocketInit = async (): Promise<WebSocket | undefined> => {
         JSON.stringify({ type: "sync_session", sessionId: currentSesssion }),
       );
     }
+
+    // Flush any requests queued while disconnected
+    flushPendingQueue();
+
+    // Keep-alive heartbeat every 25 seconds to prevent Render 100s idle timeout
+    if (pingInterval) clearInterval(pingInterval);
+    pingInterval = setInterval(() => {
+      if (ws.readyState === WebSocket.OPEN) {
+        try {
+          ws.send(JSON.stringify({ type: "ping" }));
+        } catch {}
+      }
+    }, 25000);
   };
   ws.onmessage = (event) => {
     try {
@@ -221,6 +257,8 @@ const WebSocketInit = async (): Promise<WebSocket | undefined> => {
             .getState()
             .setWorkingOn(payload.workingon || "Executing in background...");
         }
+      } else if (payload.type === "pong") {
+        return;
       } else if (payload.type === "PairingSuccess") {
         console.info("\x1b[32m[WS] Paring Successfull!\x1b[0m");
       }
@@ -232,12 +270,16 @@ const WebSocketInit = async (): Promise<WebSocket | undefined> => {
     if (activeSocket === ws) {
       activeSocket = null;
     }
+    if (pingInterval) {
+      clearInterval(pingInterval);
+      pingInterval = null;
+    }
     useChat.getState().setWorkingOn(null);
-    console.log("[WS] Disconnected. Reconnecting in 5s...");
+    console.log("[WS] Disconnected. Reconnecting in 1.5s...");
     if (reconnectTimer) clearTimeout(reconnectTimer);
     reconnectTimer = setTimeout(() => {
       WebSocketInit();
-    }, 5000);
+    }, 1500);
   };
   ws.onerror = (error) => {
     console.error("[WS] Connection error:", error);
@@ -265,9 +307,17 @@ export const requestDevices = () => {
 
 export const sendWsJson = (payload: object) => {
   if (activeSocket && activeSocket.readyState === WebSocket.OPEN) {
-    activeSocket.send(JSON.stringify(payload));
+    try {
+      activeSocket.send(JSON.stringify(payload));
+    } catch (err) {
+      console.warn("[WS] Send failed, buffering payload:", err);
+      pendingQueue.push(payload);
+      WebSocketInit();
+    }
   } else {
-    console.warn("WebSocket not connected");
+    console.log("[WS] Socket not open, buffering message until reconnected.");
+    pendingQueue.push(payload);
+    WebSocketInit();
   }
 };
 export default WebSocketInit;
