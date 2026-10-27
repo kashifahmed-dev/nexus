@@ -12,19 +12,12 @@ import {
   GEMINI_API_K69,
   GEMINI_API_COLLGEWISE,
   GEMINI_API_DIALYUI,
+  GEMINI_API_KEY,
 } from "../../EnvVariables.js";
 
 import { Rotator } from "../Helper/keyRotator.js";
 import { GeminiModelsTypes } from "../Types/AIProviders.js";
-export const GEMINI_API_KEYS = [
-  GEMINI_API_Main_Acc,
-  GEMINI_API_Don_Acc,
-  GEMINI_API_BGMI15,
-  GEMINI_API_MYLIFE,
-  GEMINI_API_K69,
-  GEMINI_API_COLLGEWISE,
-  GEMINI_API_DIALYUI,
-].filter(Boolean) as string[];
+export const GEMINI_API_KEYS = [GEMINI_API_KEY].filter(Boolean) as string[];
 
 export const models = [
   "gemini-3.6-flash",

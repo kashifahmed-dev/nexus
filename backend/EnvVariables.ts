@@ -8,23 +8,11 @@ dotenv.config({ path: path.resolve(__dirname, ".env") });
 
 const API_FOR_AUTHENTICATION = process.env.API_FOR_AUTHENTICATION;
 const MONGO_URI = process.env.MONGO_URI;
-const GROQ_KEY_COLLEGE_WISE = process.env.GROQ_KEY_COLLEGE_WISE;
-const GROQ_KEY_BGMI_15 = process.env.GROQ_KEY_BGMI_15;
+const GROQ_API_KEY = process.env.GROQ_API_KEY || process.env.GROQ_KEY_COLLEGE_WISE;
 const OPEN_CODE = process.env.OPEN_CODE;
 
-const GEMINI_API_Main_Acc = process.env.GEMINI_API_Main_Acc;
-const GEMINI_API_Don_Acc = process.env.GEMINI_API_Don_Acc;
-const GEMINI_API_BGMI15 = process.env.GEMINI_API_BGMI15;
-const GEMINI_API_MYLIFE = process.env.GEMINI_API_MYLIFE;
-const GEMINI_API_K69 = process.env.GEMINI_API_K69;
-const GEMINI_API_COLLGEWISE = process.env.GEMINI_API_COLLGEWISE;
-const GEMINI_API_DIALYUI = process.env.GEMINI_API_DIALYUI;
-
-const APINEX_BOND_MAIN = process.env.APINEX_BOND_MAIN;
-const APINEX_BOND_ACC2 = process.env.APINEX_BOND_ACC2;
-const APINEX_BOND_ACC3 = process.env.APINEX_BOND_ACC3;
-const APINEX_BOND_ACC4 = process.env.APINEX_BOND_ACC4;
-const APINEX_BOND_ACC5 = process.env.APINEX_BOND_ACC5;
+const GEMINI_API_KEY = process.env.GEMINI_API_KEY || process.env.GEMINI_API_Main_Acc;
+const APINEX_API_KEY = process.env.APINEX_API_KEY || process.env.APINEX_BOND_ACC1 || process.env.APINEX_BOND_MAIN;
 
 const JWT_SECRET = process.env.JWT_SECRET;
 const TOKEN_ROUTER_API = process.env.TOKEN_ROUTER_API;
@@ -34,12 +22,35 @@ const CLOUDINARY_API_SECRET = process.env.CLOUDINARY_API_SECRET;
 
 const FREELLM_URL = process.env.FREELLM_URL;
 const FREELLM_APIKEY = process.env.FREELLM_APIKEY;
+
+const GNANI_API_KEY = process.env.GNANI_PRISMA_API || process.env.GNANI_API_KEY;
+
+// Single-key aliases for backward compatibility
+const GROQ_KEY_COLLEGE_WISE = GROQ_API_KEY;
+const GROQ_KEY_BGMI_15 = undefined;
+const GEMINI_API_Main_Acc = GEMINI_API_KEY;
+const GEMINI_API_Don_Acc = undefined;
+const GEMINI_API_BGMI15 = undefined;
+const GEMINI_API_MYLIFE = undefined;
+const GEMINI_API_K69 = undefined;
+const GEMINI_API_COLLGEWISE = undefined;
+const GEMINI_API_DIALYUI = undefined;
+
+const APINEX_BOND_MAIN = APINEX_API_KEY;
+const APINEX_BOND_ACC1 = APINEX_API_KEY;
+const APINEX_BOND_ACC2 = undefined;
+const APINEX_BOND_ACC3 = undefined;
+const APINEX_BOND_ACC4 = undefined;
+const APINEX_BOND_ACC5 = undefined;
+
 export {
   API_FOR_AUTHENTICATION,
   MONGO_URI,
+  GROQ_API_KEY,
   GROQ_KEY_COLLEGE_WISE,
   GROQ_KEY_BGMI_15,
   OPEN_CODE,
+  GEMINI_API_KEY,
   GEMINI_API_Main_Acc,
   GEMINI_API_Don_Acc,
   GEMINI_API_BGMI15,
@@ -47,7 +58,9 @@ export {
   GEMINI_API_K69,
   GEMINI_API_COLLGEWISE,
   GEMINI_API_DIALYUI,
+  APINEX_API_KEY,
   APINEX_BOND_MAIN,
+  APINEX_BOND_ACC1,
   APINEX_BOND_ACC2,
   APINEX_BOND_ACC3,
   APINEX_BOND_ACC4,
@@ -59,6 +72,7 @@ export {
   CLOUDINARY_API_SECRET,
   FREELLM_URL,
   FREELLM_APIKEY,
+  GNANI_API_KEY,
 };
 
 export const initializeKeys = async () => {

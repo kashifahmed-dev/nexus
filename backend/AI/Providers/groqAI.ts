@@ -2,22 +2,14 @@ import axios from "axios";
 import { instructions } from "../instructions/main.Instructions.js";
 import { HttpsProxyAgent } from "https-proxy-agent";
 import {
-  GROQ_KEY_COLLEGE_WISE,
-  GROQ_KEY_BGMI_15,
+  GROQ_API_KEY,
 } from "../../EnvVariables.js";
 
-const GROQ_API_KEYs = [
-  GROQ_KEY_COLLEGE_WISE,
-  GROQ_KEY_BGMI_15,
-].filter(Boolean) as string[];
+const GROQ_API_KEYs = [GROQ_API_KEY].filter(Boolean) as string[];
 
-let globalKeyIndex = 0;
-
-// Function to cycle through keys
+// Function to get the single configured key
 function getNextGroqKey() {
-  const key = GROQ_API_KEYs[globalKeyIndex];
-  globalKeyIndex = (globalKeyIndex + 1) % GROQ_API_KEYs.length;
-  return key;
+  return GROQ_API_KEYs[0] || "";
 }
 
 // MAIN: API CALL FUNCTION
