@@ -8,6 +8,7 @@ import {
   StopCircle,
   SquareEqual,
   Laptop,
+  Square,
 } from "lucide-react";
 import React, { useEffect, useState } from "react";
 import { useUserCredentials } from "../store/useUserCredentials";
@@ -60,6 +61,7 @@ const Models: ModelType[] = [
 const SendMsg = ({ sendingUrl }: { sendingUrl?: string }) => {
   const [msg, setMsg] = useState<string>("");
   const [isSending, setIsSending] = useState<boolean>(false);
+  const [isStopping, setIsStopping] = useState<boolean>(false);
   const [model, setModel] = useState<ModelType>(Models[0]);
   const [isDeviceSelectOpen, setIsDeviceSelectOpen] = useState<boolean>(false);
 
@@ -76,7 +78,10 @@ const SendMsg = ({ sendingUrl }: { sendingUrl?: string }) => {
 
   // Unlock send button when ai_done arrives from WS
   useEffect(() => {
-    const handler = () => setIsSending(false);
+    const handler = () => {
+      setIsSending(false);
+      setIsStopping(false);
+    };
     window.addEventListener("nexus_ai_done", handler);
     return () => window.removeEventListener("nexus_ai_done", handler);
   }, []);
@@ -97,15 +102,16 @@ const SendMsg = ({ sendingUrl }: { sendingUrl?: string }) => {
   const handleSendMsg = async (isStop?: boolean) => {
     const actualMessage = msg.trim();
     if (isStop) {
-      if (!sessionId) return;
-      useChat.getState().setWorkingOn(null);
-      useChat.getState().setMiddleMsg(null);
-      useChat.getState().setLiveExecutions([]);
+      if (!sessionId || isStopping) return;
+      setIsStopping(true);
+      useChat.getState().setWorkingOn("⏹️ Stopping execution...");
+
+
       sendWsJson({
         type: "stop_ai",
         sessionId,
       });
-      setIsSending(false);
+
       return;
     }
     if (!actualMessage || isSending) return;
@@ -133,6 +139,7 @@ const SendMsg = ({ sendingUrl }: { sendingUrl?: string }) => {
     } catch (err) {
       console.error(err);
       setIsSending(false);
+
     }
   };
   const [isModelSelectOpen, setIsModelSelectOpen] = useState<boolean>(false);
@@ -317,29 +324,27 @@ const SendMsg = ({ sendingUrl }: { sendingUrl?: string }) => {
           {/* Send Button */}
           <button
             onClick={() => handleSendMsg(isDisabled)}
-            className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-gradient-to-r from-brand to-brand-hover text-white transition-all duration-200 hover:scale-105 hover:shadow-lg hover:shadow-brand/40 active:scale-95 disabled:opacity-40 disabled:hover:scale-100 disabled:cursor-not-allowed cursor-pointer"
+            disabled={isStopping}
+            className={`flex h-10 w-10 shrink-0 items-center justify-center rounded-xl text-white transition-all duration-200 hover:scale-105 hover:shadow-lg active:scale-95 disabled:opacity-50 disabled:hover:scale-100 disabled:cursor-not-allowed cursor-pointer ${
+              isWorking
+                ? "bg-rose-500/90 hover:bg-rose-600 hover:shadow-rose-500/40"
+                : "bg-gradient-to-r from-brand to-brand-hover hover:shadow-brand/40"
+            }`}
+            title={isStopping ? "Stopping..." : isWorking ? "Stop execution" : "Send message"}
           >
             {isDisabled ? (
-              <div className="w-4 h-4 bg-white rounded-full"></div>
+              isStopping ? (
+                <Loader2 className="h-4 w-4 animate-spin text-white" />
+              ) : (
+                <Square className="h-3.5 w-3.5 fill-white text-white" />
+              )
             ) : (
               // <StopCircle className="h-5 w-5 animate-spin" />
               <SendHorizonal className="h-5 w-5" />
             )}
           </button>
 
-          {/* 
-          <button
-            onClick={handleSendMsg}
-            disabled={isDisabled}
-            className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-gradient-to-r from-brand to-brand-hover text-white transition-all duration-200 hover:scale-105 hover:shadow-lg hover:shadow-brand/40 active:scale-95 disabled:opacity-40 disabled:hover:scale-100 disabled:cursor-not-allowed cursor-pointer"
-            title="Send message"
-          >
-            {isDisabled ? (
-              <div className="w-4 h-4 bg-white rounded"></div>
-            ) : (
-              <SendHorizonal className="h-5 w-5" />
-            )}
-          </button> */}
+          
         </div>
 
         <div className="flex items-center justify-between px-2 pt-1.5 text-[11px] text-zinc-400">

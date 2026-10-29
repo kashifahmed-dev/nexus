@@ -93,7 +93,10 @@ const WebSocketInit = async (): Promise<WebSocket | undefined> => {
       if (payload.type === "device_list") {
         useDevices.getState().setDevices(payload.devices);
       } else if (payload.type === "stoped_response") {
-        useChat.getState().setWorkingOn(null);
+        useChat.getState().setWorkingOn("⏹️ Execution stopped by user");
+        setTimeout(() => {
+          useChat.getState().setWorkingOn(null);
+        }, 1200);
         useChat.getState().setMiddleMsg(null);
         useChat.getState().setLiveExecutions([]);
         window.dispatchEvent(
