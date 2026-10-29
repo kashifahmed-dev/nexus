@@ -274,7 +274,7 @@ const WebSocketInit = async (): Promise<WebSocket | undefined> => {
       clearInterval(pingInterval);
       pingInterval = null;
     }
-    useChat.getState().setWorkingOn(null);
+    // useChat.getState().setWorkingOn(null);
     console.log("[WS] Disconnected. Reconnecting in 1.5s...");
     if (reconnectTimer) clearTimeout(reconnectTimer);
     reconnectTimer = setTimeout(() => {

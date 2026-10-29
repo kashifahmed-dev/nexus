@@ -23,6 +23,7 @@ export interface ActiveSessions {
   workingon: string;
   executions: any[];
   middleMsg?: string;
+  currentTaskId?: string;
 }
 
 export interface ActiveBackgroundTask {

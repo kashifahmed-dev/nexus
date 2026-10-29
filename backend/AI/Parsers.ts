@@ -371,7 +371,6 @@ export const commandParser = async (
 
         const summarized = await summarizeBase64Image(
           localResponse.imageBase64,
-          chatMessages,
           moreContext,
         );
 
@@ -409,10 +408,13 @@ export const commandParser = async (
           "$2",
         );
         const sanitizedCmd = unwrapper(cleanCmd);
+        const currentTaskId =
+          inBuilt.taskId ||
+          `task_${Date.now()}_${Math.random().toString(36).substring(2, 6)}`;
         commandPayload = {
           Command: sanitizedCmd,
           TimeoutSeconds: inBuilt.timeout || Math.round(timeoutMs / 1000),
-          TaskId: inBuilt.taskId,
+          TaskId: currentTaskId,
           IsDaemon: Boolean(inBuilt.isDaemon || cmd.isDaemon),
         };
       } else {
@@ -426,13 +428,21 @@ export const commandParser = async (
           cmd.timeout && !isNaN(Number(cmd.timeout))
             ? Number(cmd.timeout)
             : 30000;
+
+        const currentTaskId = `task_${Date.now()}_${Math.random().toString(36).substring(2, 6)}`;
         commandPayload = {
           Command: rawCmd,
           TimeoutSeconds: Math.round(timeoutMs / 1000),
+          TaskId: currentTaskId,
           IsDaemon: Boolean(cmd.isDaemon),
         };
       }
-
+      const liveSession = sessionId
+        ? WebSocketService.activeSessions.get(sessionId)
+        : null;
+      if (liveSession && commandPayload.TaskId) {
+        liveSession.currentTaskId = commandPayload.TaskId;
+      }
       try {
         const executionResponse: any = await WebSocketService.sendCmdRequest(
           userId,
@@ -510,6 +520,13 @@ export const commandParser = async (
         finalResponse.terminalOutput = "";
         finalResponse.terminalError = `Command execution failed: ${err.message}.`;
         finalResponse.isSuccess = false;
+      } finally {
+        if (
+          liveSession &&
+          liveSession.currentTaskId === commandPayload?.TaskId
+        ) {
+          liveSession.currentTaskId = undefined;
+        }
       }
     },
     in_built: async () => {

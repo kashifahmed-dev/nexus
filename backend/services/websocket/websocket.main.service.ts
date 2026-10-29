@@ -7,12 +7,11 @@ import {
   PendingRequest,
   PendingTask,
 } from "./Types.js";
-import { generateToken, verifyToken } from "../jwt.service.js";
+import { verifyToken } from "../jwt.service.js";
 import { IncomingWSPayload } from "../../AI/Types.js";
 import { UserModel } from "../../db/schema/user-schema.js";
 import { randomUUID } from "crypto";
 import { Types } from "mongoose";
-import { ClientSession } from "./Frontend.js";
 import { ClientDeviceSession } from "./LocalBackend.js";
 import { AuthenticateDevice, registerDevice } from "./Helpers.js";
 
@@ -69,17 +68,7 @@ export class WebSocketService {
       this.onInitialMessage(raw, ws);
     });
   }
-  public static sendToClient(
-    userId: string,
-    data: ClientSessionOutboundPayload,
-  ) {
-    const tabs = this.userClients.get(userId);
-    if (!tabs) return;
-    const payload = JSON.stringify(data);
-    for (const session of tabs) {
-      session.send(payload);
-    }
-  }
+
   public static async waitForTaskCompletion(
     taskId: string,
     timeoutMs: number = 300000,
@@ -304,6 +293,38 @@ export class WebSocketService {
       return [];
     }
   }
+  public static getDevice(
+    userId: string,
+    deviceId: string,
+  ): ClientDeviceSession | null {
+    const device = this.deviceClients.get(userId)?.get(deviceId);
+    if (!device || device.ws.readyState !== WebSocket.OPEN) return null;
+    return device;
+  }
+
+  //Send Requests
+  public static sendToDevice(
+    userId: string,
+    deviceId: string,
+    data: any,
+  ): boolean {
+    const device = this.getDevice(userId, deviceId);
+    if (!device) return false;
+    device.send(JSON.stringify(data));
+    return true;
+  }
+
+  public static sendToClient(
+    userId: string,
+    data: ClientSessionOutboundPayload,
+  ) {
+    const tabs = this.userClients.get(userId);
+    if (!tabs) return;
+    const payload = JSON.stringify(data);
+    for (const session of tabs) {
+      session.send(payload);
+    }
+  }
   public static async sendCmdRequest(
     userId: string,
     selectedDeviceId: string,
@@ -311,42 +332,27 @@ export class WebSocketService {
     time: number = 45000,
   ): Promise<any> {
     return new Promise<any>((resolve, reject) => {
-      if (!this.wss) {
-        return reject(new Error("WebSocket server is not initialized"));
-      }
-      const selected_device = this.deviceClients
-        .get(userId)
-        ?.get(selectedDeviceId);
+      const selected_device = this.getDevice(userId, selectedDeviceId);
       if (!selected_device) {
         return reject(
           new Error(
-            "No target device specified. Please select a device first.",
+            `Selected device (${selectedDeviceId}) is offline or not found.`,
           ),
         );
       }
-      if (selected_device.ws.readyState !== WebSocket.OPEN) {
-        return reject(
-          new Error(`Selected device (${selectedDeviceId}) is offline.`),
-        ); //Ai read this message
-      }
+
       const requestId = randomUUID().replaceAll("-", "").slice(0, 10);
       const parsedCmd = typeof cmd === "string" ? JSON.parse(cmd) : cmd;
 
-      const dataStr = JSON.stringify({
-        type: "RunCMD",
-        cmd: parsedCmd,
-        requestId,
-      });
       const timer = setTimeout(() => {
         if (selected_device.pendingRequest) {
           selected_device.pendingRequest.reject(
-            new Error(
-              `Command timed out after ${time / 1000}s. The Device did not response back the request id in given time`,
-            ),
+            new Error(`Command timed out after ${time / 1000}s.`),
           );
           selected_device.pendingRequest = null;
         }
       }, time);
+
       selected_device.pendingRequest = {
         requestId,
         resolve,
@@ -355,11 +361,17 @@ export class WebSocketService {
         deviceId: selectedDeviceId,
         deviceName: selected_device.deviceName || selectedDeviceId,
       };
-      selected_device.send(dataStr);
+
+      selected_device.send(
+        JSON.stringify({
+          type: "RunCMD",
+          cmd: parsedCmd,
+          requestId,
+        }),
+      );
     });
   }
 }
-
 
 export const revokeDeviceHandler = (req: any, res: any) =>
   WebSocketService.RevokeDeviceHandler(req, res);

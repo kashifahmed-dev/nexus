@@ -3,26 +3,10 @@ import { GEMINI_API_Main_Acc } from "../../EnvVariables.js";
 import { GEMINI_API_KEYS } from "../Providers/geminiAI.js";
 import { ChatMessageType } from "../Types.js";
 import { imageInstructions } from "../instructions/image.instructions.js";
-import { captureScreen } from "../../tools/takeScreenShot.js";
 
-export const imageCheck = async (): Promise<{
-  success: boolean;
-  buffer: Buffer | null;
-  error?: string;
-}> => {
-  try {
-    const { imageBuffer, success, error } = await captureScreen();
-    if (!success || !imageBuffer || error)
-      return { success: false, buffer: null, error: error || "" };
-    return { success: true, buffer: imageBuffer };
-  } catch (error: any) {
-    return { success: false, buffer: null, error: error.message || "" };
-  }
-};
 
 export const summarizeBase64Image = async (
   base64Raw: string,
-  chatMessages: ChatMessageType[],
   moreContext: string,
 ): Promise<{ summary: string; base64: string; msg: string } | false> => {
   if (!base64Raw) return false;
@@ -101,38 +85,5 @@ Focus your analysis specifically on fulfilling this objective first. Answer dire
     summary: "Image Captured But Failed To Give Context About image",
     base64: base64Str,
     msg: "No Gemini API key available for image summarization.",
-  };
-};
-
-export const imageSet = async (
-  chatMessages: ChatMessageType[],
-  moreContext: string,
-): Promise<{ summary: string; base64: string } | false> => {
-  const isImage = await imageCheck();
-  if (!isImage.success || !isImage.buffer) return false;
-  const base64Str = `data:image/png;base64,${isImage.buffer.toString("base64")}`;
-  const res = await summarizeBase64Image(base64Str, chatMessages, moreContext);
-  if (!res) return false;
-  return { summary: res.summary, base64: res.base64 };
-};
-
-// After screenshot of the screen....
-export const summarize_image = async (
-  context: string = "",
-  imageBuffer: Buffer,
-  session: string,
-  userId: string,
-) => {
-  const base64Str = `data:image/png;base64,${imageBuffer?.toString("base64")}`;
-  const res = await summarizeBase64Image(base64Str, [], context);
-  return {
-    summaryImage: {
-      cmd: "",
-      msg: res ? res.msg : "Failed To Give Context About image",
-      workingon: "",
-      success: !!res,
-      rawContent: res ? res.msg : "",
-    },
-    success: !!res,
   };
 };

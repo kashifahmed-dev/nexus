@@ -25,7 +25,8 @@ export default function ChatSessionPage() {
     if (!sessionId || !token) return;
 
     // If store already has this session active, sync live state and skip full refetch
-    if (session === sessionId && chat.length > 0) {
+    if (chat.length > 0 && (!session || session === sessionId)) {
+      setSession(sessionId);
       sendWsJson({ type: "sync_session", sessionId });
       return;
     }

@@ -27,9 +27,18 @@ export class AskAI {
   private context: Map<string, string> = new Map<string, string>();
   private systemInstructions = testingInstructions("");
   public abort() {
+    const liveSession = WebSocketService.activeSessions.get(this.sessionId);
+    const targetTaskId = liveSession?.currentTaskId;
+
     WebSocketService.activeSessions.delete(this.sessionId);
     this.isAborted = true;
     AskAI.activeRunners.delete(this.sessionId);
+    if (this.deviceId) {
+      WebSocketService.sendToDevice(this.userId, this.deviceId, {
+        type: "kill_task",
+        taskId: targetTaskId,
+      });
+    }
   }
 
   private userId: string;
