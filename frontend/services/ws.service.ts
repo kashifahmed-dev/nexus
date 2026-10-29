@@ -210,12 +210,13 @@ const WebSocketInit = async (): Promise<WebSocket | undefined> => {
                 (m) =>
                   m.role === "user" && m.content === payload.data.userMessage,
               );
-              !exists &&
+              if (!exists) {
                 useChat.getState().addChat({
                   role: "user",
                   content: payload.data.userMessage,
                   timestamp: payload.data.timestamp,
                 });
+              }
             }
             if (payload.data.middleMsg)
               useChat.getState().setMiddleMsg(payload.data.middleMsg);
