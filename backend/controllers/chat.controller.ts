@@ -95,6 +95,7 @@ export const sendMessage = async (req: any, res: any) => {
             executions: executions || [],
             imageBase64: imageBase64 || "",
             workedSeconds: workedSeconds || 0,
+            
           },
           executions: executions || [],
           imageBase64: imageBase64 || "",

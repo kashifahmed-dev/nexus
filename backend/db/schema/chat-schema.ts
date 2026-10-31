@@ -79,6 +79,10 @@ const ChatMessageSchema: Schema = new Schema(
       type: Number,
       default: 0,
     },
+    isAborted: {
+      type: Boolean,
+      default: false,
+    },
     timestamp: {
       type: Date,
       default: Date.now,

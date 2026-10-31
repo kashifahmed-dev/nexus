@@ -7,6 +7,7 @@ import { useEffect, useRef, useState } from "react";
 import { motion } from "motion/react";
 
 import ExecutionSteps from "./ExecutionsStep";
+import Image from "next/image";
 export interface ExecutionStep {
   steps: number;
   action: string;
@@ -85,7 +86,7 @@ const AIMsgBox = ({
       ? parsedData.data
       : parsedData || {};
   // Safely extract content and handle legacy stringified or object records
-  let rawContent = normalized.content;
+  const rawContent = normalized.content;
   let parsedContentObj: any = null;
 
   if (
@@ -156,8 +157,10 @@ const AIMsgBox = ({
       }
     }
   }
-  const isRecent =
-    !data.timestamp || Date.now() - new Date(data.timestamp).getTime() < 15000;
+  const [isRecent] = useState(() => {
+    if (!data.timestamp) return true;
+    return Date.now() - new Date(data.timestamp).getTime() < 15000;
+  });
   const displayedContent = useTypewriter(lastAIMsg, 12, isLatest && isRecent);
   // Extract executions safely, checking both top-level and legacy inner object
   const executions: ExecutionStep[] = Array.isArray(normalized.executions)
@@ -228,36 +231,45 @@ const AIMsgBox = ({
         {/* Captured screenshots grid */}
         {imagesBase64.length > 0 && (
           <div className="grid grid-cols-3 gap-2">
-            {imagesBase64.map((imageBase64: any, index: number) => (
-              <div
-                key={index}
-                className="relative flex justify-center items-center rounded-xl overflow-hidden border border-brand-border/30 bg-black/20"
-              >
-                <img
-                  className="rounded-xl w-full h-full object-contain opacity-80"
-                  src={imageBase64.src}
-                  alt={"screenshotImage " + index}
-                  loading="lazy"
-                />
-                <span className="absolute top-1 left-1.5 text-xs font-bold text-white bg-black/60 px-1.5 py-0.5 rounded-full">
-                  {imageBase64.step}
-                </span>
-              </div>
-            ))}
+            {imagesBase64.map(
+              (imageBase64: { src: string; step: number }, index: number) => (
+                <div
+                  key={index}
+                  className="relative flex justify-center items-center rounded-xl overflow-hidden border border-brand-border/30 bg-black/20"
+                >
+                  <Image
+                    className="rounded-xl w-full h-full object-contain opacity-80"
+                    src={imageBase64.src}
+                    alt={"screenshotImage " + index}
+                    loading="lazy"
+                  />
+                  <span className="absolute top-1 left-1.5 text-xs font-bold text-white bg-black/60 px-1.5 py-0.5 rounded-full">
+                    {imageBase64.step}
+                  </span>
+                </div>
+              ),
+            )}
           </div>
         )}
 
-        {/* AI message bubble */}
-        <div
-          ref={msgRef}
-          className="my-2 text-xl leading-7 text-zinc-100 overflow-hidden"
-        >
-          <pre className="whitespace-pre-wrap">
-            <ReactMarkdown remarkPlugins={[remarkGfm]}>
-              {String(displayedContent)}
-            </ReactMarkdown>
-          </pre>
-        </div>
+        {/* AI message bubble YA Red Stopped Badge */}
+        {Boolean(data.isAborted || normalized?.isAborted) ? (
+          <div className="flex items-center gap-2.5 px-3.5 py-2 my-2 rounded-xl bg-rose-500/10 border border-rose-500/30 text-rose-300 font-medium text-sm w-fit shadow-md shadow-rose-950/20">
+            <span className="w-2 h-2 rounded-full bg-rose-500 animate-pulse shrink-0" />
+            Generation stopped by user
+          </div>
+        ) : (
+          <div
+            ref={msgRef}
+            className="my-2 text-xl leading-7 text-zinc-100 overflow-hidden"
+          >
+            <pre className="whitespace-pre-wrap">
+              <ReactMarkdown remarkPlugins={[remarkGfm]}>
+                {String(displayedContent)}
+              </ReactMarkdown>
+            </pre>
+          </div>
+        )}
 
         {/* Execution steps */}
         {executions.length > 0 && (

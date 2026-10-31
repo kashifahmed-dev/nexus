@@ -22,10 +22,6 @@ const flushPendingQueue = () => {
   }
 };
 
-const sleep = async (time: number) => {
-  return new Promise((resolve) => setTimeout(resolve, time));
-};
-
 const WebSocketInit = async (): Promise<WebSocket | undefined> => {
   if (typeof window === "undefined") return;
 
@@ -93,17 +89,8 @@ const WebSocketInit = async (): Promise<WebSocket | undefined> => {
       if (payload.type === "device_list") {
         useDevices.getState().setDevices(payload.devices);
       } else if (payload.type === "stoped_response") {
-        useChat.getState().setWorkingOn("⏹️ Execution stopped by user");
-        setTimeout(() => {
-          useChat.getState().setWorkingOn(null);
-        }, 1200);
+        useChat.getState().setWorkingOn("⏹️ Stopping...");
         useChat.getState().setMiddleMsg(null);
-        useChat.getState().setLiveExecutions([]);
-        window.dispatchEvent(
-          new CustomEvent("nexus_ai_done", {
-            detail: { sessionId: payload.sessionId },
-          }),
-        );
       } else if (payload.type === "device_status") {
         const deviceId = payload.device?.id || payload.deviceId;
         if (deviceId) {
@@ -181,6 +168,7 @@ const WebSocketInit = async (): Promise<WebSocket | undefined> => {
                 terminalError: result.terminalError || "",
                 imageBase64: result.imageBase64 || "",
                 workedSeconds: result.workedSeconds || 0,
+                isAborted: Boolean(result.isAborted),
               },
               executions: result.executions || [],
               imageBase64: result.imageBase64 || "",

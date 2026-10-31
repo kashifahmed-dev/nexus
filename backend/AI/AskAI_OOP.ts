@@ -23,23 +23,10 @@ import {
 
 export class AskAI {
   public static activeRunners = new Map<string, AskAI>();
+  private abortController = new AbortController();
   private isAborted = false;
   private context: Map<string, string> = new Map<string, string>();
   private systemInstructions = testingInstructions("");
-  public abort() {
-    const liveSession = WebSocketService.activeSessions.get(this.sessionId);
-    const targetTaskId = liveSession?.currentTaskId;
-
-    WebSocketService.activeSessions.delete(this.sessionId);
-    this.isAborted = true;
-    AskAI.activeRunners.delete(this.sessionId);
-    if (this.deviceId) {
-      WebSocketService.sendToDevice(this.userId, this.deviceId, {
-        type: "kill_task",
-        taskId: targetTaskId,
-      });
-    }
-  }
 
   private userId: string;
   private sessionId: string;
@@ -76,6 +63,23 @@ export class AskAI {
     this.userMessage = userMessage;
     this.model = model;
     this.deviceId = deviceId || "";
+  }
+  public abort() {
+    this.isAborted = true;
+    const liveSession = WebSocketService.activeSessions.get(this.sessionId);
+    const targetTaskId = liveSession?.currentTaskId;
+    // 1. Wake up sleeping promises on the backend INSTANTLY
+    this.abortController.abort();
+    if (targetTaskId) {
+      WebSocketService.abortPendingTask(targetTaskId);
+    }
+    // 2. Kill the companion OS process
+    if (this.deviceId) {
+      WebSocketService.sendToDevice(this.userId, this.deviceId, {
+        type: "kill_task",
+        taskId: targetTaskId,
+      });
+    }
   }
   private BuildContent(message: ChatMessageType) {
     if (message.role === "user" || message.executions?.length === 0) {
@@ -198,6 +202,19 @@ export class AskAI {
       .join("\n")
       .trim();
   }
+  private waitForAbort(): Promise<any> {
+    return new Promise((resolve) => {
+      if (this.isAborted || this.abortController.signal.aborted) {
+        resolve({ msg: "⏹️ Stopped by user", success: false, cmd: "" });
+        return;
+      }
+      this.abortController.signal.addEventListener(
+        "abort",
+        () => resolve({ msg: "⏹️ Stopped by user", success: false, cmd: "" }),
+        { once: true },
+      );
+    });
+  }
   private async StartLoopChat(
     maxLimit: number = 15,
     chatHistory: ChatMessageType[],
@@ -213,20 +230,24 @@ export class AskAI {
         ...this.commandRunningMsgs,
       ];
       this.BroadCastTheState();
-      const isExecuting = this.retries > 0;
-      const provider = isExecuting ? "gemini" : this.model.provider;
-      const modelName = isExecuting ? "gemini-3.8-live" : this.model.name;
-      const isLive = isExecuting ? true : this.model.isLiveModel;
-      this.aiResponse = await callAI(provider, {
-        userId: this.userId,
-        chatMessages: ChatMsgs,
-        session: this.sessionId,
-        instructions: this.systemInstructions,
-        isJson: true,
-        isLiveModel: isLive,
-        retryCount: 0,
-        model: modelName,
-      });
+      const isExecuting = this.retries > 0 && this.command !== "";
+      let provider = isExecuting ? "gemini" : this.model.provider;
+      let modelName = isExecuting ? "gemini-3.8-live" : this.model.name;
+      let isLive = isExecuting ? true : this.model.isLiveModel;
+
+      this.aiResponse = await Promise.race([
+        callAI(provider, {
+          userId: this.userId,
+          chatMessages: ChatMsgs,
+          session: this.sessionId,
+          instructions: this.systemInstructions,
+          isJson: true,
+          isLiveModel: isLive,
+          retryCount: 0,
+          model: modelName,
+        }),
+        this.waitForAbort(),
+      ]);
       const { cmd, workingon, msg, success } = this.aiResponse;
       let action = "";
       if (typeof cmd === "object" && cmd !== null) {
@@ -273,7 +294,11 @@ export class AskAI {
 
       try {
         const parsedCMD: CommandTypes = JSON.parse(this.command);
-        await this.ExecuteStep(parsedCMD, ChatMsgs);
+        await Promise.race([
+          this.ExecuteStep(parsedCMD, ChatMsgs),
+          this.waitForAbort(),
+        ]);
+        if (this.isAborted) break;
       } catch (err: any) {
         this.terminalError += `\nRuntime Error: ${err.message}`;
         this.isSuccessState = false;
@@ -425,11 +450,14 @@ export class AskAI {
       1,
       Math.round((Date.now() - this.overstart) / 1000),
     );
-    const finalMsg =
-      this.aiResponse?.msg ||
-      (this.retries >= 15
-        ? "Maximum try reached!"
-        : "AI service encountered an issue. Please try again Later.");
+    const finalMsg = this.isAborted
+      ? "Stopped by user"
+      : this.aiResponse?.msg ||
+        (this.retries >= 15
+          ? "Maximum try reached!"
+          : "AI service encountered an issue. Please try again Later.");
+
+    console.log(this.executions);
     const finalTurnSave: ChatMessageType[] = [
       {
         role: "user",
@@ -453,6 +481,7 @@ export class AskAI {
       imageBase64: this.capturedImage || "",
       executions: this.executions || [],
       workedSeconds: totalWorkedSeconds,
+      isAborted: this.isAborted,
     };
   }
   public async run() {

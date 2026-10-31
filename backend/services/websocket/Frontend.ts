@@ -32,11 +32,16 @@ export class ClientSession extends BaseWSSession {
         }
         case "stop_ai": {
           if (parsed.sessionId) {
+            const sessionState = WebSocketService.activeSessions.get(
+              parsed.sessionId,
+            );
+            if (sessionState) {
+              sessionState.workingon = "Stopping...";
+            }
             const runner = AskAI.activeRunners.get(parsed.sessionId);
             if (runner) {
               runner.abort();
             }
-            // Unlock UI on all user tabs
             WebSocketService.sendToClient(this.userId, {
               type: "stoped_response",
               sessionId: parsed.sessionId,
@@ -213,6 +218,7 @@ export class ClientSession extends BaseWSSession {
                       executions: result.executions || [],
                       imageBase64: result.imageBase64 || "",
                       workedSeconds: result.workedSeconds || 0,
+                      isAborted: Boolean(result.isAborted),
                     },
                     executions: result.executions || [],
                     imageBase64: result.imageBase64 || "",

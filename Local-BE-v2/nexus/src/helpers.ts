@@ -12,7 +12,7 @@ let retryTimeout: NodeJS.Timeout | null = null;
 let pendingResolver: ((value: string) => void) | null = null;
 
 export const initPipeClient = () => {
-  startCompanionAgent();
+  // startCompanionAgent();
   if (pipeSocket) {
     pipeSocket.destroy();
     pipeSocket = null;

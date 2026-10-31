@@ -371,6 +371,19 @@ export class WebSocketService {
       );
     });
   }
+  public static abortPendingTask(taskId: string) {
+    const pending = this.pendingTasks.get(taskId);
+    if (pending) {
+      clearTimeout(pending.timer);
+      this.pendingTasks.delete(taskId);
+      pending.resolve({
+        exitCode: 130, // 130 = SIGINT / Aborted by user
+        terminalOutput: "",
+        terminalError: "Command execution aborted by user.",
+        isAborted: true,
+      });
+    }
+  }
 }
 
 export const revokeDeviceHandler = (req: any, res: any) =>

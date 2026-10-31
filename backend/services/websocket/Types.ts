@@ -171,6 +171,7 @@ export interface WSFinalAIMsg {
         executions: CommandExecutionType[] | [];
         imageBase64: string;
         workedSeconds: number;
+        isAborted?: boolean;
       };
       executions: CommandExecutionType[] | [];
       imageBase64?: string;
