@@ -380,8 +380,9 @@ export class AskAI {
       const uploadedUrl = await uploadScreenshotToCloudinary(
         commandOutput.imageBase64,
       );
-      this.capturedImage = uploadedUrl;
-      stepImageUrl = uploadedUrl;
+      const finalImage = uploadedUrl || commandOutput.imageBase64;
+      this.capturedImage = finalImage;
+      stepImageUrl = finalImage;
       commandOutput.imageBase64 = "";
     }
     const RawOutput = commandOutput.terminalOutput || "";
@@ -409,6 +410,7 @@ export class AskAI {
       duration: stepDuration,
       cwd: currentCwd,
       image: stepImageUrl,
+      imageBase64: stepImageUrl,
     };
     this.executions.push(StepExecution); // Push to exections to show in the Frontend + Save to DB
     const actionDesc = this.ExplainAction(action, params);
@@ -457,7 +459,6 @@ export class AskAI {
           ? "Maximum try reached!"
           : "AI service encountered an issue. Please try again Later.");
 
-    console.log(this.executions);
     const finalTurnSave: ChatMessageType[] = [
       {
         role: "user",
@@ -467,6 +468,8 @@ export class AskAI {
         role: "assistant",
         content: finalMsg,
         executions: this.executions || [],
+        image: this.capturedImage || "",
+        imageBase64: this.capturedImage || "",
         workedSeconds: totalWorkedSeconds,
       },
     ];

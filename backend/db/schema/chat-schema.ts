@@ -54,6 +54,10 @@ const CommandExecutionSchema = new Schema(
       type: String,
       default: "",
     },
+    image: {
+      type: String,
+      default: "",
+    },
   },
   { _id: false },
 );
@@ -74,6 +78,11 @@ const ChatMessageSchema: Schema = new Schema(
     },
     image: {
       type: String,
+      default: "",
+    },
+    imageBase64: {
+      type: String,
+      default: "",
     },
     workedSeconds: {
       type: Number,

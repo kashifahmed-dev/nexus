@@ -3,7 +3,7 @@ import ReactMarkdown from "react-markdown";
 import remarkGfm from "remark-gfm";
 
 import { Bot } from "lucide-react";
-import { useEffect, useRef, useState } from "react";
+import { useEffect, useMemo, useRef, useState } from "react";
 import { motion } from "motion/react";
 
 import ExecutionSteps from "./ExecutionsStep";
@@ -64,8 +64,6 @@ const AIMsgBox = ({
   const executionsRef = useRef<HTMLDivElement>(null);
   const isFirstRender = useRef(true);
   const [isOpen, setIsOpen] = useState<boolean>(false);
-  const [imagesBase64, setImagesBase64] = useState<any>([]);
-
   // Safely parse and normalize data whether it's a string, JSON string, or object
   let parsedData: any = data;
 
@@ -163,26 +161,30 @@ const AIMsgBox = ({
   });
   const displayedContent = useTypewriter(lastAIMsg, 12, isLatest && isRecent);
   // Extract executions safely, checking both top-level and legacy inner object
-  const executions: ExecutionStep[] = Array.isArray(normalized.executions)
-    ? normalized.executions
-    : Array.isArray(parsedContentObj?.executions)
-      ? parsedContentObj.executions
-      : [];
-  const capturedImages = executions
-    .filter((step) => step.image)
-    .map((step) => {
-      const imgVal = step.image || "";
-      return {
-        step: step.steps,
-        src:
-          imgVal.startsWith("data:") || imgVal.startsWith("http")
-            ? imgVal
-            : `data:image/png;base64,${imgVal}`,
-      };
-    });
 
-  useEffect(() => {
-    setImagesBase64(capturedImages);
+  // 1. Executions memoized (har render par naya array nahi banega)
+  const executions: ExecutionStep[] = useMemo(() => {
+    return Array.isArray(normalized.executions)
+      ? normalized.executions
+      : Array.isArray(parsedContentObj?.executions)
+        ? parsedContentObj.executions
+        : [];
+  }, [normalized.executions, parsedContentObj?.executions]);
+  console.table(executions);
+  // 2. Images memoized (executions se direct calculate, no useState, no useEffect!)
+  const imagesBase64 = useMemo(() => {
+    return executions
+      .filter((step) => step.image || (step as any).imageBase64)
+      .map((step) => {
+        const imgVal = step.image || (step as any).imageBase64 || "";
+        return {
+          step: step.steps,
+          src:
+            imgVal.startsWith("data:") || imgVal.startsWith("http")
+              ? imgVal
+              : `data:image/png;base64,${imgVal}`,
+        };
+      });
   }, [executions]);
 
   const rawImage: string | undefined =
@@ -230,21 +232,23 @@ const AIMsgBox = ({
         </div>
         {/* Captured screenshots grid */}
         {imagesBase64.length > 0 && (
-          <div className="grid grid-cols-3 gap-2">
+          <div className="grid grid-cols-2 sm:grid-cols-3 gap-2 my-2">
             {imagesBase64.map(
-              (imageBase64: { src: string; step: number }, index: number) => (
+              (img: { src: string; step: number }, index: number) => (
                 <div
                   key={index}
-                  className="relative flex justify-center items-center rounded-xl overflow-hidden border border-brand-border/30 bg-black/20"
+                  className="relative flex justify-center items-center rounded-xl overflow-hidden border border-brand-border/30 bg-black/50 aspect-video w-full"
                 >
                   <Image
-                    className="rounded-xl w-full h-full object-contain opacity-80"
-                    src={imageBase64.src}
+                    className="rounded-xl w-full h-full object-contain opacity-90 hover:opacity-100 transition-opacity"
+                    src={img.src}
                     alt={"screenshotImage " + index}
-                    loading="lazy"
+                    width={400}
+                    height={225}
+                    unoptimized
                   />
-                  <span className="absolute top-1 left-1.5 text-xs font-bold text-white bg-black/60 px-1.5 py-0.5 rounded-full">
-                    {imageBase64.step}
+                  <span className="absolute top-1 left-1.5 text-[10px] font-bold text-white bg-black/70 px-1.5 py-0.5 rounded-md border border-white/10 font-mono">
+                    Step {img.step}
                   </span>
                 </div>
               ),

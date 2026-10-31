@@ -28,4 +28,5 @@ export type CommandExecutionType = {
   duration?: string;
   cwd?: string;
   image?: string;
+  imageBase64?: string;
 };
