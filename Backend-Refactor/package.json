@@ -5,7 +5,8 @@
   "main": "server.ts",
   "type": "module",
   "scripts": {
-    "dev": "npx tsx watch main.server.ts"
+    "dev": "npx tsx watch main.server.ts",
+    "type": "npx tsc --noEmit"
   },
   "dependencies": {
     "@google/genai": "^2.22.0",

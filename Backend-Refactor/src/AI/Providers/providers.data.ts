@@ -4,6 +4,7 @@ import {
   GeminiModel,
   TokenRouterModel,
 } from "../Types/aiproviders.types.js";
+import { ProviderInit } from "./main.provider.js";
 
 export const PROVIDER_DEFAULTS = {
   gemini: {
@@ -51,3 +52,52 @@ export const PROVIDER_DEFAULTS = {
     models: ["auto"],
   },
 };
+export const initProviders = () => {
+  const geminiDefaults = PROVIDER_DEFAULTS.gemini;
+  const gemini = new ProviderInit({
+    provider: "gemini",
+    apiKey: env.GEMINI_API_KEY,
+    baseUrl: geminiDefaults.baseUrl,
+    models: geminiDefaults.models,
+    routes: [geminiDefaults.defaultRoute],
+    defaultModel: geminiDefaults.defaultModel,
+  });
+
+  const apinexDefaults = PROVIDER_DEFAULTS.apinex;
+  const apinex = new ProviderInit({
+    provider: "apinex",
+    apiKey: env.APINEX_API_KEY,
+    baseUrl: apinexDefaults.baseUrl,
+    models: apinexDefaults.models,
+    routes: [apinexDefaults.defaultRoute],
+    defaultModel: apinexDefaults.defaultModel,
+  });
+
+  const tokenrouterDefaults = PROVIDER_DEFAULTS.tokenrouter;
+  const tokenrouter = new ProviderInit({
+    provider: "tokenrouter",
+    apiKey: env.TOKEN_ROUTER_API,
+    baseUrl: tokenrouterDefaults.baseUrl,
+    models: tokenrouterDefaults.models,
+    routes: [tokenrouterDefaults.defaultRoute],
+    defaultModel: tokenrouterDefaults.defaultModel,
+  });
+
+  const freellmDefaults = PROVIDER_DEFAULTS.freellm;
+  const freellm = new ProviderInit({
+    provider: "freellm",
+    apiKey: env.FREELLM_APIKEY,
+    baseUrl: freellmDefaults.baseUrl,
+    models: freellmDefaults.models,
+    routes: [freellmDefaults.defaultRoute],
+    defaultModel: freellmDefaults.defaultModel,
+  });
+
+  return {
+    gemini,
+    apinex,
+    tokenrouter,
+    freellm,
+  };
+};
+export const providers = initProviders();

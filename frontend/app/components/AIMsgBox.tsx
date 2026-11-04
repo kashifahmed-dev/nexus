@@ -170,7 +170,6 @@ const AIMsgBox = ({
         ? parsedContentObj.executions
         : [];
   }, [normalized.executions, parsedContentObj?.executions]);
-  console.table(executions);
   // 2. Images memoized (executions se direct calculate, no useState, no useEffect!)
   const imagesBase64 = useMemo(() => {
     return executions

@@ -1,4 +1,4 @@
-import { WebSocketService } from "../../../services/websocket/websocket.main.service.js";
+// import { WebSocketService } from "../../../services/websocket/websocket.main.service.js";
 
 export const get_devices_tool = {
   name: "get_devices",
@@ -14,7 +14,8 @@ export const get_devices_tool = {
   },
 
   impl: async (_args: {}, context: { userId: string }) => {
-    return await WebSocketService.GetDevices(context.userId);
+    // return await WebSocketService.GetDevices(context.userId);
+    return "Currently unavailable tool";
   },
 };
 

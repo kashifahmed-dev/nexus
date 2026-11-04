@@ -1,18 +1,26 @@
-
-
-// 2. Universal Tool Call Shape (Gemini & FreeLLM dono ke liye common)
+// 1. Universal Tool Call Shape (Gemini & FreeLLM dono ke liye common)
 export interface NormalizedToolCall {
-  name: string; // e.g. "run_command", "search_app", "memory_write"
-  args: Record<string, any>; // e.g. { command: "dir", reason: "Listing files" }
+  name: string; // e.g. "terminal", "search_app", "memory_write"
+  args: Record<string, any>; // e.g. { command: "dir", isDaemon: false }
 }
 
-// 3. AI Normalized Response (Loop ko jo milta hai)
+// 2. AI Normalized Response (Loop ko jo milta hai)
 export interface AIResponse {
   text?: string; // Plain text reply (jab done ho ya intermediate message ho)
   toolCalls: NormalizedToolCall[]; // Tools to execute
   isComplete: boolean; // true agar task finish ho gaya
   rawContent?: any; // Provider ka original payload (debugging/history)
   error?: string;
+}
+
+// 3. Raw AI Response Schema (AI jo JSON output bhejega)
+export interface AIResponseSchema {
+  done: boolean; // true: kaam khatam, false: tool chalana hai
+  message: string; // user ko status update ya final answer
+  tool: string | null; // e.g. "terminal", "search" (null jab done: true)
+  args: Record<string, any>; // tool parameters (object) ya raw string
+  isDaemon?: boolean; // background service hai ya nahi (default: false)
+  timeout?: number; // command execution timeout seconds me (default: 30)
 }
 
 // 4. Tool Execution Output (Terminal / Memory / Screen ka result)
