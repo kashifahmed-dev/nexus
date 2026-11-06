@@ -1,5 +1,12 @@
+import { ChatMessageType } from "./chat.types.js";
+
 // 1. Providers
-export type ProvidersName = "gemini" | "tokenrouter" | "apinex" | "freellm";
+export type ProvidersName =
+  | "gemini"
+  | "tokenrouter"
+  | "apinex"
+  | "freellm"
+  | "gemini_live";
 
 // 2. Gemini Models
 export type GeminiModel =
@@ -55,9 +62,19 @@ export type ProviderModelMap = {
   tokenrouter: TokenRouterModel;
   apinex: ApiNexModel;
   freellm: string;
+  gemini_live: string;
 };
 
-// 6. Config Parameters for Provider Initialization
+// 6. Generic Payload passed into any provider's requestCall
+export interface ProviderPayload {
+  messages: ChatMessageType[];
+  systemPrompt?: string;
+  model?: string;
+  temperature?: number;
+  isJson?: boolean;
+}
+
+// 7. Config Parameters for Provider Initialization
 export interface ProviderConfig<P extends ProvidersName> {
   baseUrl: string;
   routes: string[];
@@ -65,6 +82,7 @@ export interface ProviderConfig<P extends ProvidersName> {
   provider: P;
   models: ProviderModelMap[P][];
   defaultModel: ProviderModelMap[P];
+  requestCall: (payload: ProviderPayload) => Promise<any>;
 }
 
 // Extra

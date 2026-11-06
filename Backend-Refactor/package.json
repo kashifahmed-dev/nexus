@@ -6,7 +6,9 @@
   "type": "module",
   "scripts": {
     "dev": "npx tsx watch main.server.ts",
-    "type": "npx tsc --noEmit"
+    "type": "npx tsc --noEmit",
+    "test-file": "npx tsx ",
+    "test-file_watch": "npx tsx watch "
   },
   "dependencies": {
     "@google/genai": "^2.22.0",
