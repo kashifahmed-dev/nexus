@@ -12,6 +12,11 @@ import {
   revokeSelfHandler,
 } from "./services/websocket/websocket.main.service.js";
 import { UserModel } from "./db/schema/user-schema.js";
+import { generateToken, verifyToken } from "./services/jwt.service.js";
+import { SSEServerTransport } from "@modelcontextprotocol/sdk/server/sse";
+import { StreamableHTTPServerTransport } from "@modelcontextprotocol/sdk/server/streamableHttp";
+import { createMcpServer } from "./mcp/mcp-instance.js";
+import { McpServer } from "@modelcontextprotocol/sdk/server/mcp";
 
 connectDB();
 dotenv.config();
@@ -65,4 +70,58 @@ app.post("/api/device/revoke-self", revokeSelfHandler);
 app.delete("/api/device/revoke-self", revokeSelfHandler);
 app.delete("/api/device/:deviceId", userAuthentication, revokeDeviceHandler);
 app.use("/api/test-cmd", userAuthentication, testCmdRoutes);
+
+//mcp-server
+const mcpSessions = new Map<
+  string,
+  { server: McpServer; transport: StreamableHTTPServerTransport }
+>();
+// 1. Initial Handshake / Connection
+app.use("/mcp/sse", async (req, res) => {
+  const { token } = req.query;
+  // console.log(token);
+  if (!token) {
+    return res.status(401).json({ message: "Token not found!" });
+  }
+  const verified = verifyToken(token as string);
+  if (!verified.success || !verified.token?.userId) {
+    return res.status(401).json({ message: "Invalid or expired token!" });
+  }
+  const userId = verified.token.userId;
+  const transport = new StreamableHTTPServerTransport();
+  const server = createMcpServer(userId);
+  await server.connect(transport);
+  if (transport.sessionId) {
+    mcpSessions.set(transport.sessionId, { server, transport });
+  }
+  // Client ko initial SSE stream response bhejo
+  await transport.handleRequest(req, res, req.body);
+});
+// 2. Incoming Tool Calls
+app.post("/mcp/messages", async (req, res) => {
+  const sessionId = req.query.sessionId as string;
+  const session = mcpSessions.get(sessionId);
+  if (!session) {
+    return res.status(404).json({ message: "Session not found or expired!" });
+  }
+  await session.transport.handleRequest(req, res, req.body);
+});
+app.post(
+  "/api/mcp/token/refresh",
+  userAuthentication,
+  async (req: any, res: any) => {
+    const userId =
+      req.userId ||
+      (req.user && req.user._id ? req.user._id.toString() : "");
+    if (!userId) {
+      return res
+        .status(401)
+        .json({ success: false, message: "User not identified" });
+    }
+    const refreshToken = generateToken({ userId }, "10d");
+    return res
+      .status(200)
+      .json({ success: true, refreshToken, message: "Refreshed Token" });
+  },
+);
 export default app;

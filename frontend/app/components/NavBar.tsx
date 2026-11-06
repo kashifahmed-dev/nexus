@@ -22,6 +22,7 @@ export default function NavBar() {
   // const isChat = user ? "/chat" : "/auth/login";
   const navItems: NavItem[] = [
     { label: "Home", href: "/" },
+    { label: "Setup", href: "/setup" },
     { label: "Dashboard", href: "/dashboard" },
     { label: "Chat", href: "/chat" },
   ];

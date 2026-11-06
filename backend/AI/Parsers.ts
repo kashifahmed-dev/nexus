@@ -295,6 +295,37 @@ export const commandParser = async (
         finalResponse.isSuccess = false;
       }
     },
+    peek_task: async () => {
+      const { taskId, last_lines } =
+        (cmd.param as { taskId: string; last_lines?: number }) || {};
+      if (!taskId) {
+        finalResponse.msg = "Missing parameters: taskId is required";
+        finalResponse.terminalError = "Missing parameters: taskId is required";
+        finalResponse.isSuccess = false;
+        return;
+      }
+      try {
+        const results = await WebSocketService.sendCmdRequest(
+          userId,
+          deviceId,
+          { action: "peek_task", param: { taskId, last_lines: last_lines || 50 } },
+        );
+        finalResponse.cmd = returningCmd;
+        finalResponse.msg = results?.msg || "";
+        finalResponse.terminalOutput = results?.terminalOutput || "";
+        finalResponse.terminalError = results?.terminalError || "";
+        finalResponse.isSuccess = Boolean(results?.isSuccess);
+        finalResponse.exitCode = results?.exitCode;
+        finalResponse.taskId = results?.taskId || taskId;
+        finalResponse.pid = results?.pid;
+      } catch (err: any) {
+        finalResponse.cmd = returningCmd;
+        finalResponse.msg = "Local backend connection error";
+        finalResponse.terminalOutput = "";
+        finalResponse.terminalError = `Command execution failed: ${err.message}`;
+        finalResponse.isSuccess = false;
+      }
+    },
     memory_write: async () => {
       const { alias, value, category } =
         cmd.param as ParametersType<"memory_write">;
@@ -456,6 +487,8 @@ export const commandParser = async (
         finalResponse.terminalError = executionResponse?.terminalError || "";
         finalResponse.exitCode = executionResponse?.exitCode;
         finalResponse.isSuccess = Boolean(executionResponse?.isSuccess);
+        finalResponse.taskId = executionResponse?.taskId || commandPayload.TaskId;
+        finalResponse.pid = executionResponse?.pid ? String(executionResponse.pid) : undefined;
         if (executionResponse?.exitCode === null && executionResponse?.taskId) {
           const isDaemon =
             Boolean(commandPayload.IsDaemon) ||
@@ -477,6 +510,8 @@ export const commandParser = async (
             finalResponse.exitCode = 0;
             finalResponse.isSuccess = true;
             finalResponse.msg = `Started background daemon "${commandPayload.Command}"`;
+            finalResponse.taskId = executionResponse?.taskId || commandPayload.TaskId;
+            finalResponse.pid = executionResponse?.pid ? String(executionResponse.pid) : undefined;
           } else {
             const userGoalMessage =
               chatMessages[chatMessages.length - 1]?.content ||
@@ -512,6 +547,8 @@ export const commandParser = async (
             finalResponse.terminalOutput = completed.terminalOutput;
             finalResponse.exitCode = completed.exitCode;
             finalResponse.isSuccess = completed.exitCode === 0;
+            finalResponse.taskId = executionResponse?.taskId || commandPayload.TaskId;
+            finalResponse.pid = executionResponse?.pid ? String(executionResponse.pid) : undefined;
           }
         }
       } catch (err: any) {

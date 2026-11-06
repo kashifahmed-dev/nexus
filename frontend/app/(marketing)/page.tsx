@@ -92,11 +92,19 @@ export default function Home() {
 
           <div className="flex flex-wrap items-center gap-3 mt-8 justify-center lg:justify-start">
             <Link
-              href={user ? `/dashboard` : `/auth/signup`}
+              href={user ? `/dashboard` : `/auth/login`}
               className="inline-flex items-center gap-2 px-6 py-3 rounded-xl bg-gradient-to-r from-brand to-brand-hover hover:brightness-110 text-white font-semibold text-sm transition-all shadow-lg shadow-brand/30 cursor-pointer active:scale-95"
             >
-              <span>{user ? "Open Dashboard" : "Launch Console"}</span>
+              <span>{user ? "Open Dashboard" : "Get Started"}</span>
               <ArrowRight className="w-4 h-4" />
+            </Link>
+
+            <Link
+              href="/setup"
+              className="inline-flex items-center gap-2 px-5 py-3 rounded-xl bg-brand-surface/70 hover:bg-brand-surface border border-brand-border/40 hover:border-brand-border/70 text-zinc-200 hover:text-white text-sm font-semibold transition-all cursor-pointer shadow-sm shadow-brand/20 active:scale-95"
+            >
+              <Sparkles className="w-4 h-4 text-brand-hover" />
+              <span>Setup & MCP</span>
             </Link>
 
             <button
@@ -414,6 +422,9 @@ export default function Home() {
         </div>
 
         <div className="flex items-center gap-4 text-zinc-400">
+          <Link href="/setup" className="hover:text-white transition">
+            Setup & MCP
+          </Link>
           <Link
             href={user ? "/dashboard" : "/auth/login"}
             className="hover:text-white transition"

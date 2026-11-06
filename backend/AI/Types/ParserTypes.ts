@@ -48,6 +48,7 @@ export interface ActionTypes {
   };
   system_info?: Record<string, any> | string;
   get_devices?: Record<string, any> | {};
+  peek_task?: { taskId: string; last_lines?: number };
 }
 
 export type ParametersType<p extends keyof ActionTypes> = ActionTypes[p];
