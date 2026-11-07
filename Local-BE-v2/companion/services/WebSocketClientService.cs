@@ -28,6 +28,7 @@ public class WebSocketClientService : BackgroundService
             try
             {
                 using var ws = new ClientWebSocket();
+                ws.Options.KeepAliveInterval = TimeSpan.FromSeconds(15);
                 _activeWs = ws;
                 Console.WriteLine("[WS] Connecting to Cloud Backend...");
                 await ws.ConnectAsync(new Uri(_backendurl), stoppingToken);
@@ -338,6 +339,23 @@ public class WebSocketClientService : BackgroundService
                             var app = targetApp.ToString().Trim();
                             response = await ExecuteServices.StartApplication(new StartAppDto { Application = app, Arguments = targetArgs });
                             break;
+                        case "get_running_tasks":
+                        case "list_tasks":
+                            var liveTasks = ExecuteServices.ActiveTasks.Select(kvp => new
+                            {
+                                taskId = kvp.Key,
+                                pid = kvp.Value.Pid,
+                                isRunning = true
+                            }).ToList();
+                            response = new CommandResponse
+                            {
+                                Cmd = rawCmd,
+                                Msg = $"Found {liveTasks.Count} active task(s).",
+                                TerminalOutput = JsonSerializer.Serialize(liveTasks, _jsonOptions),
+                                IsSuccess = true,
+                                ExitCode = 0
+                            };
+                            break;
                         case "peek_task":
                         case "task_logs":
                             var peekParam = cmdNode["param"];
@@ -345,6 +363,7 @@ public class WebSocketClientService : BackgroundService
                             int limit = peekParam?["last_lines"]?.GetValue<int>() ?? 50;
                             response = ExecuteServices.PeekTask(targetTaskId, limit);
                             break;
+
                         case "terminal":
                         case "in_built":
                         default:

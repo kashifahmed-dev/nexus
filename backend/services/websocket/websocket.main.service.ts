@@ -40,7 +40,9 @@ export class WebSocketService {
     const now = Date.now();
     for (const [userId, userDevices] of this.deviceClients.entries()) {
       for (const [deviceId, device] of userDevices.entries()) {
-        if (now - device.lastSeenAt > 40000) {
+        // Line 43
+        if (now - device.lastSeenAt > 60000) {
+          // 👈 40000 ko 60000 kar do (6 missed pings ka buffer)
           device.ws.terminate();
         }
       }
@@ -54,7 +56,7 @@ export class WebSocketService {
       ws.send(JSON.stringify({ type: "pong" }));
       return;
     }
-    console.log("Incoming Request type: ", type);
+    // console.log("Incoming Request type: ", type);
     if (type === "PairingInit") {
       await registerDevice(payload, ws);
       return;

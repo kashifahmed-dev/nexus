@@ -16,8 +16,7 @@ const SetupPage = () => {
   );
   const [token, setToken] = useState("");
 
-  const backendUrl =
-    process.env.NEXT_PUBLIC_BACKEND_URL;
+  const backendUrl = process.env.NEXT_PUBLIC_BACKEND_URL;
 
   const mcpUrl = `${backendUrl}/mcp/sse?token=${token || "YOUR_TOKEN"}`;
   const tokenToShow = token
@@ -157,7 +156,7 @@ const SetupPage = () => {
         {/* Agent Config Tabs */}
         <div className="space-y-3 pt-2">
           <div className="flex gap-2 border-b border-zinc-800 pb-2">
-            {(["claude", "cursor", "python"] as const).map((tab) => (
+            {(["claude", "cursor"] as const).map((tab) => (
               <button
                 key={tab}
                 onClick={() => setActiveTab(tab)}

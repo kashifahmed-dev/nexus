@@ -417,8 +417,8 @@ function Read-Host {{ param([Parameter(Position=0)][string]$Prompt) if ($Prompt)
             Process? detectedProcess = null;
 
             var afterProcesses = Process.GetProcesses();
-            var newProcess = afterProcesses.FirstOrDefault(p => !beforePids.Contains(p.Id))
-                          ?? (process != null && !process.HasExited ? process : null);
+            var newProcess = afterProcesses.FirstOrDefault(p => !beforePids.Contains(p.Id) && !ignoredWrappers.Contains(p.ProcessName))
+               ?? (process != null && !process.HasExited ? process : null);
 
             int initialPid = newProcess?.Id ?? process?.Id ?? 0;
             if (initialPid > 0)

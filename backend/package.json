@@ -18,7 +18,9 @@
     "all": "concurrently -n \"BE,FE\" \"npm run dev:server\" \"npm run frontend\"",
     "all:seperate": "npm run frontend:seperate && npm run backend:seperate && npm run LocalBE:seperate",
     "type-check": "npx tsc --noEmit && cd ../frontend && npm run type-check",
-    "test": "npm run type-check"
+    "test": "npm run type-check",
+    "mcp": "npx @modelcontextprotocol/inspector",
+    "run-file": "npx tsx "
   },
   "dependencies": {
     "@google/genai": "^2.22.0",

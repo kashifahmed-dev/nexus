@@ -4,6 +4,7 @@ import { UserModel } from "../../db/schema/user-schema.js";
 import { WebSocketService } from "./websocket.main.service.js";
 import { BaseWSSession } from "./BaseSession.js";
 import { PendingRequest } from "./Types.js";
+import { untrackDaemonTask } from "../../mcp/mcp-tools.js";
 export class ClientDeviceSession extends BaseWSSession {
   public deviceName: string = "";
   public IpAddress: string = "";
@@ -40,7 +41,7 @@ export class ClientDeviceSession extends BaseWSSession {
       existing.ws.terminate();
     }
     userDevices.set(this.deviceId, this);
-    console.log(`[Device] Connected: "${this.deviceName}" (${this.deviceId})`);
+    // console.log(`[Device] Connected: "${this.deviceName}" (${this.deviceId})`);
     // Notify user's browser tabs that this device is online
     WebSocketService.sendToClient(this.userId, {
       type: "device_status",
@@ -57,14 +58,15 @@ export class ClientDeviceSession extends BaseWSSession {
   }
   protected override async onMessage(data: any) {
     try {
+      this.lastSeenAt = Date.now();
       const parsed = JSON.parse(data.toString());
       const { type } = parsed;
       switch (type) {
         case "ping": {
-          this.lastSeenAt = Date.now();
           if (typeof parsed.service === "boolean") {
             this.isService = parsed.service;
           }
+          this.send({ type: "pong" });
           break;
         }
         case "device_status": {
@@ -121,9 +123,13 @@ export class ClientDeviceSession extends BaseWSSession {
           });
           break;
         }
-        case "task_finished": {
+        case "task_finished":
+        case "daemon_stopped": {
+          if (parsed.taskId) {
+            untrackDaemonTask(parsed.taskId);
+          }
           WebSocketService.sendToClient(this.userId, {
-            type: "task_finished",
+            type,
             taskId: parsed.taskId,
             exitCode: parsed.exitCode,
             terminalOutput: parsed.terminalOutput,
@@ -213,7 +219,7 @@ export class ClientDeviceSession extends BaseWSSession {
           },
           online: false,
           service: this.isService,
-          status: hasPending? "reconnecting" : "offline"
+          status: hasPending ? "reconnecting" : "offline",
         });
       }
       if (userDevices.size === 0) {
@@ -222,6 +228,6 @@ export class ClientDeviceSession extends BaseWSSession {
     }
     //Making aware to write false in the frontend if hte device is get offline
 
-    console.log(`Device Disconnected (${this.deviceId})`);
+    // console.log(`Device Disconnected (${this.deviceId})`);
   }
 }

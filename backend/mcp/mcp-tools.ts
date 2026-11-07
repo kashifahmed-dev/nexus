@@ -111,30 +111,45 @@ const trackedDaemonTasks = new Map<
   { taskId: string; command: string; startedAt: string; deviceId: string }
 >();
 
+export const untrackDaemonTask = (taskId: string) => {
+  if (taskId) {
+    trackedDaemonTasks.delete(taskId);
+  }
+};
+
 // TOOL IMPLEMENTATION FUNCTIONS
 
 // Terminal Tool (PowerShell execution)
-const terminalTool = async (userId: string, deviceId: string, cmd: string) => {
+const terminalTool = async (
+  userId: string,
+  deviceId: string,
+  cmd: string,
+  isDaemon?: boolean,
+) => {
   if (!verifyDeviceOnline(userId, deviceId)) {
     return offlineDeviceError(deviceId);
   }
 
   const res = await commandParser(
     userId,
-    { action: "terminal", param: { command: cmd } },
+    { action: "terminal", param: { command: cmd }, isDaemon },
     [],
     deviceId,
   );
 
   const outputText = res.terminalOutput || res.terminalError || res.msg || "";
+  console.error(res);
+  // Track background daemon tasks ONLY if the process is still running (exitCode is null/undefined)
+  const isStillRunning = res.exitCode === null || res.exitCode === undefined;
+  const isDaemonTask =
+    isStillRunning &&
+    (Boolean(isDaemon) ||
+      res.msg?.toLowerCase().includes("daemon") ||
+      res.msg?.toLowerCase().includes("background") ||
+      outputText.toLowerCase().includes("running in the background") ||
+      outputText.toLowerCase().includes("daemon service"));
 
-  // Track background daemon tasks
-  const isDaemon =
-    res.msg?.toLowerCase().includes("daemon") ||
-    outputText.toLowerCase().includes("task id") ||
-    Boolean(res.taskId);
-
-  if (isDaemon) {
+  if (isDaemonTask) {
     const activeTaskId =
       res.taskId ||
       outputText.match(/task_[a-zA-Z0-9_-]+/i)?.[0] ||
@@ -149,6 +164,9 @@ const terminalTool = async (userId: string, deviceId: string, cmd: string) => {
       startedAt: new Date().toISOString(),
       deviceId,
     });
+  } else if (res.taskId && trackedDaemonTasks.has(res.taskId)) {
+    // If command already finished, remove from active background tasks
+    trackedDaemonTasks.delete(res.taskId);
   }
 
   return formatToolResponse(res, "Command executed successfully.");
@@ -199,18 +217,17 @@ const launchAppTool = async (
   userId: string,
   deviceId: string,
   application: string,
+  args?: string,
 ) => {
   if (!verifyDeviceOnline(userId, deviceId)) {
     return offlineDeviceError(deviceId);
   }
-
   const res = await commandParser(
     userId,
-    { action: "launch_app", param: { application } },
+    { action: "launch_app", param: { application, arguments: args } },
     [],
     deviceId,
   );
-
   return formatToolResponse(res, `Successfully launched "${application}".`);
 };
 
@@ -387,34 +404,64 @@ const getRunningTasksTool = async (userId: string, deviceId: string) => {
     return offlineDeviceError(deviceId);
   }
 
-  // Filter tasks belonging to this specific device
-  const deviceTasks = Array.from(trackedDaemonTasks.values()).filter(
-    (t) => t.deviceId === deviceId,
-  );
-  const pendingWsTasks = Array.from(WebSocketService.pendingTasks.keys());
+  try {
+    // 📡 Live Windows PC ke Companion se direct maango!
+    const res: any = await WebSocketService.sendCmdRequest(
+      userId,
+      deviceId,
+      { action: "get_running_tasks" },
+      10000,
+    );
 
-  return {
-    content: [
-      {
-        type: "text",
-        text: JSON.stringify(
-          {
-            success: true,
-            deviceId,
-            activeTasksCount: deviceTasks.length,
-            runningTasks: deviceTasks,
-            pendingServerTasks: pendingWsTasks,
-            message:
-              deviceTasks.length === 0
-                ? "No background daemon tasks are currently running on this device."
-                : `Found ${deviceTasks.length} active background task(s).`,
-          },
-          null,
-          2,
-        ),
-      },
-    ],
-  };
+    let liveTasks: any[] = [];
+    if (res?.terminalOutput) {
+      try {
+        liveTasks = JSON.parse(res.terminalOutput);
+      } catch {}
+    }
+
+    return {
+      content: [
+        {
+          type: "text",
+          text: JSON.stringify(
+            {
+              success: true,
+              deviceId,
+              activeTasksCount: liveTasks.length,
+              runningTasks: liveTasks,
+              message:
+                liveTasks.length === 0
+                  ? "No background daemon tasks are currently running on this device."
+                  : `Found ${liveTasks.length} active background task(s).`,
+            },
+            null,
+            2,
+          ),
+        },
+      ],
+    };
+  } catch (err: any) {
+    return {
+      content: [
+        {
+          type: "text",
+          text: JSON.stringify(
+            {
+              success: false,
+              deviceId,
+              activeTasksCount: 0,
+              runningTasks: [],
+              message: `Failed to fetch tasks from device: ${err?.message || err}`,
+            },
+            null,
+            2,
+          ),
+        },
+      ],
+      isError: true,
+    };
+  }
 };
 
 // ============================================================================
@@ -488,16 +535,24 @@ export const getMcpTools = (userId: string) => {
           command: z
             .string()
             .describe("The PowerShell command line string to execute"),
+          isDaemon: z
+            .boolean()
+            .optional()
+            .describe(
+              "Set true for long-running processes or servers (e.g. dev servers, npm run dev, watchers, python scripts) so they run in the background without blocking execution",
+            ),
         },
       },
       handler: async ({
         deviceId,
         command,
+        isDaemon,
       }: {
         deviceId: string;
         command: string;
+        isDaemon?: boolean;
       }) => {
-        return await terminalTool(userId, deviceId, command);
+        return await terminalTool(userId, deviceId, command, isDaemon);
       },
     },
 
@@ -556,24 +611,26 @@ export const getMcpTools = (userId: string) => {
     {
       name: "launch_app",
       body: {
-        description: `Launch or open an application, browser URL, or executable file on the user's Windows PC.
+        description: `Launch or open an application, file, or browser URL on the user's Windows PC.
 
 ### 📌 When to Use:
-- Use when the user asks to open an app: "open notepad", "launch chrome", "start spotify", "open calculator", "open vs code".
+- Use when the user asks to open an app or file: "open notepad", "launch chrome", "open vs code", "open this python script".
 - Supports common app names ('notepad', 'chrome', 'spotify', 'calc', 'code', 'explorer', 'taskmgr') or full executable paths.
+- Tip: For developer tools or editors, prefer exact executable names/paths (e.g. 'Code.exe' found via 'search_app') to avoid console wrapper stubs, and supply file paths/flags in 'arguments'.
 - Returns candidate executables if the app name matches multiple installed applications.
 - Requires an online 'deviceId'.
 
 ### 💡 Example Input:
 {
   "deviceId": "672b1234abcd5678ef901234",
-  "application": "notepad"
+  "application": "code",
+  "arguments": "C:\\Users\\Kashif\\Desktop\\script.py"
 }
 
 ### 📤 Sample Output:
 {
   "success": true,
-  "message": "Successfully launched notepad."
+  "message": "Successfully launched code."
 }`,
         inputSchema: {
           deviceId: z
@@ -582,18 +639,26 @@ export const getMcpTools = (userId: string) => {
           application: z
             .string()
             .describe(
-              "Name of the application or executable to launch (e.g. 'notepad', 'chrome', 'spotify')",
+              "Name of the application or executable to launch (e.g. 'notepad', 'chrome', 'spotify', or full path to .exe)",
+            ),
+          arguments: z
+            .string()
+            .optional()
+            .describe(
+              "Optional command-line arguments or file path to open with the application (e.g. 'C:\\path\\file.py', '--debug')",
             ),
         },
       },
       handler: async ({
         deviceId,
         application,
+        arguments: args,
       }: {
         deviceId: string;
         application: string;
+        arguments?: string;
       }) => {
-        return await launchAppTool(userId, deviceId, application);
+        return await launchAppTool(userId, deviceId, application, args);
       },
     },
 
