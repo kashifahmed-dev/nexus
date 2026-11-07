@@ -173,11 +173,7 @@ const terminalTool = async (
 };
 
 // Screen Capture Tool (Pure Raw Screenshot - Zero Backend Tokens!)
-const captureScreenTool = async (
-  userId: string,
-  deviceId: string,
-  prompt?: string,
-) => {
+const captureScreenTool = async (userId: string, deviceId: string) => {
   if (!verifyDeviceOnline(userId, deviceId)) {
     return offlineDeviceError(deviceId);
   }
@@ -478,14 +474,14 @@ export const getMcpTools = (userId: string) => {
       body: {
         description: `Get a list of all registered Windows computers for this user, including their device IDs and live Online/Offline status.
 
-### 📌 When to Use:
+### When to Use:
 - ALWAYS call this tool first if you do not know the user's 'deviceId' or want to check which computer is currently connected and online.
 - All other tools require a valid 'deviceId' that is currently 'online: true'.
 
-### 💡 Example Input:
+### Example Input:
 {}
 
-### 📤 Sample Output:
+### Sample Output:
 {
   "success": true,
   "devices": [
@@ -511,18 +507,18 @@ export const getMcpTools = (userId: string) => {
       body: {
         description: `Execute a PowerShell command on a specific remote Windows PC and return its stdout, stderr, and exit code.
 
-### 📌 When to Use:
+###  When to Use:
 - Use to run CLI commands: git, npm, node, python, file inspection (dir, cat), system checks, and running scripts.
 - To run long-running servers or background processes, start them normally; the system automatically detects daemons and returns a background 'taskId'.
 - Requires an active, online 'deviceId' (retrieve from 'get_devices_status').
 
-### 💡 Example Input:
+### Example Input:
 {
   "deviceId": "672b1234abcd5678ef901234",
   "command": "Get-ChildItem -Path C:\\Users\\Kashif\\Projects -Name"
 }
 
-### 📤 Sample Output:
+###  Sample Output:
 {
   "success": true,
   "output": "Nexus\\nDesktopApp\\nMyAwesomeApp",
@@ -586,12 +582,6 @@ export const getMcpTools = (userId: string) => {
           deviceId: z
             .string()
             .describe("Target device ID (retrieve from 'get_devices_status')"),
-          prompt: z
-            .string()
-            .optional()
-            .describe(
-              "Optional question or instruction to guide visual inspection",
-            ),
         },
       },
       handler: async ({
@@ -601,7 +591,7 @@ export const getMcpTools = (userId: string) => {
         deviceId: string;
         prompt?: string;
       }) => {
-        return await captureScreenTool(userId, deviceId, prompt);
+        return await captureScreenTool(userId, deviceId);
       },
     },
 
@@ -713,11 +703,11 @@ export const getMcpTools = (userId: string) => {
       body: {
         description: `Search for files and directories on the user's Windows PC filesystem (Desktop, Documents, and common directories).
 
-### 📌 When to Use:
+###  When to Use:
 - Use when the user asks to locate a file: "find report.pdf", "where is my notes document?", "search for *.docx files".
 - Requires an online 'deviceId'.
 
-### 💡 Example Input:
+###  Example Input:
 {
   "deviceId": "672b1234abcd5678ef901234",
   "expected_name": "quarterly_budget.xlsx"
@@ -725,8 +715,10 @@ export const getMcpTools = (userId: string) => {
 
 ### 📤 Sample Output:
 {
-  "success": true,
-  "output": "C:\\Users\\Kashif\\Documents\\quarterly_budget.xlsx"
+  "msg": "Found 10 items",
+  "terminalOutput": "[{\\"name\\": \\"my_resume.pdf\\", \\"path\\": \\"C:/documents/my_resume.pdf\\", \\"type\\": \\"file\\"}]",
+  "terminalError": "",
+  "isSuccess": true
 }`,
         inputSchema: {
           deviceId: z
@@ -734,9 +726,7 @@ export const getMcpTools = (userId: string) => {
             .describe("Target device ID (retrieve from 'get_devices_status')"),
           expected_name: z
             .string()
-            .describe(
-              "Filename or wildcard pattern to search for (e.g. 'budget.xlsx', '*.py')",
-            ),
+            .describe("Filename or Foldername to search"),
         },
       },
       handler: async ({
