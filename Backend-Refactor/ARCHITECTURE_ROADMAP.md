@@ -2,7 +2,7 @@
 
 > **Status:** Active Refactor  
 > **Branch:** `backend-refactore`  
-> **Last Updated:** 01-11-2026  
+> **Last Updated:** 08-11-2026  
 
 ---
 
@@ -28,6 +28,16 @@ $$\text{User} \longrightarrow \text{Backend / Gateway} \longrightarrow \text{AI 
    - Slim constitutional prompt with prompt-injection defense (`<tool_result>` data protection).
 6. **Universal Contracts:** [src/AI/Types.ts](file:///d:/Coding/PROJECTS/Next/Nexus/Backend-Refactor/src/AI/Types.ts)
    - Standardized `ChatMessageType`, `NormalizedToolCall`, and `AIResponse`.
+7. **5-Second Probe-and-Detach (Complete):**
+   - Replaced brittle 120s blocking wait and regex with an optimistic 5-second probe.
+   - Fast commands (<5s) return immediately with exit code & output.
+   - Long commands auto-promote to background tasks with initial 5s health-check logs, `taskId`, and `task_goal`.
+8. **3-Tier Hierarchical Task Storage Engine (Complete):**
+   - **Tier 1 (Hot / Active RAM):** Live ConPTY process streams in `ActiveTasks`.
+   - **Tier 2 (Warm / Recent Finished RAM FIFO):** Bounded Ring Buffer of max 20 finished tasks ($O(1)$ memory bound on laptops).
+   - **Tier 3 (Cold / Disk Spillover):** 21st task automatically spills to `%APPDATA%\Nexus\task_logs\<taskId>.json`.
+   - **Read-Through Fallback (`PeekTask`):** Searches Active RAM ➔ Finished RAM ➔ Disk File Archive.
+   - **Dual Task Reporting (`get_running_tasks`):** Reports both active running tasks and recently finished tasks after network reconnections.
 
 ---
 
@@ -42,9 +52,20 @@ $$\text{User} \longrightarrow \text{Backend / Gateway} \longrightarrow \text{AI 
 - **`execution_logs` Collection (5-Day TTL):** Full raw 5,000-line terminal outputs. Auto-deleted after 5 days via MongoDB's native `expires: "5d"` index.
 - **Local Windows Disk:** Stores raw logs in `~/.nexus/logs/` as permanent offline backup.
 
-### C. Device Secret & Pairing Security
-- **Physical Pairing:** 6-digit code on first setup.
-- **Device Secret PIN:** Required to unlock terminal command execution.
+### C. Zero-Trust Device Secret & Pairing Security (Next Boss Fight)
+- **Physical Pairing:** 6-digit one-time code on initial setup.
+- **Mandatory Device Secret (PIN / Passphrase):**
+  - Set by user during initial device registration.
+  - Stored in MongoDB using **One-Way Salted Hashing** (`bcrypt` / `argon2` with random salt).
+  - Raw secret is never stored, never logged, and irreversible even in a database compromise.
+- **The "Sudo" Redis 5-Minute Grace Period:**
+  - Frontend prompts for Device Secret modal on device selection or before executing first system command.
+  - On verification, backend stores an authorization token in Redis: `device_auth:<userId>:<deviceId>` with a **5-minute TTL (300s)**.
+  - All subsequent agent commands run seamlessly through Redis (<1ms overhead) without prompting user or hitting MongoDB.
+  - Session auto-locks after 5 minutes of inactivity.
+- **Local Token Vault via Windows DPAPI:**
+  - Replaces plaintext `%APPDATA%\Nexus\deviceToken.json` with hardware-tied Windows DPAPI (`ProtectedData.Protect` scoped to `CurrentUser`).
+  - Tied to Windows login password and TPM chip; prevents local malware or other users from stealing the token.
 - **Password Reset:** Email OTP flow (`device_reset.service.ts`) for forgotten secrets.
 
 ### D. Offline Auditor / Self-Heal (FinOps Friendly)
