@@ -13,6 +13,8 @@ export interface InBuiltParam {
   command: string;
   timeout?: number; // Timeout in seconds
   taskId?: string;
+  task_goal?: string;
+  goal?: string;
   isDaemon?: boolean;
 }
 

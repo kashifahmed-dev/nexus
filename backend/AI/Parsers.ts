@@ -442,10 +442,16 @@ export const commandParser = async (
         const currentTaskId =
           inBuilt.taskId ||
           `task_${Date.now()}_${Math.random().toString(36).substring(2, 6)}`;
+        const taskGoal =
+          inBuilt.task_goal ||
+          inBuilt.goal ||
+          (inBuilt as any)?.taskGoal ||
+          "";
         commandPayload = {
           Command: sanitizedCmd,
           TimeoutSeconds: inBuilt.timeout || Math.round(timeoutMs / 1000),
           TaskId: currentTaskId,
+          TaskGoal: taskGoal,
           IsDaemon: Boolean(inBuilt.isDaemon || cmd.isDaemon),
         };
       } else {
@@ -465,6 +471,7 @@ export const commandParser = async (
           Command: rawCmd,
           TimeoutSeconds: Math.round(timeoutMs / 1000),
           TaskId: currentTaskId,
+          TaskGoal: (cmd as any)?.task_goal || (cmd as any)?.goal || "",
           IsDaemon: Boolean(cmd.isDaemon),
         };
       }
@@ -490,66 +497,24 @@ export const commandParser = async (
         finalResponse.taskId = executionResponse?.taskId || commandPayload.TaskId;
         finalResponse.pid = executionResponse?.pid ? String(executionResponse.pid) : undefined;
         if (executionResponse?.exitCode === null && executionResponse?.taskId) {
-          const isDaemon =
-            Boolean(commandPayload.IsDaemon) ||
-            /\bping\s+.*-t\b/i.test(commandPayload.Command) ||
-            /\b(npm|pnpm|yarn|bun)\s+(run\s+)?(dev|start|serve)\b/i.test(
-              commandPayload.Command,
-            ) ||
-            /\b(uvicorn|flask\s+run|nodemon|live-server|http-server)\b/i.test(
-              commandPayload.Command,
-            ) ||
-            /\bpython(\d+)?(\.exe)?\s+.*(server|app|main)\.py\b/i.test(
-              commandPayload.Command,
-            );
-
-          if (isDaemon) {
-            finalResponse.terminalOutput =
-              executionResponse.terminalOutput ||
-              `Started background daemon "${commandPayload.Command}" (Task ID: ${executionResponse.taskId})`;
-            finalResponse.exitCode = 0;
-            finalResponse.isSuccess = true;
-            finalResponse.msg = `Started background daemon "${commandPayload.Command}"`;
-            finalResponse.taskId = executionResponse?.taskId || commandPayload.TaskId;
-            finalResponse.pid = executionResponse?.pid ? String(executionResponse.pid) : undefined;
-          } else {
-            const userGoalMessage =
-              chatMessages[chatMessages.length - 1]?.content ||
-              "user goal not defined!";
-            const aiworkingon =
-              (sessionId
-                ? WebSocketService.activeSessions.get(sessionId)?.workingon
-                : "") || "Executing task in background...";
-            const midProcessMsg = await getRealMessage(
-              userGoalMessage,
-              aiworkingon,
-              commandPayload.Command,
-            );
-            if (sessionId) {
-              const live = WebSocketService.activeSessions.get(sessionId);
-              if (live) live.middleMsg = midProcessMsg;
-            }
-            // 1. Tell the user right now via WebSocket (middle message + unlock UI)
-            WebSocketService.sendToClient(userId, {
-              type: "background_running",
-              taskId: executionResponse.taskId,
-              msg: midProcessMsg,
-              sessionId,
-            });
-            // 2. Hold the line! (Waits until websocket.service.ts wakes it up)
-            const completed: any = await WebSocketService.waitForTaskCompletion(
-              executionResponse.taskId,
-            );
-            if (sessionId) {
-              const live = WebSocketService.activeSessions.get(sessionId);
-              if (live) live.middleMsg = "";
-            }
-            finalResponse.terminalOutput = completed.terminalOutput;
-            finalResponse.exitCode = completed.exitCode;
-            finalResponse.isSuccess = completed.exitCode === 0;
-            finalResponse.taskId = executionResponse?.taskId || commandPayload.TaskId;
-            finalResponse.pid = executionResponse?.pid ? String(executionResponse.pid) : undefined;
-          }
+          const effectiveGoal =
+            executionResponse.taskGoal ||
+            commandPayload.TaskGoal ||
+            "Background process";
+          finalResponse.cmd = commandPayload.Command;
+          finalResponse.terminalOutput =
+            executionResponse.terminalOutput ||
+            `Process started in background (Task ID: ${executionResponse.taskId}, Goal: ${effectiveGoal})`;
+          finalResponse.exitCode = 0;
+          finalResponse.isSuccess = true;
+          finalResponse.msg =
+            executionResponse.msg ||
+            `Started background process "${commandPayload.Command}" (Task ID: ${executionResponse.taskId}, Goal: ${effectiveGoal})`;
+          finalResponse.taskId = executionResponse.taskId;
+          finalResponse.pid = executionResponse.pid
+            ? String(executionResponse.pid)
+            : undefined;
+          (finalResponse as any).task_goal = effectiveGoal;
         }
       } catch (err: any) {
         finalResponse.cmd = returningCmd;

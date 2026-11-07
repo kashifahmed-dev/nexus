@@ -108,7 +108,7 @@ function formatToolResponse(
 // In-memory registry for tracking daemon tasks spawned through MCP
 const trackedDaemonTasks = new Map<
   string,
-  { taskId: string; command: string; startedAt: string; deviceId: string }
+  { taskId: string; command: string; startedAt: string; deviceId: string; goal?: string }
 >();
 
 export const untrackDaemonTask = (taskId: string) => {
@@ -120,11 +120,20 @@ export const untrackDaemonTask = (taskId: string) => {
 // TOOL IMPLEMENTATION FUNCTIONS
 
 // Terminal Tool (PowerShell execution)
+
+const terminalTool1 = async (
+  userId: string,
+  deviceId: string,
+  cmd: string,
+  isDaemon?: boolean,
+) => {};
+
 const terminalTool = async (
   userId: string,
   deviceId: string,
   cmd: string,
   isDaemon?: boolean,
+  taskGoal?: string,
 ) => {
   if (!verifyDeviceOnline(userId, deviceId)) {
     return offlineDeviceError(deviceId);
@@ -132,7 +141,7 @@ const terminalTool = async (
 
   const res = await commandParser(
     userId,
-    { action: "terminal", param: { command: cmd }, isDaemon },
+    { action: "terminal", param: { command: cmd, task_goal: taskGoal }, isDaemon },
     [],
     deviceId,
   );
@@ -143,6 +152,7 @@ const terminalTool = async (
   const isDaemonTask =
     isStillRunning &&
     (Boolean(isDaemon) ||
+      Boolean(res.taskId) ||
       res.msg?.toLowerCase().includes("daemon") ||
       res.msg?.toLowerCase().includes("background") ||
       outputText.toLowerCase().includes("running in the background") ||
@@ -160,6 +170,7 @@ const terminalTool = async (
     trackedDaemonTasks.set(activeTaskId, {
       taskId: activeTaskId,
       command: cmd,
+      goal: taskGoal || (res as any)?.task_goal || "No Goal Defined",
       startedAt: new Date().toISOString(),
       deviceId,
     });
@@ -408,12 +419,15 @@ const getRunningTasksTool = async (userId: string, deviceId: string) => {
       10000,
     );
 
-    let liveTasks: any[] = [];
+    let allTasks: any[] = [];
     if (res?.terminalOutput) {
       try {
-        liveTasks = JSON.parse(res.terminalOutput);
+        allTasks = JSON.parse(res.terminalOutput);
       } catch {}
     }
+
+    const activeCount = allTasks.filter((t: any) => t.isRunning).length;
+    const recentCount = allTasks.filter((t: any) => !t.isRunning).length;
 
     return {
       content: [
@@ -423,12 +437,13 @@ const getRunningTasksTool = async (userId: string, deviceId: string) => {
             {
               success: true,
               deviceId,
-              activeTasksCount: liveTasks.length,
-              runningTasks: liveTasks,
+              activeTasksCount: activeCount,
+              recentTasksCount: recentCount,
+              runningTasks: allTasks,
               message:
-                liveTasks.length === 0
-                  ? "No background daemon tasks are currently running on this device."
-                  : `Found ${liveTasks.length} active background task(s).`,
+                allTasks.length === 0
+                  ? "No background daemon tasks are currently running or recently completed on this device."
+                  : `Found ${activeCount} active task(s) and ${recentCount} recently completed/failed task(s).`,
             },
             null,
             2,
@@ -530,7 +545,13 @@ export const getMcpTools = (userId: string) => {
             .boolean()
             .optional()
             .describe(
-              "Set true for long-running processes or servers (e.g. dev servers, npm run dev, watchers, python scripts) so they run in the background without blocking execution",
+              "Optional. Any process running past 5s auto-promotes to background. You can set true explicitly if desired.",
+            ),
+          task_goal: z
+            .string()
+            .optional()
+            .describe(
+              "Optional 1-sentence description of what this task accomplishes (e.g. 'Network latency monitor', 'Backend API server'). Stored and returned when checking running tasks.",
             ),
         },
       },
@@ -538,12 +559,14 @@ export const getMcpTools = (userId: string) => {
         deviceId,
         command,
         isDaemon,
+        task_goal,
       }: {
         deviceId: string;
         command: string;
         isDaemon?: boolean;
+        task_goal?: string;
       }) => {
-        return await terminalTool(userId, deviceId, command, isDaemon);
+        return await terminalTool(userId, deviceId, command, isDaemon, task_goal);
       },
     },
 

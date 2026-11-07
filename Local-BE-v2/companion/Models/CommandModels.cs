@@ -1,3 +1,6 @@
+using System.Collections.Concurrent;
+using Porta.Pty;
+
 namespace Nexus.Agent.Models;
 
 public class RunCommandDto
@@ -6,6 +9,7 @@ public class RunCommandDto
     public int TimeoutSeconds { get; set; } = 0;
     public bool IsDaemon { get; set; } = false;
     public string? TaskId { get; set; }
+    public string? TaskGoal { get; set; } = "No Goal Defined";
 }
 public class StartAppDto
 {
@@ -23,8 +27,9 @@ public class CommandResponse
     public string? VerifiedStatus { get; set; }
     public int? ExitCode { get; set; }
     public string? ImageBase64 { get; set; }
-    public bool IsBackground { get; set; } = false;
+    public bool IsBackground => !ExitCode.HasValue && !string.IsNullOrEmpty(TaskId);
     public string? TaskId { get; set; }
+    public string? TaskGoal { get; set; } = "No Goal Defined";
 }
 
 public class AppProcess(string name, int pid, string title)
@@ -38,4 +43,32 @@ public class TaskInput
 {
     public string Input { get; set; } = string.Empty;
     public bool IsRaw { get; set; } = false;
+}
+
+public class RunningTask
+{
+    public required string TaskId { get; set; }
+    public required int Pid { get; set; }
+    public required string Command { get; set; }
+    public required IPtyConnection Pty { get; set; }
+    public string Goal { get; set; } = "No Goal Defined";
+    public DateTime StartedAt { get; set; } = DateTime.UtcNow;
+    public ConcurrentQueue<string> LogBuffer { get; set; } = new();
+    public TaskCompletionSource<int> ExitTcs { get; set; } = new(TaskCreationOptions.RunContinuationsAsynchronously);
+    public int? ExitCode { get; set; }
+    public bool IsRunning => !ExitCode.HasValue;
+}
+
+public class TaskHistoryRecord
+{
+    public string TaskId { get; set; } = string.Empty;
+    public int Pid { get; set; }
+    public string Cmd { get; set; } = string.Empty;
+    public string Goal { get; set; } = "No Goal Defined";
+    public string Status { get; set; } = "completed"; // "running", "completed", "failed", "killed"
+    public int? ExitCode { get; set; }
+    public string TerminalOutput { get; set; } = string.Empty;
+    public string TerminalError { get; set; } = string.Empty;
+    public DateTime StartedAt { get; set; } = DateTime.UtcNow;
+    public DateTime? FinishedAt { get; set; } = DateTime.UtcNow;
 }

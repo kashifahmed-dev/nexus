@@ -166,12 +166,13 @@ public class WebSocketClientService : BackgroundService
                     int? targetPid = json?["pid"]?.GetValue<int>();
 
                     bool killed = false;
-                    if (!string.IsNullOrEmpty(targetTaskId) && ExecuteServices.ActiveTasks.TryRemove(targetTaskId, out var taskProc))
+                    if (!string.IsNullOrEmpty(targetTaskId))
                     {
-                        try { taskProc.Kill(); } catch { }
-                        taskProc.Dispose();
-                        killed = true;
-                        Console.WriteLine($"[WS]  Killed background task by TaskId: {targetTaskId}");
+                        killed = ExecuteServices.KillTask(targetTaskId);
+                        if (killed)
+                        {
+                            Console.WriteLine($"[WS]  Killed background task by TaskId: {targetTaskId}");
+                        }
                     }
                     if (targetPid.HasValue && ProcessLauncher.ActiveProcess.TryRemove(targetPid.Value, out var pProc))
                     {
@@ -345,13 +346,31 @@ public class WebSocketClientService : BackgroundService
                             {
                                 taskId = kvp.Key,
                                 pid = kvp.Value.Pid,
-                                isRunning = true
+                                cmd = ExecuteServices.TaskMetadata.TryGetValue(kvp.Key, out var meta) ? meta.Cmd : "",
+                                goal = ExecuteServices.TaskMetadata.TryGetValue(kvp.Key, out var meta2) ? meta2.Goal : "No Goal Defined",
+                                isRunning = true,
+                                status = "running",
+                                exitCode = (int?)null
                             }).ToList();
+
+                            var recentTasks = ExecuteServices.FinishedTasks.Values.Select(f => new
+                            {
+                                taskId = f.TaskId,
+                                pid = f.Pid,
+                                cmd = f.Cmd,
+                                goal = f.Goal,
+                                isRunning = false,
+                                status = f.Status,
+                                exitCode = f.ExitCode
+                            }).ToList();
+
+                            var allTasks = liveTasks.Concat(recentTasks).ToList();
+
                             response = new CommandResponse
                             {
                                 Cmd = rawCmd,
-                                Msg = $"Found {liveTasks.Count} active task(s).",
-                                TerminalOutput = JsonSerializer.Serialize(liveTasks, _jsonOptions),
+                                Msg = $"Found {liveTasks.Count} active task(s) and {recentTasks.Count} recent task(s).",
+                                TerminalOutput = JsonSerializer.Serialize(allTasks, _jsonOptions),
                                 IsSuccess = true,
                                 ExitCode = 0
                             };

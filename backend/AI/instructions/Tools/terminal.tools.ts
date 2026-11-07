@@ -5,8 +5,9 @@ Execute raw PowerShell statements in the native companion terminal session.
 - **Action Name**: \`"terminal"\`
 - **Parameters**:
   * \`command\` (string, required): Raw PowerShell statement to execute.
-  * \`timeout\` (integer, seconds, default: \`30\`): Execution timeout in seconds. Use \`30\` for normal queries; \`60\` to \`300\` for heavy builds, package installs, or slow tasks.
-  * \`isDaemon\` (boolean, default: \`false\`): Set \`true\` for continuous background services (e.g. dev servers, file watchers, ongoing daemons) that should remain active after execution.
+  * \`timeout\` (integer, seconds, default: \`30\`): Execution timeout in seconds.
+  * \`task_goal\` (string, optional): A brief 1-sentence description of what this task accomplishes (e.g. "Dev server for frontend", "Network latency probe"). Stored with the task for future inspection via \`peek_task\` or \`get_running_tasks\`.
+  * \`isDaemon\` (boolean, default: \`false\`): Optional. Any command running longer than 5 seconds automatically detaches to the background and returns its initial startup logs and \`taskId\`.
 
 - **Execution Principles**:
   * **Strict Prohibition on File/Folder Searches**: NEVER use \`terminal\` to search for files, documents, or directories across the filesystem (e.g. NEVER run \`Get-ChildItem -Recurse\`, \`Get-ChildItem $env:USERPROFILE\`, \`dir /s\`, or \`findstr\`). ALWAYS use the dedicated \`search\` tool. If the \`search\` tool does not find the item, DO NOT attempt to search via \`terminal\` — simply inform the user directly that the item could not be found.
