@@ -171,14 +171,14 @@ public class WebSocketClientService : BackgroundService
                         try { taskProc.Kill(); } catch { }
                         taskProc.Dispose();
                         killed = true;
-                        Console.WriteLine($"[WS] 🛑 Killed background task by TaskId: {targetTaskId}");
+                        Console.WriteLine($"[WS]  Killed background task by TaskId: {targetTaskId}");
                     }
                     if (targetPid.HasValue && ProcessLauncher.ActiveProcess.TryRemove(targetPid.Value, out var pProc))
                     {
                         try { pProc.Kill(entireProcessTree: true); } catch { }
                         pProc.Dispose();
                         killed = true;
-                        Console.WriteLine($"[WS] 🛑 Killed background task by PID: {targetPid.Value}");
+                        Console.WriteLine($"[WS]  Killed background task by PID: {targetPid.Value}");
                     }
                     if (targetPid.HasValue && !killed)
                     {
@@ -187,7 +187,7 @@ public class WebSocketClientService : BackgroundService
                             var proc = System.Diagnostics.Process.GetProcessById(targetPid.Value);
                             proc.Kill(entireProcessTree: true);
                             proc.Dispose();
-                            Console.WriteLine($"[WS] 🛑 Killed OS process tree by PID: {targetPid.Value}");
+                            Console.WriteLine($"[WS]  Killed OS process tree by PID: {targetPid.Value}");
                         }
                         catch (Exception ex)
                         {

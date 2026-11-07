@@ -29,7 +29,7 @@ export default function DownloadAlertModal({
 
   return (
     <div
-      className="fixed inset-0 flex items-center justify-center p-4 bg-black/80 backdrop-blur-md animate-in fade-in duration-200 z-[9999]"
+      className="fixed inset-0 flex items-center justify-center p-4 bg-black/80 backdrop-blur-md animate-in fade-in duration-200 z-9999"
       onClick={handleClose}
     >
       <div
@@ -96,7 +96,7 @@ export default function DownloadAlertModal({
           <button
             type="button"
             onClick={handleDownload}
-            className="px-5 py-2.5 bg-gradient-to-r from-brand to-brand-hover hover:brightness-110 text-white rounded-xl text-xs font-semibold flex items-center gap-2 transition-all shadow-lg shadow-brand/30 cursor-pointer active:scale-95"
+            className="px-5 py-2.5 bg-linear-to-r from-brand to-brand-hover hover:brightness-110 text-white rounded-xl text-xs font-semibold flex items-center gap-2 transition-all shadow-lg shadow-brand/30 cursor-pointer active:scale-95"
           >
             <Download className="w-4 h-4" />
             <span>Download Nexus.exe</span>

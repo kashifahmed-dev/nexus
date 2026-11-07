@@ -2,7 +2,7 @@ import { McpServer } from "@modelcontextprotocol/sdk/server/mcp.js";
 import { getMcpTools } from "./mcp-tools.js";
 
 /**
- * 🎯 Factory jo user ke tools ko McpServer se bind karta hai
+ *  Factory jo user ke tools ko McpServer se bind karta hai
  */
 
 function safeStringify(obj: unknown): string {

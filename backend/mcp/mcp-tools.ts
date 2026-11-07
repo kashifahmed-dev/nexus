@@ -14,7 +14,7 @@ export type McpToolResponse = {
 };
 
 /**
- * 🎯 Check if a target device is currently connected and online for the user.
+ *  Check if a target device is currently connected and online for the user.
  */
 function verifyDeviceOnline(userId: string, deviceId: string): boolean {
   const userDevices = WebSocketService.deviceClients.get(userId);
@@ -22,7 +22,7 @@ function verifyDeviceOnline(userId: string, deviceId: string): boolean {
 }
 
 /**
- * 🛑 Standardized Offline Device Error
+ * Standardized Offline Device Error
  */
 function offlineDeviceError(deviceId: string): McpToolResponse {
   return {
@@ -45,7 +45,7 @@ function offlineDeviceError(deviceId: string): McpToolResponse {
 }
 
 /**
- * 🎯 Format Tool Response:
+ * Format Tool Response:
  * Tool ka poora response as-is JSON me pass karta hai,
  * sirf `imageBase64` ko alag karke native MCP image block me daalta hai taaki base64 text me na bhare.
  */
@@ -208,7 +208,7 @@ const captureScreenTool = async (userId: string, deviceId: string) => {
   }
 };
 
-// 3. 🚀 Launch App Tool (Opens desktop applications)
+// 3. Launch App Tool (Opens desktop applications)
 const launchAppTool = async (
   userId: string,
   deviceId: string,
@@ -227,7 +227,7 @@ const launchAppTool = async (
   return formatToolResponse(res, `Successfully launched "${application}".`);
 };
 
-// 4. 🔍 Search App Tool (Finds installed applications)
+// 4. Search App Tool (Finds installed applications)
 const searchAppTool = async (
   userId: string,
   deviceId: string,
@@ -247,7 +247,7 @@ const searchAppTool = async (
   return formatToolResponse(res, `Search completed for "${name}".`);
 };
 
-// 5. 📁 Search Files Tool (Filesystem search)
+// 5. Search Files Tool (Filesystem search)
 const searchFilesTool = async (
   userId: string,
   deviceId: string,
@@ -267,7 +267,7 @@ const searchFilesTool = async (
   return formatToolResponse(res, `Search completed for "${expected_name}".`);
 };
 
-// 6. 📊 System Info Tool (Hardware telemetry)
+// 6. System Info Tool (Hardware telemetry)
 const systemInfoTool = async (userId: string, deviceId: string) => {
   if (!verifyDeviceOnline(userId, deviceId)) {
     return offlineDeviceError(deviceId);
@@ -283,7 +283,7 @@ const systemInfoTool = async (userId: string, deviceId: string) => {
   return formatToolResponse(res, "System telemetry retrieved successfully.");
 };
 
-// 7. 💻 Get Devices Status (List all registered devices & online status)
+// 7. Get Devices Status (List all registered devices & online status)
 const get_devicesTool = async (userId: string) => {
   const user = await UserModel.findById(userId);
   if (!user) {
@@ -312,7 +312,7 @@ const get_devicesTool = async (userId: string) => {
   };
 };
 
-// 8. 📜 Task Peek Tool (View live logs of background daemons)
+// 8. Task Peek Tool (View live logs of background daemons)
 const taskPeekTool = async (
   userId: string,
   deviceId: string,
@@ -351,7 +351,7 @@ const taskPeekTool = async (
   }
 };
 
-// 9. 🛑 Task Kill Tool (Terminate background task / process tree)
+// 9. Task Kill Tool (Terminate background task / process tree)
 const taskKillTool = async (
   userId: string,
   deviceId: string,
@@ -394,14 +394,14 @@ const taskKillTool = async (
   };
 };
 
-// 10. 📋 Get Running Tasks Tool (List all active background daemons)
+// Get Running Tasks Tool (List all active background daemons)
 const getRunningTasksTool = async (userId: string, deviceId: string) => {
   if (!verifyDeviceOnline(userId, deviceId)) {
     return offlineDeviceError(deviceId);
   }
 
   try {
-    // 📡 Live Windows PC ke Companion se direct maango!
+    // Query companion directly via WebSocket
     const res: any = await WebSocketService.sendCmdRequest(
       userId,
       deviceId,
@@ -460,10 +460,6 @@ const getRunningTasksTool = async (userId: string, deviceId: string) => {
   }
 };
 
-// ============================================================================
-// 📦 ALL 10 MCP TOOLS (WITH RICH DESCRIPTIONS & REQUIRED DEVICE_ID)
-// ============================================================================
-
 export const getMcpTools = (userId: string) => {
   return [
     // ------------------------------------------------------------------------
@@ -507,7 +503,7 @@ export const getMcpTools = (userId: string) => {
       body: {
         description: `Execute a PowerShell command on a specific remote Windows PC and return its stdout, stderr, and exit code.
 
-###  When to Use:
+### When to Use:
 - Use to run CLI commands: git, npm, node, python, file inspection (dir, cat), system checks, and running scripts.
 - To run long-running servers or background processes, start them normally; the system automatically detects daemons and returns a background 'taskId'.
 - Requires an active, online 'deviceId' (retrieve from 'get_devices_status').
@@ -518,7 +514,7 @@ export const getMcpTools = (userId: string) => {
   "command": "Get-ChildItem -Path C:\\Users\\Kashif\\Projects -Name"
 }
 
-###  Sample Output:
+### Sample Output:
 {
   "success": true,
   "output": "Nexus\\nDesktopApp\\nMyAwesomeApp",
@@ -560,18 +556,18 @@ export const getMcpTools = (userId: string) => {
       body: {
         description: `Capture a live screenshot of the user's Windows desktop and return both an AI visual summary and the raw PNG image.
 
-### 📌 When to Use:
+### When to Use:
 - Use whenever the user asks: "What is on my screen?", "Read this error dialog", "Check if my app opened", or when visual verification is required.
 - You can optionally provide a 'prompt' to focus the AI inspection on a specific part of the screen.
 - Requires an online 'deviceId'.
 
-### 💡 Example Input:
+### Example Input:
 {
   "deviceId": "672b1234abcd5678ef901234",
   "prompt": "Read the red error banner in VS Code"
 }
 
-### 📤 Sample Output:
+### Sample Output:
 [Text Block]:
 {
   "success": true,
@@ -603,21 +599,21 @@ export const getMcpTools = (userId: string) => {
       body: {
         description: `Launch or open an application, file, or browser URL on the user's Windows PC.
 
-### 📌 When to Use:
+### When to Use:
 - Use when the user asks to open an app or file: "open notepad", "launch chrome", "open vs code", "open this python script".
 - Supports common app names ('notepad', 'chrome', 'spotify', 'calc', 'code', 'explorer', 'taskmgr') or full executable paths.
 - Tip: For developer tools or editors, prefer exact executable names/paths (e.g. 'Code.exe' found via 'search_app') to avoid console wrapper stubs, and supply file paths/flags in 'arguments'.
 - Returns candidate executables if the app name matches multiple installed applications.
 - Requires an online 'deviceId'.
 
-### 💡 Example Input:
+### Example Input:
 {
   "deviceId": "672b1234abcd5678ef901234",
   "application": "code",
   "arguments": "C:\\Users\\Kashif\\Desktop\\script.py"
 }
 
-### 📤 Sample Output:
+### Sample Output:
 {
   "success": true,
   "message": "Successfully launched code."
@@ -660,17 +656,17 @@ export const getMcpTools = (userId: string) => {
       body: {
         description: `Search for installed desktop applications and registered software on the user's Windows PC.
 
-### 📌 When to Use:
+### When to Use:
 - Use when you need to verify if an application is installed before launching it, or when the user asks: "Is Blender installed on my PC?".
 - Requires an online 'deviceId'.
 
-### 💡 Example Input:
+### Example Input:
 {
   "deviceId": "672b1234abcd5678ef901234",
   "name": "Spotify"
 }
 
-### 📤 Sample Output:
+### Sample Output:
 {
   "success": true,
   "output": "Found: Spotify.exe at C:\\Users\\Kashif\\AppData\\Roaming\\Spotify\\Spotify.exe"
@@ -695,25 +691,22 @@ export const getMcpTools = (userId: string) => {
       },
     },
 
-    // ------------------------------------------------------------------------
-    // 6. SEARCH FILES (LOCAL FILE SYSTEM SEARCH)
-    // ------------------------------------------------------------------------
     {
       name: "search_files",
       body: {
         description: `Search for files and directories on the user's Windows PC filesystem (Desktop, Documents, and common directories).
 
-###  When to Use:
+### When to Use:
 - Use when the user asks to locate a file: "find report.pdf", "where is my notes document?", "search for *.docx files".
 - Requires an online 'deviceId'.
 
-###  Example Input:
+### Example Input:
 {
   "deviceId": "672b1234abcd5678ef901234",
   "expected_name": "quarterly_budget.xlsx"
 }
 
-### 📤 Sample Output:
+### Sample Output:
 {
   "msg": "Found 10 items",
   "terminalOutput": "[{\\"name\\": \\"my_resume.pdf\\", \\"path\\": \\"C:/documents/my_resume.pdf\\", \\"type\\": \\"file\\"}]",
@@ -748,16 +741,16 @@ export const getMcpTools = (userId: string) => {
       body: {
         description: `Retrieve real-time hardware telemetry from the user's Windows PC: CPU load %, RAM usage, battery level, and host OS specs.
 
-### 📌 When to Use:
+### When to Use:
 - Use when the user asks: "How much RAM is free?", "What is my CPU usage?", "Is my battery charging?", or to diagnose PC performance.
 - Requires an online 'deviceId'.
 
-### 💡 Example Input:
+### Example Input:
 {
   "deviceId": "672b1234abcd5678ef901234"
 }
 
-### 📤 Sample Output:
+### Sample Output:
 {
   "success": true,
   "output": "CPU Usage: 14%\\nMemory: 11.2 GB / 16.0 GB Used (70%)\\nBattery: 88% (Charging)\\nOS: Windows 11 Pro 64-bit"
@@ -781,17 +774,17 @@ export const getMcpTools = (userId: string) => {
       body: {
         description: `List all active background daemon tasks and their task IDs currently running on the specified Windows PC.
 
-### 📌 When to Use:
+### When to Use:
 - Use to discover what background processes (dev servers, watchers, long scripts) are running.
 - Returns 'taskId' values that can be passed to 'task_peek' (to inspect logs) or 'task_kill' (to terminate).
 - Requires an online 'deviceId'.
 
-### 💡 Example Input:
+### Example Input:
 {
   "deviceId": "672b1234abcd5678ef901234"
 }
 
-### 📤 Sample Output:
+### Sample Output:
 {
   "success": true,
   "deviceId": "672b1234abcd5678ef901234",
@@ -823,22 +816,22 @@ export const getMcpTools = (userId: string) => {
       body: {
         description: `Peek at the live, recent stdout and stderr output of a running background daemon task without blocking execution.
 
-### 📌 When to Use:
+### When to Use:
 - Use to check on a background dev server or process: "Did the server start?", "Is there any build error?", "Show recent logs of my task".
 - Retrieve 'taskId' from 'get_running_tasks' or from the original 'terminal' command output.
 - Requires an online 'deviceId'.
 
-### 💡 Example Input:
+### Example Input:
 {
   "deviceId": "672b1234abcd5678ef901234",
   "taskId": "task_1731002345",
   "last_lines": 30
 }
 
-### 📤 Sample Output:
+### Sample Output:
 {
   "success": true,
-  "output": "VITE v5.4.10 ready in 340 ms\\n➜ Local:   http://localhost:5173/\\n➜ Network: use --host to expose"
+  "output": "VITE v5.4.10 ready in 340 ms\\n> Local:   http://localhost:5173/\\n> Network: use --host to expose"
 }`,
         inputSchema: {
           deviceId: z
@@ -876,18 +869,18 @@ export const getMcpTools = (userId: string) => {
       body: {
         description: `Terminate, stop, or kill a running background daemon task or process tree on the user's Windows PC.
 
-### 📌 When to Use:
+### When to Use:
 - Use when the user asks to stop a background process: "stop the dev server", "kill task 123", "cancel the watcher".
 - Retrieve 'taskId' from 'get_running_tasks'.
 - Requires an online 'deviceId'.
 
-### 💡 Example Input:
+### Example Input:
 {
   "deviceId": "672b1234abcd5678ef901234",
   "taskId": "task_1731002345"
 }
 
-### 📤 Sample Output:
+### Sample Output:
 {
   "success": true,
   "message": "Termination signal dispatched to background task 'task_1731002345' on device '672b1234abcd5678ef901234'.",

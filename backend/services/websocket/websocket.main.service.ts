@@ -42,7 +42,7 @@ export class WebSocketService {
       for (const [deviceId, device] of userDevices.entries()) {
         // Line 43
         if (now - device.lastSeenAt > 60000) {
-          // 👈 40000 ko 60000 kar do (6 missed pings ka buffer)
+          //  40000 ko 60000 kar do (6 missed pings ka buffer)
           device.ws.terminate();
         }
       }
