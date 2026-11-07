@@ -7,7 +7,7 @@ dotnet run --stop
 Start-Sleep 5
 
 Write-Output "Compiling the nexus companion exe file..."
-dotnet publish -c Release -r win-x64 --self-contained `
+dotnet publish Nexus.Agent.csproj -c Release -r win-x64 --self-contained `
 -p:PublishSingleFile=true `
 -p:IncludeNativeLibrariesForSelfExtract=true `
 -p:EnableCompressionInSingleFile=true `
