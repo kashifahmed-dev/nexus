@@ -24,7 +24,7 @@ export default function DownloadAlertModal({
     handleClose();
     // Direct link to the latest standalone release binary
     window.location.href =
-      "https://gitlab.com/api/v4/projects/88090884/packages/generic/nexus-desktop/3.0.0/nexus-setup.exe";
+      "https://gitlab.com/api/v4/projects/88090884/packages/generic/nexus-desktop/3.1.0/nexus-setup.exe";
   };
 
   return (

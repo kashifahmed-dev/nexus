@@ -1,4 +1,6 @@
 write-output "Building the Agent.."
+Stop-Process -Name "nexus-agent", "nexus" -Force -ErrorAction SilentlyContinue
+Start-Sleep -Milliseconds 500
 set-location companion
 write-output "Stopping any running instances of Nexus.."
 dotnet run --stop

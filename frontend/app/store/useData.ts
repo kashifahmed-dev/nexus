@@ -18,7 +18,7 @@ interface DataType {
 }
 
 const useData = create<DataType>((set, get) => ({
-  localBackendVersion: "3.0.0",
+  localBackendVersion: "3.1.0",
   isDownloadAlertOpen: false,
   openDownloadAlert: () => set({ isDownloadAlertOpen: true }),
   closeDownloadAlert: () => set({ isDownloadAlertOpen: false }),

@@ -6,7 +6,7 @@ const StatusBar = () => {
   const isConnected = useNexusStore((state) => state.isConnected);
   const isCloudConnected = useNexusStore((state) => state.isCloudConnected);
   const ipAddress = useNexusStore((state) => state.ipAddress);
-  const version = "v3.0.0";
+  const version = "v3.1.0";
 
   return (
     <footer className="flex items-center justify-between px-4 h-7 border-t border-brand-border/20 bg-brand-surface/40 shrink-0 select-none">

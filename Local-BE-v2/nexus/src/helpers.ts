@@ -1,5 +1,5 @@
-import { spawn, SpawnOptions } from "child_process";
-import { BrowserWindow } from "electron";
+import { spawn } from "child_process";
+import { app } from "electron";
 import net from "node:net";
 import path from "node:path";
 import fs from "node:fs";
@@ -12,7 +12,9 @@ let retryTimeout: NodeJS.Timeout | null = null;
 let pendingResolver: ((value: string) => void) | null = null;
 
 export const initPipeClient = () => {
-  // startCompanionAgent();
+  if (app.isPackaged) {
+    startCompanionAgent();
+  }
   if (pipeSocket) {
     pipeSocket.destroy();
     pipeSocket = null;
@@ -93,7 +95,10 @@ export const startCompanionAgent = () => {
       ];
       const agentExe = possiblePaths.find((p) => fs.existsSync(p));
       if (agentExe) {
-        console.log("[AGENT] Fallback: Starting companion daemon directly from:", agentExe);
+        console.log(
+          "[AGENT] Fallback: Starting companion daemon directly from:",
+          agentExe,
+        );
         const child = spawn(agentExe, ["--service"], {
           detached: true,
           stdio: "ignore",
@@ -101,7 +106,10 @@ export const startCompanionAgent = () => {
         });
         child.unref();
       } else {
-        console.warn("[AGENT] Companion executable not found in:", possiblePaths);
+        console.warn(
+          "[AGENT] Companion executable not found in:",
+          possiblePaths,
+        );
       }
     } else {
       console.log("[AGENT] Successfully triggered elevated task 'NexusAgent'");

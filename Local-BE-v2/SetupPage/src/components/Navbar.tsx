@@ -51,7 +51,7 @@ export default function Navbar({
 
         {/* Download Standalone Binary Button */}
         <a
-          href="https://gitlab.com/api/v4/projects/88090884/packages/generic/nexus-desktop/3.0.0/nexus-setup.exe"
+          href="https://gitlab.com/api/v4/projects/88090884/packages/generic/nexus-desktop/3.1.0/nexus-setup.exe"
           target="_blank"
           rel="noreferrer"
           className="hidden sm:flex items-center gap-1.5 px-3.5 py-1.5 rounded-full text-xs font-medium text-zinc-300 hover:text-white bg-[#140d24]/60 hover:bg-[#1f1338] border border-[#4c227b]/30 hover:border-[#a855f7]/50 transition-all cursor-pointer"

@@ -63,7 +63,7 @@ const createWindow = () => {
     maxHeight: 700,
     icon: appIcon,
     webPreferences: {
-      devTools: false, //Uncomment this one before compilation into package file
+      devTools: !app.isPackaged,
       preload: path.join(__dirname, "preload.cjs"),
     },
   });
@@ -176,7 +176,9 @@ const createWindow = () => {
 app.setPath("userData", path.join(app.getPath("appData"), "NexusDesktopApp"));
 
 app.whenReady().then(() => {
-  Menu.setApplicationMenu(null); // Uncomment on compilation please 🙏
+  if (app.isPackaged) {
+    Menu.setApplicationMenu(null);
+  }
 
   createWindow();
 

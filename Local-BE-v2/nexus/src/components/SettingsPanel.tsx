@@ -73,7 +73,7 @@ const SettingsPanel = () => {
         </div>
         <div className="space-y-1">
           {[
-            { label: "Version", value: "v3.0.0" },
+            { label: "Version", value: "v3.1.0" },
             { label: "Agent", value: "Windows x64" },
             { label: "Build", value: "Production" },
           ].map(({ label, value }) => (

@@ -1,5 +1,5 @@
 #define MyAppName "Nexus"
-#define MyAppVersion "3.0.0"
+#define MyAppVersion "3.1.0"
 #define MyAppPublisher "Nexus Team"
 #define MyAppURL "https://nexuspcai.vercel.app"
 #define MyAppExeName "nexus.exe"
@@ -25,6 +25,7 @@ PrivilegesRequired=admin
 OutputDir=production
 OutputBaseFilename=nexus-setup
 SetupIconFile=nexus\assets\nexus.ico
+UninstallDisplayIcon={app}\{#MyAppExeName}
 Compression=lzma2/max
 SolidCompression=yes
 
@@ -56,6 +57,9 @@ Filename: "taskkill.exe"; Parameters: "/F /IM nexus-agent.exe /IM nexus.exe"; Fl
 
 ; 2. Register Elevated Background Daemon Task (Runs with HIGHEST Admin privileges silently)
 Filename: "powershell.exe"; Parameters: "-NoProfile -ExecutionPolicy Bypass -Command ""$a = New-ScheduledTaskAction -Execute '{app}\resources\nexus-agent.exe' -Argument '--service'; $t = New-ScheduledTaskTrigger -AtLogOn; $p = New-ScheduledTaskPrincipal -UserId $env:USERNAME -RunLevel Highest; $s = New-ScheduledTaskSettingsSet -AllowStartIfOnBatteries -DontStopIfGoingOnBatteries -ExecutionTimeLimit (New-TimeSpan -Days 365); Register-ScheduledTask -TaskName 'NexusAgent' -Action $a -Trigger $t -Principal $p -Settings $s -Force"""; Flags: runhidden waituntilterminated; StatusMsg: "Configuring Background Agent with Highest Privileges..."
+
+; 2.5 Start Background Agent immediately after installation
+Filename: "schtasks.exe"; Parameters: "/run /tn ""NexusAgent"""; Flags: runhidden; StatusMsg: "Starting Background Agent..."
 
 ; 3. Register Desktop GUI Tray App Task (Runs in user desktop session on login)
 Filename: "powershell.exe"; Parameters: "-NoProfile -ExecutionPolicy Bypass -Command ""$a = New-ScheduledTaskAction -Execute '{app}\{#MyAppExeName}' -Argument '--hidden'; $t = New-ScheduledTaskTrigger -AtLogOn; $p = New-ScheduledTaskPrincipal -UserId $env:USERNAME; Register-ScheduledTask -TaskName 'NexusDesktopApp' -Action $a -Trigger $t -Principal $p -Force"""; Flags: runhidden waituntilterminated; StatusMsg: "Configuring Desktop App startup..."
