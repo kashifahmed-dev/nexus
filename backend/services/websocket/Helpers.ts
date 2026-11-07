@@ -20,7 +20,6 @@ export const registerDevice = async (
       payload.deviceName ||
       (payload as any)?.data?.deviceName ||
       "Nexus Device";
-    console.log("Payload for register device: ", payload);
     if (!codeFromLBE) {
       ws.send(
         JSON.stringify({

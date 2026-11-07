@@ -138,7 +138,6 @@ const terminalTool = async (
   );
 
   const outputText = res.terminalOutput || res.terminalError || res.msg || "";
-  console.error(res);
   // Track background daemon tasks ONLY if the process is still running (exitCode is null/undefined)
   const isStillRunning = res.exitCode === null || res.exitCode === undefined;
   const isDaemonTask =
