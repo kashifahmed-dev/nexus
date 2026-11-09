@@ -1,7 +1,10 @@
 import { Redis } from "@upstash/redis";
+import dotenv from "dotenv";
+dotenv.config();
+
 const redis = new Redis({
-  url: "https://moving-newt-238339.upstash.io",
-  token: "gQAAAAAAA6MDAAIgcDIzYjQyZjYyOTg2OTU0ZGIzYjlkODUyYWQ2NzVhYTk5MA",
+  url: process.env.UPSTASH_REDIS_REST_URL!,
+  token: process.env.UPSTASH_REDIS_REST_TOKEN!,
 });
 
 export default redis;

@@ -5,12 +5,14 @@ import { WebSocketService } from "./websocket.main.service.js";
 import { BaseWSSession } from "./BaseSession.js";
 import { PendingRequest } from "./Types.js";
 import { untrackDaemonTask } from "../../mcp/mcp-tools.js";
+
 export class ClientDeviceSession extends BaseWSSession {
   public deviceName: string = "";
   public IpAddress: string = "";
   public isService: boolean = false;
   public lastSeenAt: number = Date.now();
   public pendingRequest: PendingRequest | null = null;
+  private static DisconnectionTimer = new Map<string, NodeJS.Timeout | null>();
   constructor(
     ws: WebSocket,
     userId: string,
@@ -41,7 +43,11 @@ export class ClientDeviceSession extends BaseWSSession {
       existing.ws.terminate();
     }
     userDevices.set(this.deviceId, this);
-    // console.log(`[Device] Connected: "${this.deviceName}" (${this.deviceId})`);
+    const device_timer = ClientDeviceSession.DisconnectionTimer.get(
+      this.deviceId,
+    );
+    if (device_timer) clearTimeout(device_timer);
+    ClientDeviceSession.DisconnectionTimer.delete(this.deviceId);
     // Notify user's browser tabs that this device is online
     WebSocketService.sendToClient(this.userId, {
       type: "device_status",
@@ -206,21 +212,27 @@ export class ClientDeviceSession extends BaseWSSession {
                 ),
               );
             }
-          }, 15000);
+          }, 3000);
         }
-        WebSocketService.sendToClient(this.userId, {
-          type: "device_status",
-          device: {
-            id: this.deviceId,
-            deviceName: this.deviceName,
-            ipAddress: this.IpAddress,
-            userId: this.userId,
-            isService: this.isService,
-          },
-          online: false,
-          service: this.isService,
-          status: hasPending ? "reconnecting" : "offline",
-        });
+        // We have to apply delay to change the status on the frontend with 2 second delay to prevent the status change for the network hickups
+        ClientDeviceSession.DisconnectionTimer.set(
+          this.deviceId,
+          setTimeout(() => {
+            WebSocketService.sendToClient(this.userId, {
+              type: "device_status",
+              device: {
+                id: this.deviceId,
+                deviceName: this.deviceName,
+                ipAddress: this.IpAddress,
+                userId: this.userId,
+                isService: this.isService,
+              },
+              online: false,
+              service: this.isService,
+              status: hasPending ? "reconnecting" : "offline",
+            });
+          }, 2000),
+        );
       }
       if (userDevices.size === 0) {
         WebSocketService.deviceClients.delete(this.userId);
