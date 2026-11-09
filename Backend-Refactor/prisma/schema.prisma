@@ -1,0 +1,79 @@
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "postgresql"
+}
+
+// 1. User Account Table
+model User {
+  id        String   @id @default(uuid())
+  name      String
+  email     String   @unique
+  password  String
+  role      String   @default("user")
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+
+  devices  Device[]
+  sessions ChatSession[]
+}
+
+// 2. PC Companion Table (Zero-Trust Security)
+model Device {
+  id          String   @id @default(uuid())
+  deviceName  String
+  deviceToken String   @unique // C# Companion Auth Token
+  secretHash  String // User 4-digit PIN (bcrypt hash)
+  isOnline    Boolean  @default(false)
+  lastSeen    DateTime @default(now())
+  createdAt   DateTime @default(now())
+  updatedAt   DateTime @updatedAt
+  hardwareId  String?
+  userId      String
+  user        User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+}
+
+model ChatSession {
+  id       String    @id @default(uuid())
+  userId   String
+  messages Message[]
+  user     User      @relation(fields: [userId], references: [id], onDelete: Cascade)
+}
+
+model Message {
+  id            String       @id @default(uuid())
+  role          String       @default("user")
+  content       String
+  workSeconds   Int          @default(0)
+  isAborted     Boolean      @default(false)
+  image         String?
+  chatSessionId String?
+  chatSession   ChatSession? @relation(fields: [chatSessionId], references: [id], onDelete: Cascade)
+  executions    Execution?
+}
+
+/**
+ * Execution Table
+ * Different Table Because it has lot of properties
+ */
+model Execution {
+  id             String   @id @default(uuid())
+  steps          Int      @default(1)
+  action         String
+  args           Json? // While storing the temrinal Args: {argsString: "args set by ai for the powershell"}
+  msg            String   @default("working on it...")
+  terminalOutput String?  @db.Text
+  terminalError  String?  @db.Text
+  isSuccess      Boolean  @default(true)
+  exitCode       String?
+  duration       String?
+  cwd            String?
+  image          String?
+  imageBase64    String?  @db.Text
+  createdAt      DateTime @default(now())
+  updatedAt      DateTime @updatedAt
+  messageId      String   @unique
+  message        Message  @relation(fields: [messageId], references: [id], onDelete: Cascade)
+}

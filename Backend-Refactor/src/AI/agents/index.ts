@@ -1,14 +1,10 @@
 import { ExecutorAgentInit } from "./executor.agent.js";
+import { SummarizerInit } from "./summarizer.agent.js";
 
-export interface AgentsRegistryParams {
-  deviceName?: string;
-  userContext?: string;
-  maxSteps?: number;
-}
-
-export const agentsInit = (params: AgentsRegistryParams = {}) => {
+export const agentsInit = (params: any = {}) => {
   return {
     executor: ExecutorAgentInit(params),
+    summarizer: SummarizerInit(params),
   };
 };
 

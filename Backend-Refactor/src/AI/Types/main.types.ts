@@ -1,7 +1,7 @@
 // 1. Universal Tool Call Shape (Gemini & FreeLLM dono ke liye common)
 export interface NormalizedToolCall {
   name: string; // e.g. "terminal", "search_app", "memory_write"
-  args: Record<string, any>; // e.g. { command: "dir", isDaemon: false }
+  args: Record<string, any>; // e.g. { command: "dir", task_goal: "List files" }
 }
 
 // 2. AI Normalized Response (Loop ko jo milta hai)
@@ -19,7 +19,7 @@ export interface AIResponseSchema {
   message: string; // user ko status update ya final answer
   tool: string | null; // e.g. "terminal", "search" (null jab done: true)
   args: Record<string, any>; // tool parameters (object) ya raw string
-  isDaemon?: boolean; // background service hai ya nahi (default: false)
+  task_goal?: string; // goal description if long-running task detaches
   timeout?: number; // command execution timeout seconds me (default: 30)
 }
 

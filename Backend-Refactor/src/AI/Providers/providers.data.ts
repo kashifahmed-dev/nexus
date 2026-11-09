@@ -8,6 +8,7 @@ import {
 } from "../Types/aiproviders.types.js";
 import { liveGeminiCall } from "./livegemini.js";
 import { ProviderInit } from "./main.provider.js";
+import { buildExecutorPrompt } from "../instructions/agents/executor.agent.instructions.js";
 
 const standardAxiosCall = (
   targetUrl: string,
@@ -117,7 +118,7 @@ export const initProviders = () => {
     requestCall: (payload: ProviderPayload) =>
       liveGeminiCall({
         chatMessages: payload.messages,
-        systemPrompt: payload.systemPrompt,
+        systemPrompt: payload.systemPrompt || buildExecutorPrompt(),
         model: payload.model,
       }),
   });
@@ -175,4 +176,5 @@ export const initProviders = () => {
   };
 };
 
-export const providers = initProviders();
+export const Providers = initProviders();
+export const providers = Providers;

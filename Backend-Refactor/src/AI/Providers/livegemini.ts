@@ -16,8 +16,8 @@ export interface LiveGeminiResponse {
 }
 
 /**
- * Executes a real-time bidirectional WebSocket turn with Google Gemini Live API.
- * Uses `@google/genai` ai.live.connect for ultra-low latency response.
+ * Executes a real-time turn with Google Gemini Live API (gemini-3.8-live).
+ * Uses Bidi Streaming with audio transcription to provide unlimited throughput.
  */
 export const liveGeminiCall = async (
   options: LiveGeminiOptions,
@@ -35,102 +35,132 @@ export const liveGeminiCall = async (
 
   const ai = new GoogleGenAI({ apiKey });
 
-  return new Promise(async (resolve) => {
-    let modelTurnText = "";
+  return new Promise((resolve) => {
     let transcriptionText = "";
+    let modelTurnText = "";
+    let isResolved = false;
 
-    try {
-      // 1. Establish the real-time bidirectional WebSocket session
-      const session = await ai.live.connect({
-        model: targetModel,
-        config: {
-          systemInstruction: options.systemPrompt
-            ? { parts: [{ text: options.systemPrompt }] }
-            : undefined,
-          responseModalities: [Modality.AUDIO],
-          outputAudioTranscription: {},
-          speechConfig: {
-            voiceConfig: {
-              prebuiltVoiceConfig: {
-                voiceName: options.voiceName || "Aoede",
+    // Safety timeout: 20 seconds max per turn
+    const timeoutHandle = setTimeout(() => {
+      if (!isResolved) {
+        isResolved = true;
+        const result = transcriptionText.trim() || modelTurnText.trim();
+        resolve({
+          text: result,
+          success: Boolean(result),
+          error: result ? undefined : "Gemini Live turn timed out (20s)",
+        });
+      }
+    }, 20000);
+
+    const safeResolve = (text: string, success: boolean, error?: string) => {
+      if (isResolved) return;
+      isResolved = true;
+      clearTimeout(timeoutHandle);
+      resolve({ text, success, error });
+    };
+
+    (async () => {
+      try {
+        const session = await ai.live.connect({
+          model: targetModel,
+          config: {
+            systemInstruction: options.systemPrompt
+              ? { parts: [{ text: options.systemPrompt }] }
+              : undefined,
+            // Gemini 3.8 Live requires Modality.AUDIO with outputAudioTranscription
+            responseModalities: [Modality.AUDIO],
+            outputAudioTranscription: {},
+            speechConfig: {
+              voiceConfig: {
+                prebuiltVoiceConfig: {
+                  voiceName: options.voiceName || "Aoede",
+                },
               },
             },
           },
-        },
-        callbacks: {
-          onopen: () => {},
-          onmessage: (message: any) => {
-            // Collect transcription text
-            if (message.serverContent?.outputTranscription?.text) {
-              transcriptionText +=
-                message.serverContent.outputTranscription.text;
-            }
+          callbacks: {
+            onopen: () => {},
+            onmessage: (message: any) => {
+              // 1. Collect real-time audio transcription text
+              if (message.serverContent?.outputTranscription?.text) {
+                transcriptionText += message.serverContent.outputTranscription.text;
+              }
 
-            // Collect direct model text parts
-            if (message.serverContent?.modelTurn?.parts) {
-              for (const part of message.serverContent.modelTurn.parts) {
-                if (part.text) {
-                  modelTurnText += part.text;
+              // 2. Collect any direct model turn text parts
+              if (message.serverContent?.modelTurn?.parts) {
+                for (const part of message.serverContent.modelTurn.parts) {
+                  if (part.text) {
+                    modelTurnText += part.text;
+                  }
                 }
               }
-            }
 
-            // Close session when model finishes its turn
-            if (message.serverContent?.turnComplete) {
-              session.close();
-            }
+              // 3. When model completes turn, resolve immediately
+              if (message.serverContent?.turnComplete) {
+                const finalResult = transcriptionText.trim() || modelTurnText.trim();
+                safeResolve(finalResult, Boolean(finalResult));
+                try {
+                  session.close();
+                } catch {
+                  // Ignore socket closing errors
+                }
+              }
+            },
+            onerror: (error: any) => {
+              console.error("[GEMINI LIVE] WebSocket Error:", error);
+              safeResolve(
+                transcriptionText.trim() || modelTurnText.trim(),
+                false,
+                error?.message || "WebSocket encountered an error",
+              );
+            },
+            onclose: (closeEvent: any) => {
+              const finalResult = transcriptionText.trim() || modelTurnText.trim();
+              safeResolve(
+                finalResult,
+                Boolean(finalResult),
+                finalResult ? undefined : (closeEvent?.reason || "Connection closed without output"),
+              );
+            },
           },
-          onerror: (error: any) => {
-            console.error("[GEMINI LIVE] WebSocket Error:", error);
-          },
-          onclose: () => {
-            const finalResult =
-              modelTurnText.trim() || transcriptionText.trim();
-            resolve({
-              text: finalResult,
-              success: Boolean(finalResult),
-            });
-          },
-        },
-      });
+        });
 
-      // 2. Format chat messages into Gemini Live turns
-      const turns = options.chatMessages.map((msg) => ({
-        role:
-          msg.role === "assistant"
-            ? "model"
-            : msg.role === "system"
-              ? "user"
-              : msg.role,
-        parts: [
-          {
-            text:
-              typeof msg.content === "string"
-                ? msg.content
-                : JSON.stringify(msg.content),
-          },
-        ],
-      }));
+        // 2. Format chat messages into Gemini Live turns
+        const turns = options.chatMessages.map((msg) => ({
+          role:
+            msg.role === "assistant"
+              ? "model"
+              : msg.role === "system"
+                ? "user"
+                : msg.role,
+          parts: [
+            {
+              text:
+                typeof msg.content === "string"
+                  ? msg.content
+                  : JSON.stringify(msg.content),
+            },
+          ],
+        }));
 
-      if (turns.length === 0) {
-        turns.push({ role: "user", parts: [{ text: "Hello" }] });
+        if (turns.length === 0) {
+          turns.push({ role: "user", parts: [{ text: "Hello" }] });
+        }
+
+        // 3. Send client content turns to active Live session
+        await session.sendClientContent({
+          turns,
+          turnComplete: true,
+        });
+      } catch (error: any) {
+        console.error("[GEMINI LIVE] Connection Failed:", error?.message || error);
+        safeResolve(
+          "",
+          false,
+          error?.message || "Failed to connect to Gemini Live API",
+        );
       }
-
-      // 3. Send client content turns to active Live session
-      await session.sendClientContent({
-        turns,
-        turnComplete: true,
-      });
-    } catch (error: any) {
-      console.error(
-        "[GEMINI LIVE] Connection Failed:",
-        error?.message || error,
-      );
-      resolve({
-        text: "",
-        success: false,
-        error: error?.message || "Failed to connect to Gemini Live API",
-      });
-    }
+    })();
   });
 };

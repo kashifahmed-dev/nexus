@@ -4,7 +4,9 @@ export interface ExecutorAgentOptions {
   maxSteps?: number;
   models?: string[];
 }
-
+export interface SummarizerAgentOptions {
+  models?: string[];
+}
 export interface AgentInstance {
   name: string;
   role: "executor" | "summarizer" | "planner" | "researcher";

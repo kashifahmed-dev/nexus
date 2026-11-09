@@ -1,6 +1,7 @@
 import dotenv from "dotenv";
 import fs from "fs";
 import path from "path";
+import bcrypt from "bcrypt";
 import { fileURLToPath } from "url";
 
 const __filename = fileURLToPath(import.meta.url);
@@ -18,29 +19,44 @@ const resolvedEnvPath = possibleEnvPaths.find((p) => fs.existsSync(p));
 if (resolvedEnvPath) {
   dotenv.config({ path: resolvedEnvPath, quiet: true });
 }
-
+const GeneratePepper = async (PEPPER_SECRET_KEY: string) => {
+  return await bcrypt.hash(PEPPER_SECRET_KEY, 8);
+};
 //  Server Variables
 export const PORT = Number(process.env.PORT) || 8000;
-export const NODE_ENV = process.env.NODE_ENV || "development";
-export const isDev = (process.env.NODE_ENV || "development") === "development";
+const NODE_ENV = process.env.NODE_ENV || "development";
+const isDev = (process.env.NODE_ENV || "development") === "development";
 
 //  Database & Auth
-export const MONGO_URI = process.env.MONGO_URI || "";
-export const JWT_SECRET = process.env.JWT_SECRET;
+const MONGO_URI = process.env.MONGO_URI || "";
+const JWT_SECRET = process.env.JWT_SECRET;
+//Redis
+const UPSTASH_REDIS_REST_TOKEN = process.env.UPSTASH_REDIS_REST_TOKEN;
+const UPSTASH_REDIS_REST_URL = process.env.UPSTASH_REDIS_REST_URL;
+//NeonDB (Postgresql)
+const DATABASE_URL = process.env.DATABASE_URL || "";
 
 //  AI Keys & Gateways
-export const GEMINI_API_KEY = process.env.GEMINI_API_KEY || "";
-export const FREELLM_URL = process.env.FREELLM_URL || "";
-export const FREELLM_APIKEY = process.env.FREELLM_APIKEY || "";
-export const TOKEN_ROUTER_API = process.env.TOKEN_ROUTER_API || "";
-export const APINEX_API_KEY = process.env.APINEX_API_KEY || "";
-export const GROQ_API_KEY = process.env.GROQ_API_KEY || "";
+const GEMINI_API_KEY = process.env.GEMINI_API_KEY || "";
+const FREELLM_URL = process.env.FREELLM_URL || "";
+const FREELLM_APIKEY = process.env.FREELLM_APIKEY || "";
+const TOKEN_ROUTER_API = process.env.TOKEN_ROUTER_API || "";
+const APINEX_API_KEY = process.env.APINEX_API_KEY || "";
+const GROQ_API_KEY = process.env.GROQ_API_KEY || "";
 
 //  Media / Cloudinary
-export const CLOUDINARY_NAME = process.env.CLOUDINARY_NAME || "";
-export const CLOUDINARY_API = process.env.CLOUDINARY_API || "";
-export const CLOUDINARY_API_SECRET = process.env.CLOUDINARY_API_SECRET || "";
-export const CLOUDINARY_URL = process.env.CLOUDINARY_URL || "";
+const CLOUDINARY_NAME = process.env.CLOUDINARY_NAME || "";
+const CLOUDINARY_API = process.env.CLOUDINARY_API || "";
+const CLOUDINARY_API_SECRET = process.env.CLOUDINARY_API_SECRET || "";
+const CLOUDINARY_URL = process.env.CLOUDINARY_URL || "";
+
+//EmailJS
+const EMAILJS_SERVICE_ID = process.env.EMAILJS_SERVICE_ID;
+const EMAILJS_PUBLIC_KEY = process.env.EMAILJS_PUBLIC_KEY;
+const EMAILJS_PRIVATE_KEY = process.env.EMAILJS_PRIVATE_KEY;
+const EMAILJS_OTP_TEMPLATE_ID = process.env.EMAILJS_OTP_TEMPLATE_ID;
+let PEPPER_SECRET = process.env.PEPPER_SECRET;
+
 export const env = {
   PORT,
   NODE_ENV,
@@ -57,6 +73,14 @@ export const env = {
   CLOUDINARY_API,
   CLOUDINARY_API_SECRET,
   CLOUDINARY_URL,
+  DATABASE_URL,
+  UPSTASH_REDIS_REST_URL,
+  UPSTASH_REDIS_REST_TOKEN,
+  EMAILJS_SERVICE_ID,
+  EMAILJS_PUBLIC_KEY,
+  EMAILJS_PRIVATE_KEY,
+  EMAILJS_OTP_TEMPLATE_ID,
+  PEPPER_SECRET,
 };
 
 export const EnvVarCheck = async (): Promise<void> => {

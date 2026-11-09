@@ -6,7 +6,7 @@ import {
   NormalizedToolCall,
 } from "./Types/main.types.js";
 import { ProviderInit } from "./Providers/main.provider.js";
-import { providers } from "./Providers/providers.data.js";
+import { Providers } from "./Providers/providers.data.js";
 
 export type AgentRole = "executor" | "summarizer" | "researcher" | "planner";
 
@@ -22,7 +22,7 @@ export interface CallAIOptions {
 export function getProviderByModel(
   modelName: string,
 ): ProviderInit<any> | undefined {
-  return (Object.values(providers) as ProviderInit<any>[]).find((provider) =>
+  return (Object.values(Providers) as ProviderInit<any>[]).find((provider) =>
     provider.models.includes(modelName as any),
   );
 }
@@ -54,13 +54,13 @@ export function parseResponse(raw: any): AIResponse {
       if (typeof data.args === "object" && data.args !== null) {
         toolArgs = {
           ...data.args,
-          isDaemon: data.isDaemon ?? data.args.isDaemon ?? false,
+          task_goal: data.args.task_goal ?? data.task_goal ?? data.args.goal,
           timeout: data.timeout ?? data.args.timeout ?? 30,
         };
       } else if (typeof data.args === "string") {
         toolArgs = {
           command: data.args,
-          isDaemon: Boolean(data.isDaemon),
+          task_goal: data.task_goal,
           timeout: data.timeout ?? 30,
         };
       }

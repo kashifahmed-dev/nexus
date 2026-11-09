@@ -8,12 +8,17 @@
     "dev": "npx tsx watch main.server.ts",
     "type": "npx tsc --noEmit",
     "test-file": "npx tsx ",
-    "test-file_watch": "npx tsx watch "
+    "test-file_watch": "npx tsx watch ",
+    "postinstall": "prisma skills sync || exit 0"
   },
   "dependencies": {
+    "@emailjs/nodejs": "^5.0.2",
     "@google/genai": "^2.22.0",
+    "@prisma/adapter-pg": "^7.10.1",
+    "@prisma/client": "^7.10.1",
     "@upstash/redis": "^1.39.0",
     "axios": "^1.21.0",
+    "bcrypt": "^6.0.0",
     "cloudinary": "^2.11.0",
     "cors": "^2.8.6",
     "dotenv": "^17.4.2",
@@ -21,25 +26,31 @@
     "https-proxy-agent": "^9.1.0",
     "jsonwebtoken": "^9.0.3",
     "mongoose": "^9.9.1",
+    "pg": "^8.23.1",
     "screenshot-desktop": "^1.15.4",
     "ts-node": "^10.9.2",
     "ws": "^8.21.0"
   },
   "devDependencies": {
+    "@types/bcrypt": "^6.0.0",
     "@types/cors": "^2.8.19",
     "@types/express": "^5.0.6",
     "@types/jsonwebtoken": "^9.0.10",
     "@types/node": "^26.2.0",
+    "@types/pg": "^8.23.1",
     "@types/readline-sync": "^1.4.8",
     "@types/screenshot-desktop": "^1.15.0",
     "@types/ws": "^8.18.1",
     "concurrently": "^10.0.3",
     "nodemon": "^1.14.10",
+    "prisma": "^7.10.1",
     "readline-sync": "^1.4.10",
     "tsx": "^4.23.11",
     "typescript": "^6.0.3"
   },
   "allowScripts": {
-    "@google/genai@2.22.0": true
+    "@google/genai@2.22.0": true,
+    "bcrypt@6.0.0": true,
+    "@emailjs/nodejs@5.0.2": true
   }
 }
