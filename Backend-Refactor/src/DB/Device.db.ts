@@ -1,21 +1,46 @@
-import { Return } from "@prisma/client/runtime/client";
 import { generateToken, verifyToken } from "../services/auth/jwt.service.js";
 import { prisma } from "./connect.db.js";
 import bcrypt from "bcrypt";
 import { env } from "../../configs/env.config.js";
+import {
+  builtStringToCompareOrHash,
+  ClearDeviceRedisState,
+  ReturnPayload,
+} from "../services/auth/sudo.service.js";
+import crypto from "crypto";
+export const SALT_ROUNDS: number = 8;
 
-type ReturnPayload = {
-  success: boolean;
-  msg: string;
-  data: any | null;
+/**
+ * **Blender** to make the token anonymous.
+ *
+ * The process is **irreversible**. Do *not* pass an empty `string`
+ * into the token parameter.
+ *
+ * @param token - The raw identification token.
+ * @returns The anonymized token.
+ */
+export const sha256HashWithPepper = (token: string): string => {
+  return crypto
+    .createHash("sha256")
+    .update(token + env.PEPPER_SECRET)
+    .digest("hex");
 };
 
 /**
- * Register the Device in DB
- * @param userId
- * @param secret
- * @param deviceName
- * @returns
+ * **Registers a user's device** directly into the core database.
+ *
+ * ### Security Requirements
+ * * The incoming `secret` must meet the strict system complexity policies.
+ * * Will **silently reject** duplicate registrations for the same `userId`.
+ *
+ * @param userId - The unique identifier of the target user account.
+ * @param secret - The user's incoming **Secret PIN** used for device authentication.
+ * @param deviceName - The friendly hardware name provided by the companion application.
+ *
+ * @returns A promise that resolves to `true` if registration succeeded, or `false` if skipped.
+ *
+ * @throws {DatabaseError} If the database connection drops during the operation.
+ * @throws {ValidationError} If any required parameter is malformed.
  */
 const CreateDevice = async (
   userId: string,
@@ -33,63 +58,31 @@ const CreateDevice = async (
       userId,
       deviceId,
     };
-    const deviceToken = generateToken(deviceSchema, "30d");
-    if (!deviceToken) throw new Error("Device token can't be generated!");
-    const pepper = env.PEPPER_SECRET || "nexus_secret";
-    const toHash = `${secret}:${pepper}`;
-    const stringToHash = hardwareId ? toHash + `:${hardwareId}` : toHash;
-    const secretHash = await bcrypt.hash(stringToHash, 12); // Salt rounds = 12
+    const rawToken = generateToken(deviceSchema, "30d");
+    if (!rawToken) throw new Error("Device token can't be generated!");
+    //Hashing the Device token to the DB
+    const hashToken = sha256HashWithPepper(rawToken);
+    const secretHash = await bcrypt.hash(
+      builtStringToCompareOrHash(secret, hardwareId),
+      SALT_ROUNDS, // 8 salt rounds due to hardwareId integration with pepper
+    );
     const device = await prisma.device.create({
       data: {
         id: deviceId,
         deviceName,
-        deviceToken,
+        deviceToken: hashToken,
         secretHash,
         userId,
+        hardwareId,
       },
     });
     return {
       success: true,
-      data: { device, jwt_token: deviceToken },
+      data: { device, jwt_token: rawToken },
       msg: "Device Created!",
     };
   } catch (error: any) {
     return { success: false, msg: error.message, data: null };
-  }
-};
-
-/**
- * Unlock the Device using device Secret (When Frontend wanted to Access the device),
- * Note: not for the MCP server
- * @param devicId
- * @param userId
- * @param secret
- * @return {Promise<ReturnPayload>}
- */
-const UnlockDevice = async (
-  devicId: string,
-  userId: string,
-  secret: string,
-): Promise<ReturnPayload> => {
-  try {
-    // Direct Fetch the device from the DB with userId
-    // (if the user deleted the device from companion side the device couuld be present)
-    // MAIN: Check Redis first for already Unlocked Device
-    const device = await prisma.device.findUnique({
-      where: { id: devicId, userId },
-    });
-    if (!device) throw new Error("Device not found with corresponding User");
-    const secretHash = device.secretHash;
-    const isMatch = await bcrypt.compare(secret, secretHash);
-    if (!isMatch)
-      throw new Error(
-        "Secret Did not match try again , or try Forget Device Secret",
-      );
-
-    // Add unlocked Device in Redis here ...
-    return { success: true, data: { device }, msg: "Device Unlocked for 1h" };
-  } catch (error: any) {
-    return { success: false, data: null, msg: error.message };
   }
 };
 
@@ -117,7 +110,9 @@ const AuthDevice = async (authToken: string): Promise<ReturnPayload> => {
     const id = tokenData.deviceId;
     const userId = tokenData.userId;
     const device = await prisma.device.findUnique({ where: { id, userId } });
-    if (!device) throw new Error("Device not found corresponding to the user!");
+    if (!device || device.deviceToken !== sha256HashWithPepper(authToken))
+      throw new Error("Authentication Failed For Companion!");
+
     return {
       success: true,
       data: { device },
@@ -138,32 +133,18 @@ const AuthDevice = async (authToken: string): Promise<ReturnPayload> => {
 const RemoveDevice = async (
   deviceId: string,
   userId: string,
-  secret: string,
 ): Promise<ReturnPayload> => {
   try {
     if (!userId) throw new Error("User Id Not Found!");
     if (!deviceId) throw new Error("Device Id Not Found!");
     /**
-     * User From DB
+     * Deleting the Device of the User
+     * @return Deleted Device
      */
-    const user = await prisma.user.findUnique({ where: { id: userId } });
-    if (!user) throw new Error("User not Found!");
-    /**
-     * Getting the Device From DB
-     */
-    const device = await prisma.device.findUnique({
+    const removed_device = await prisma.device.delete({
       where: { id: deviceId, userId },
     });
-    if (!device) throw new Error("Device not found for the User!");
-
-    const secretHash = device?.secretHash!;
-    const isMatch = await bcrypt.compare(secret, secretHash);
-    if (!isMatch)
-      throw new Error("Secret is not match try forget Device Secret!");
-
-    const removed_device = await prisma.device.delete({
-      where: { id: deviceId },
-    });
+    await ClearDeviceRedisState(userId, deviceId);
     return {
       success: true,
       msg: "Device Removed Successfully!",
@@ -199,8 +180,10 @@ const ResetDeviceSecret = async (
       throw new Error("Device not found for this user account!");
     }
 
-    const secretHash = await bcrypt.hash(newSecret, 12);
-
+    const secretHash = await bcrypt.hash(
+      builtStringToCompareOrHash(newSecret, device.hardwareId),
+      SALT_ROUNDS,
+    );
     const updatedDevice = await prisma.device.update({
       where: { id: deviceId },
       data: { secretHash },
@@ -210,6 +193,7 @@ const ResetDeviceSecret = async (
         updatedAt: true,
       },
     });
+    await ClearDeviceRedisState(userId, deviceId);
 
     return {
       success: true,
@@ -246,11 +230,5 @@ const ResetDeviceSecret = async (
 // };
 
 // test();
-export {
-  AuthDevice,
-  RemoveDevice,
-  CreateDevice,
-  UnlockDevice,
-  ResetDeviceSecret,
-};
+export { AuthDevice, RemoveDevice, CreateDevice, ResetDeviceSecret };
 export type { ReturnPayload };

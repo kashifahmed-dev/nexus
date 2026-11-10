@@ -9,11 +9,39 @@ type ReturnPayload = {
   data: any | null;
 };
 
-// 30 Minutes Inactivity Expiration (1800 seconds)
-const SUDO_TTL_SECONDS = 30 * 60;
+/**
+ * Real Params Comes from ENV
+ */
+const SUDO_TTL_SECONDS = env.SUDO_TTL_SECONDS || 20 * 60;
+const PIN_LOCK_SECONDS = env.PIN_LOCK_SECONDS || 2 * 60;
+const MAX_PIN_ATTEMPTS = env.MAX_PIN_ATTEMPTS || 2;
+const SUDO_REFRESH_THRESHOLD = env.SUDO_REFRESH_THRESHOLD || 25 * 60;
 
 /**
- * 1. Unlock PC control by verifying 4-digit PIN against bcrypt hash in Neon DB.
+ * Get Keys To Store or Check in Redis DB
+ * @param userId
+ * @param deviceId
+ * @returns
+ */
+const getSudoKeys = (userId: string, deviceId: string) => ({
+  sudoKey: `sudo:${userId}:${deviceId}`,
+  failKey: `sudo_fail:${userId}:${deviceId}`,
+  lockKey: `sudo_lock:${userId}:${deviceId}`,
+});
+/**
+ * Helper to built the Streing to Hash Or Compare
+ * @param secret
+ * @param hardwareId
+ */
+export const builtStringToCompareOrHash = (
+  secret: string,
+  hardwareId: string | undefined | null = "",
+): string => {
+  return `${secret}:${env.PEPPER_SECRET || "nexus_secret"}:${hardwareId || ""}`;
+};
+
+/**
+ * Unlock PC control by verifying 4-digit PIN against bcrypt hash in Neon DB.
  * On success, creates a rolling 30-minute Sudo session in Upstash Redis.
  * @param userId
  * @param deviceId
@@ -25,34 +53,74 @@ const UnlockDeviceSudo = async (
   secret: string,
 ): Promise<ReturnPayload> => {
   try {
-    if (!userId || !deviceId || !secret) {
-      throw new Error("User ID, Device ID, and Device PIN are required!");
+    const { sudoKey, failKey, lockKey } = getSudoKeys(userId, deviceId);
+
+    const status = await CheckSudoStatus(userId, deviceId);
+    if (status.data?.isUnlocked) {
+      return {
+        success: true,
+        msg: "Device is already unlocked!",
+        data: status.data,
+      };
+    }
+    const lockTtl = await redis.ttl(lockKey);
+    if (lockTtl > 0) {
+      return {
+        success: false,
+        msg: `Too many wrong attempts! Try again in ${lockTtl}s or reset PIN.`,
+        data: {
+          locked: true,
+          showForgotPin: true,
+          retryAfterSeconds: lockTtl,
+          attemptsLeft: 0,
+        },
+      };
     }
 
-    // 1. Fetch device record
+    //Fetch device & verify ownership
     const device = await prisma.device.findUnique({
-      where: { id: deviceId },
+      where: { id: deviceId, userId },
     });
-
-    if (!device || device.userId !== userId) {
+    if (!device) {
       throw new Error("Device not found for this user account!");
     }
-    const pepper = env.PEPPER_SECRET || "nexus_secret";
-    const hardwareId = device.hardwareId;
-    let stringToCompare = `${secret}:${pepper}`;
-    stringToCompare = hardwareId
-      ? stringToCompare + `${hardwareId}`
-      : stringToCompare;
-    //Verify PIN with bcrypt
-    const isMatch = await bcrypt.compare(stringToCompare, device.secretHash);
+
+    // Verify PIN with bcrypt
+    const isMatch = await bcrypt.compare(
+      builtStringToCompareOrHash(secret, device.hardwareId),
+      device.secretHash,
+    );
+
     if (!isMatch) {
-      throw new Error("Incorrect Device PIN! Please check and try again.");
+      const fails = await redis.incr(failKey);
+      if (fails === 1) await redis.expire(failKey, PIN_LOCK_SECONDS);
+
+      if (fails >= MAX_PIN_ATTEMPTS) {
+        await redis.set(lockKey, "1", { ex: PIN_LOCK_SECONDS });
+        await redis.del(failKey);
+        return {
+          success: false,
+          msg: `${MAX_PIN_ATTEMPTS} wrong PINs! Unlock blocked for ${Math.ceil(PIN_LOCK_SECONDS / 60)} minute(s).`,
+          data: {
+            locked: true,
+            showForgotPin: true,
+            retryAfterSeconds: PIN_LOCK_SECONDS,
+            attemptsLeft: 0,
+          },
+        };
+      }
+
+      const attemptsLeft = MAX_PIN_ATTEMPTS - fails;
+      return {
+        success: false,
+        msg: `Incorrect Device PIN! ${attemptsLeft} attempt(s) left.`,
+        data: { locked: false, showForgotPin: fails >= 2, attemptsLeft },
+      };
     }
 
-    // 3. Set 30-minute rolling Sudo session in Redis
-    await redis.set(`sudo:${userId}:${deviceId}`, "active", {
-      ex: SUDO_TTL_SECONDS,
-    });
+    // 4. Success: Clear failed attempts & start 30-min Sudo session
+    await redis.del(failKey, lockKey);
+    await redis.set(sudoKey, "active", { ex: SUDO_TTL_SECONDS });
 
     return {
       success: true,
@@ -61,6 +129,7 @@ const UnlockDeviceSudo = async (
         deviceId,
         isUnlocked: true,
         expiresInSeconds: SUDO_TTL_SECONDS,
+        expiresAt: Date.now() + SUDO_TTL_SECONDS * 1000,
       },
     };
   } catch (error: any) {
@@ -69,7 +138,7 @@ const UnlockDeviceSudo = async (
 };
 
 /**
- * 2. Check if a device is currently unlocked in Redis and get remaining TTL seconds.
+ * Check if a device is currently unlocked in Redis and get remaining TTL seconds.
  * @param userId
  * @param deviceId
  */
@@ -84,45 +153,47 @@ const CheckSudoStatus = async (
     const key = `sudo:${userId}:${deviceId}`;
     const ttl = await redis.ttl(key);
     const isUnlocked = ttl > 0;
+    const remainingSeconds = isUnlocked ? ttl : 0;
     return {
       success: true,
       msg: isUnlocked ? "Device is currently unlocked." : "Device is locked.",
       data: {
         deviceId,
         isUnlocked,
-        remainingSeconds: isUnlocked ? ttl : 0,
+        remainingSeconds,
+        expiresAt: isUnlocked ? Date.now() + remainingSeconds * 1000 : null,
       },
     };
   } catch (error: any) {
     return { success: false, msg: error.message, data: null };
   }
 };
-const SUDO_REFRESH_THRESHOLD = 25 * 60;
+
 /**
  * Rolling Refresh (Sliding Window):
  * Extends the 30-minute timer on every active command execution.
- * Returns true if refreshed, false if already expired/locked.
+ * Returns { isUnlocked, refreshed, expiresAt }.
  * @param userId
  * @param deviceId
  */
-const TouchSudoSession = async (
-  userId: string,
-  deviceId: string,
-): Promise<boolean> => {
-  try {
-    if (!userId || !deviceId) return false;
-    const key = `sudo:${userId}:${deviceId}`;
-    const ttl = await redis.ttl(key);
-    if (ttl <= 0) return false;
-    if (ttl > SUDO_REFRESH_THRESHOLD) {
-      return true;
-    }
-    await redis.expire(key, SUDO_TTL_SECONDS);
-    return false;
-  } catch (error: any) {
-    console.error("[SUDO SERVICE] Error refreshing session:", error.message);
-    return false;
+const RefreshSudoSession = async (userId: string, deviceId: string) => {
+  const status = await CheckSudoStatus(userId, deviceId);
+  if (!status.success || !status.data?.isUnlocked) {
+    return { isUnlocked: false, refreshed: false, expiresAt: null };
   }
+  if (status.data.remainingSeconds <= SUDO_REFRESH_THRESHOLD) {
+    await redis.expire(`sudo:${userId}:${deviceId}`, SUDO_TTL_SECONDS);
+    return {
+      isUnlocked: true,
+      refreshed: true,
+      expiresAt: Date.now() + SUDO_TTL_SECONDS * 1000,
+    };
+  }
+  return {
+    isUnlocked: true,
+    refreshed: false,
+    expiresAt: status.data.expiresAt,
+  };
 };
 
 /**
@@ -147,6 +218,7 @@ const LockDeviceSudo = async (
       data: {
         deviceId,
         isUnlocked: false,
+        expiresAt: null,
       },
     };
   } catch (error: any) {
@@ -154,5 +226,22 @@ const LockDeviceSudo = async (
   }
 };
 
-export { UnlockDeviceSudo, CheckSudoStatus, TouchSudoSession, LockDeviceSudo };
+/**
+ * Clear all Redis keys (sudo session, fail counter, lockout) on device revoke or PIN reset.
+ */
+const ClearDeviceRedisState = async (
+  userId: string,
+  deviceId: string,
+): Promise<void> => {
+  const { sudoKey, failKey, lockKey } = getSudoKeys(userId, deviceId);
+  await redis.del(sudoKey, failKey, lockKey);
+};
+
+export {
+  UnlockDeviceSudo,
+  CheckSudoStatus,
+  RefreshSudoSession,
+  LockDeviceSudo,
+  ClearDeviceRedisState,
+};
 export type { ReturnPayload };

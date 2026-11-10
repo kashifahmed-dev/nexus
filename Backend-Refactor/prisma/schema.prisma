@@ -30,16 +30,19 @@ model Device {
   lastSeen    DateTime @default(now())
   createdAt   DateTime @default(now())
   updatedAt   DateTime @updatedAt
-  hardwareId  String?
+  hardwareId  String
   userId      String
   user        User     @relation(fields: [userId], references: [id], onDelete: Cascade)
 }
 
 model ChatSession {
-  id       String    @id @default(uuid())
-  userId   String
-  messages Message[]
-  user     User      @relation(fields: [userId], references: [id], onDelete: Cascade)
+  id        String    @id @default(uuid())
+  title     String    @default("New Chat")
+  userId    String
+  messages  Message[]
+  user      User      @relation(fields: [userId], references: [id], onDelete: Cascade)
+  createdAt DateTime  @default(now())
+  updatedAt DateTime  @updatedAt
 }
 
 model Message {
@@ -51,7 +54,8 @@ model Message {
   image         String?
   chatSessionId String?
   chatSession   ChatSession? @relation(fields: [chatSessionId], references: [id], onDelete: Cascade)
-  executions    Execution?
+  executions    Execution[]
+  createdAt     DateTime     @default(now())
 }
 
 /**
@@ -74,6 +78,8 @@ model Execution {
   imageBase64    String?  @db.Text
   createdAt      DateTime @default(now())
   updatedAt      DateTime @updatedAt
-  messageId      String   @unique
+  messageId      String
   message        Message  @relation(fields: [messageId], references: [id], onDelete: Cascade)
+
+  @@index([messageId, steps])
 }

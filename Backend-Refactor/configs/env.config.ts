@@ -57,6 +57,10 @@ const EMAILJS_PRIVATE_KEY = process.env.EMAILJS_PRIVATE_KEY;
 const EMAILJS_OTP_TEMPLATE_ID = process.env.EMAILJS_OTP_TEMPLATE_ID;
 let PEPPER_SECRET = process.env.PEPPER_SECRET;
 
+const SUDO_TTL_SECONDS = Number(process.env.SUDO_TTL_SECONDS);
+const PIN_LOCK_SECONDS = Number(process.env.PIN_LOCK_SECONDS);
+const MAX_PIN_ATTEMPTS = Number(process.env.MAX_PIN_ATTEMPTS);
+const SUDO_REFRESH_THRESHOLD = Number(process.env.SUDO_REFRESH_THRESHOLD);
 export const env = {
   PORT,
   NODE_ENV,
@@ -81,6 +85,10 @@ export const env = {
   EMAILJS_PRIVATE_KEY,
   EMAILJS_OTP_TEMPLATE_ID,
   PEPPER_SECRET,
+  SUDO_TTL_SECONDS,
+  PIN_LOCK_SECONDS,
+  MAX_PIN_ATTEMPTS,
+  SUDO_REFRESH_THRESHOLD,
 };
 
 export const EnvVarCheck = async (): Promise<void> => {
