@@ -1,0 +1,27 @@
+import { env, EnvVarCheck } from "../configs/env.config.js";
+import {
+  logAbsoluteFail,
+  logAbsoluteSuccess,
+  logCase,
+  logFail,
+  logSuccess,
+} from "./helper.logs.js";
+import { ZeroTrustTest } from "./zerotrust.test.js";
+
+// ANSI Color Helpers for Clean Terminal Output
+
+const MainTestRun = async () => {
+  try {
+    logCase("Testing Keys In ENV Variables Test");
+    await EnvVarCheck(env);
+
+    logCase("Testing Zero Trust Test");
+    await ZeroTrustTest();
+    logAbsoluteSuccess("All Test Finished!");
+  } catch (error: any) {
+    logAbsoluteFail("Main Test Failed");
+    logFail(error.message);
+    process.exitCode = 1;
+  }
+};
+MainTestRun();

@@ -1,5 +1,5 @@
 import emailjs from "@emailjs/nodejs";
-import { env, EnvVarCheck } from "../../../configs/env.config.js";
+import { env } from "../../../configs/env.config.js";
 import redis from "../../DB/redis.db.js";
 
 type ReturnPayload = {
@@ -105,7 +105,7 @@ const ValidateOTP = async (
     const normalizedEmail = email.trim().toLowerCase();
 
     // Fetch OTP directly from Redis
-    const storedOtp = await redis.get<string>(`otp:${normalizedEmail}`);
+    const storedOtp = await redis.get<number>(`otp:${normalizedEmail}`);
 
     if (!storedOtp) {
       return {
@@ -116,7 +116,7 @@ const ValidateOTP = async (
     }
 
     // Compare code
-    if (storedOtp !== userEnteredOtp.trim()) {
+    if (Number(storedOtp) !== Number(userEnteredOtp.trim())) {
       return {
         success: false,
         msg: "Invalid OTP! Please double check and try again.",

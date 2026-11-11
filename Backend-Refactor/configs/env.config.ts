@@ -1,8 +1,8 @@
 import dotenv from "dotenv";
 import fs from "fs";
 import path from "path";
-import bcrypt from "bcrypt";
 import { fileURLToPath } from "url";
+import { logAbsoluteSuccess } from "../Tests/helper.logs.js";
 
 const __filename = fileURLToPath(import.meta.url);
 const __dirname = path.dirname(__filename);
@@ -19,9 +19,6 @@ const resolvedEnvPath = possibleEnvPaths.find((p) => fs.existsSync(p));
 if (resolvedEnvPath) {
   dotenv.config({ path: resolvedEnvPath, quiet: true });
 }
-const GeneratePepper = async (PEPPER_SECRET_KEY: string) => {
-  return await bcrypt.hash(PEPPER_SECRET_KEY, 8);
-};
 //  Server Variables
 export const PORT = Number(process.env.PORT) || 8000;
 const NODE_ENV = process.env.NODE_ENV || "development";
@@ -91,17 +88,36 @@ export const env = {
   SUDO_REFRESH_THRESHOLD,
 };
 
-export const EnvVarCheck = async (): Promise<void> => {
+// Line 6 wala `import ... from "../Tests/main.test.js"` DELETE kar do!
+
+export const EnvVarCheck = async (
+  testKeys: Record<string, any> = env,
+): Promise<void> => {
   return new Promise((resolve, reject) => {
     const notPresentKeys: string[] = [];
-    for (const [key, val] of Object.entries(env)) {
-      if (!val || val === undefined) {
+    for (const [key, val] of Object.entries(testKeys)) {
+      if (
+        val === "" ||
+        val === undefined ||
+        val === null ||
+        Number.isNaN(val)
+      ) {
+        console.error(`\x1b[31m ❌ \x1b[1m${key} not Present\x1b[0m`);
         notPresentKeys.push(`${key}`);
+        continue;
       }
+      console.log(`\x1b[32m  ✔ \x1b[33m${key}\x1b[32m Present\x1b[0m`);
     }
+
     if (notPresentKeys.length > 0) {
-      reject(new Error(`Keys Not Present: ${notPresentKeys}`));
+      reject(
+        new Error(
+          `\x1b[1mNot Present Keys are:\x1b[0m\n${notPresentKeys.join("\n")}`,
+        ),
+      );
+      return;
     }
+    logAbsoluteSuccess("🗝️  All KEY TEST PASSED");
     resolve();
   });
 };

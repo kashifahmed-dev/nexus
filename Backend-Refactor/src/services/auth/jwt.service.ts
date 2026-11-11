@@ -29,7 +29,7 @@ export const verifyToken = (
     const decodedToken = jwt.verify(token, env.JWT_SECRET!);
     return { success: true, token_data: decodedToken };
   } catch (err: any) {
-    console.error("[JWT SERVICE] Error verifying token:", err.message);
+    // console.error("[JWT SERVICE] Error verifying token:", err.message);
     return {
       success: false,
       token_data: null,
