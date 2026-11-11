@@ -73,6 +73,11 @@ Local-BE-v2/production/
 local-be-v2/production/
 Local-BE-v2/nexus/build_output/
 local-be-v2/nexus/build_output/
+Local-BE-v2/**/production/
+Local-BE-v2/**/build_output/
+Local-BE-v2/**/companion/dist/
+Local-BE-v2/**/companion/build/
+Local-BE-v2/**/nexus/resource/
 
 # .NET Build outputs
 [Bb]in/
