@@ -44,8 +44,11 @@ export interface PendingRequest {
   resolve: (value: any) => void;
   reject: (reason?: any) => void;
   timer: NodeJS.Timeout;
-  deviceId?: string; // <-- ADD THIS
+  deviceId?: string;
   deviceName?: string;
+  cmd?: any;
+  timeoutMs?: number;
+  retried?: boolean;
 }
 
 // 1. Device Status Update (Frontend ke liye)

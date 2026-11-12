@@ -12,7 +12,70 @@ export class ClientDeviceSession extends BaseWSSession {
   public isService: boolean = false;
   public lastSeenAt: number = Date.now();
   public pendingRequest: PendingRequest | null = null;
+  private static readonly RECONNECT_GRACE_MS = 15_000;
+  private static readonly IDLE_OFFLINE_DELAY_MS = 3_000;
+  private static readonly RECONNECTING_HICCUP_DELAY_MS = 2_000;
+  private static readonly READ_ONLY_RETRY_ACTIONS = new Set([
+    "capture_screen",
+    "system_info",
+    "search",
+    "search_app",
+  ]);
   private static DisconnectionTimer = new Map<string, NodeJS.Timeout | null>();
+  private static DisconnectedPending = new Map<string, PendingRequest>();
+
+  public static isReconnecting(deviceId: string): boolean {
+    return this.DisconnectedPending.has(deviceId);
+  }
+
+  public static clearPendingForDevice(deviceId: string, reason: string) {
+    const waiting = this.DisconnectedPending.get(deviceId);
+    if (waiting) {
+      clearTimeout(waiting.timer);
+      this.DisconnectedPending.delete(deviceId);
+      waiting.reject(new Error(reason));
+    }
+    const timer = this.DisconnectionTimer.get(deviceId);
+    if (timer) clearTimeout(timer);
+    this.DisconnectionTimer.delete(deviceId);
+  }
+
+  private isReplaySafeCmd(cmd: any): boolean {
+    const action =
+      typeof cmd?.action === "string" ? cmd.action.toLowerCase() : "";
+    return ClientDeviceSession.READ_ONLY_RETRY_ACTIONS.has(action);
+  }
+
+  private recoverPendingRequest(pending: PendingRequest) {
+    clearTimeout(pending.timer);
+    const canReplay =
+      !pending.retried && Boolean(pending.cmd) && this.isReplaySafeCmd(pending.cmd);
+
+    if (!canReplay) {
+      pending.reject(
+        new Error("Device reconnected during command execution; please retry."),
+      );
+      return;
+    }
+
+    const timeoutMs = pending.timeoutMs ?? 45_000;
+    pending.retried = true;
+    pending.timer = setTimeout(() => {
+      if (this.pendingRequest?.requestId === pending.requestId) {
+        this.pendingRequest = null;
+        pending.reject(
+          new Error(`Command timed out after ${timeoutMs / 1000}s.`),
+        );
+      }
+    }, timeoutMs);
+
+    this.pendingRequest = pending;
+    this.send({
+      type: "RunCMD",
+      cmd: pending.cmd,
+      requestId: pending.requestId,
+    });
+  }
   constructor(
     ws: WebSocket,
     userId: string,
@@ -39,7 +102,13 @@ export class ClientDeviceSession extends BaseWSSession {
       WebSocketService.deviceClients.set(this.userId, userDevices);
     }
     const existing = userDevices.get(this.deviceId);
+    let rescuedPending: PendingRequest | null = null;
     if (existing && existing !== this) {
+      if (existing.pendingRequest) {
+        rescuedPending = existing.pendingRequest;
+        existing.pendingRequest = null;
+        clearTimeout(rescuedPending.timer);
+      }
       existing.ws.terminate();
     }
     userDevices.set(this.deviceId, this);
@@ -48,6 +117,15 @@ export class ClientDeviceSession extends BaseWSSession {
     );
     if (device_timer) clearTimeout(device_timer);
     ClientDeviceSession.DisconnectionTimer.delete(this.deviceId);
+
+    const disconnectedPending = ClientDeviceSession.DisconnectedPending.get(
+      this.deviceId,
+    );
+    if (disconnectedPending) {
+      ClientDeviceSession.DisconnectedPending.delete(this.deviceId);
+    }
+    const pendingToRecover = rescuedPending || disconnectedPending || null;
+
     // Notify user's browser tabs that this device is online
     WebSocketService.sendToClient(this.userId, {
       type: "device_status",
@@ -61,6 +139,10 @@ export class ClientDeviceSession extends BaseWSSession {
       online: true,
       service: this.isService,
     });
+
+    if (pendingToRecover) {
+      this.recoverPendingRequest(pendingToRecover);
+    }
   }
   protected override async onMessage(data: any) {
     try {
@@ -181,6 +263,16 @@ export class ClientDeviceSession extends BaseWSSession {
         { $pull: { devices: { $or: orConditions } } },
       );
       this.send({ type: "RevokeResponse" });
+      if (this.pendingRequest) {
+        const req = this.pendingRequest;
+        this.pendingRequest = null;
+        clearTimeout(req.timer);
+        req.reject(new Error("Device was revoked."));
+      }
+      ClientDeviceSession.clearPendingForDevice(
+        this.deviceId,
+        "Device was revoked.",
+      );
       WebSocketService.sendToClient(this.userId, {
         type: "device_removed",
         deviceId: this.deviceId,
@@ -194,6 +286,25 @@ export class ClientDeviceSession extends BaseWSSession {
       console.error("[WS] Error revoking device:", err);
     }
   }
+  private emitDeviceStatus(
+    online: boolean,
+    status: "online" | "offline" | "reconnecting",
+  ) {
+    WebSocketService.sendToClient(this.userId, {
+      type: "device_status",
+      device: {
+        id: this.deviceId,
+        deviceName: this.deviceName,
+        ipAddress: this.IpAddress,
+        userId: this.userId,
+        isService: this.isService,
+      },
+      online,
+      service: this.isService,
+      status,
+    });
+  }
+
   protected override onClose() {
     const userDevices = WebSocketService.deviceClients.get(this.userId);
     if (userDevices) {
@@ -202,36 +313,36 @@ export class ClientDeviceSession extends BaseWSSession {
         const req = this.pendingRequest;
         const hasPending = req !== null;
         if (req) {
+          this.pendingRequest = null;
           clearTimeout(req.timer);
+          ClientDeviceSession.DisconnectedPending.set(this.deviceId, req);
           req.timer = setTimeout(() => {
-            if (this.pendingRequest === req) {
-              this.pendingRequest = null;
+            if (
+              ClientDeviceSession.DisconnectedPending.get(this.deviceId) === req
+            ) {
+              ClientDeviceSession.DisconnectedPending.delete(this.deviceId);
+              this.emitDeviceStatus(false, "offline");
               req.reject(
                 new Error(
                   `Device "${this.deviceName}" lost connection and did not reconnect within 15s.`,
                 ),
               );
             }
-          }, 3000);
+          }, ClientDeviceSession.RECONNECT_GRACE_MS);
         }
-        // We have to apply delay to change the status on the frontend with 2 second delay to prevent the status change for the network hickups
+        // Show amber "reconnecting" at 2s while awaiting 15s grace; flip "offline" at 3s when idle
+        const statusDelayMs = hasPending
+          ? ClientDeviceSession.RECONNECTING_HICCUP_DELAY_MS
+          : ClientDeviceSession.IDLE_OFFLINE_DELAY_MS;
         ClientDeviceSession.DisconnectionTimer.set(
           this.deviceId,
           setTimeout(() => {
-            WebSocketService.sendToClient(this.userId, {
-              type: "device_status",
-              device: {
-                id: this.deviceId,
-                deviceName: this.deviceName,
-                ipAddress: this.IpAddress,
-                userId: this.userId,
-                isService: this.isService,
-              },
-              online: false,
-              service: this.isService,
-              status: hasPending ? "reconnecting" : "offline",
-            });
-          }, 2000),
+            ClientDeviceSession.DisconnectionTimer.delete(this.deviceId);
+            this.emitDeviceStatus(
+              false,
+              hasPending ? "reconnecting" : "offline",
+            );
+          }, statusDelayMs),
         );
       }
       if (userDevices.size === 0) {

@@ -331,14 +331,21 @@ export class WebSocketService {
     userId: string,
     selectedDeviceId: string,
     cmd: any,
-    time: number = 45000,
+    time: number = 45_000,
   ): Promise<any> {
     return new Promise<any>((resolve, reject) => {
       const selected_device = this.getDevice(userId, selectedDeviceId);
       if (!selected_device) {
+        const msg = ClientDeviceSession.isReconnecting(selectedDeviceId)
+          ? `Selected device (${selectedDeviceId}) is reconnecting; please retry in a few seconds.`
+          : `Selected device (${selectedDeviceId}) is offline or not found.`;
+        return reject(new Error(msg));
+      }
+
+      if (selected_device.pendingRequest) {
         return reject(
           new Error(
-            `Selected device (${selectedDeviceId}) is offline or not found.`,
+            `Device "${selected_device.deviceName || selectedDeviceId}" is busy with another command. Please retry shortly.`,
           ),
         );
       }
@@ -347,7 +354,7 @@ export class WebSocketService {
       const parsedCmd = typeof cmd === "string" ? JSON.parse(cmd) : cmd;
 
       const timer = setTimeout(() => {
-        if (selected_device.pendingRequest) {
+        if (selected_device.pendingRequest?.requestId === requestId) {
           selected_device.pendingRequest.reject(
             new Error(`Command timed out after ${time / 1000}s.`),
           );
@@ -362,6 +369,9 @@ export class WebSocketService {
         timer,
         deviceId: selectedDeviceId,
         deviceName: selected_device.deviceName || selectedDeviceId,
+        cmd: parsedCmd,
+        timeoutMs: time,
+        retried: false,
       };
 
       selected_device.send(
