@@ -1,7 +1,7 @@
-import { ChatMessageType } from "./Types/chat.types.js";
-import { AIResponse, NormalizedToolCall } from "./Types/main.types.js";
-import { AgentInstance } from "./agents/type.js";
-import { callAI } from "./main.ai.call.js";
+import { ChatMessageType } from "../Types/chat.types.js";
+import { AIResponse, NormalizedToolCall } from "../Types/main.types.js";
+import { AgentInstance } from "./type.js";
+import { callAI } from "../main.ai.call.js";
 
 export interface AgentLoopOptions {
   agent: AgentInstance;

@@ -32,3 +32,14 @@ export interface ToolResult {
   image?: string;
   error?: string;
 }
+
+export interface ToolSchema {
+  name: string;
+  description: string;
+  params: string; // Text format for custom system prompt
+  inputSchema?: Record<string, any>; // Official MCP JSON Schema / Zod shape
+  example: string;
+  showInUI?: boolean;
+  skills?: string;
+  callFunc: (args: any) => Promise<any>; // Universal handler (both Agent & MCP use this!)
+}

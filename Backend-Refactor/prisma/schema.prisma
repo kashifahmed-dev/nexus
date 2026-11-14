@@ -59,27 +59,41 @@ model Message {
 }
 
 /**
- * Execution Table
- * Different Table Because it has lot of properties
+ * ### Execution Table
+ * Stores rich tool execution cards
+ * Uses polymorphic `display` Json to store WorkingOnDisplay (terminal | sources | media | info).
  */
 model Execution {
-  id             String   @id @default(uuid())
-  steps          Int      @default(1)
-  action         String
-  args           Json? // While storing the temrinal Args: {argsString: "args set by ai for the powershell"}
-  msg            String   @default("working on it...")
+  id         String @id @default(uuid())
+  steps      Int    @default(1)
+  toolName   String @default("terminal")
+  status     String @default("completed") // "running" | "completed" | "failed"
+  summary    String @default("working on it...")
+  durationMs Int?
+
+  // Polymorphic display object (WorkingOnDisplay: terminal | sources | media | info)
+  display Json?
+
+  // Encrypted media URL for sensitive captures/screens (AES-256 payload)
+  encryptedMedia String? @db.Text
+
+  // Legacy / Raw fields (kept optional for backwards compatibility)
+  action         String?
+  args           Json?
+  msg            String?  @default("working on it...")
   terminalOutput String?  @db.Text
   terminalError  String?  @db.Text
-  isSuccess      Boolean  @default(true)
+  isSuccess      Boolean? @default(true)
   exitCode       String?
   duration       String?
   cwd            String?
   image          String?
   imageBase64    String?  @db.Text
-  createdAt      DateTime @default(now())
-  updatedAt      DateTime @updatedAt
-  messageId      String
-  message        Message  @relation(fields: [messageId], references: [id], onDelete: Cascade)
+
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+  messageId String
+  message   Message  @relation(fields: [messageId], references: [id], onDelete: Cascade)
 
   @@index([messageId, steps])
 }

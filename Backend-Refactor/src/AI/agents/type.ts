@@ -1,3 +1,6 @@
+import { ToolSchema } from "../Types/main.types.js";
+import { Agent } from "./index.js";
+
 export interface ExecutorAgentOptions {
   deviceName?: string;
   userContext?: string;
@@ -14,4 +17,20 @@ export interface AgentInstance {
   models: string[];
   maxSteps: number;
   isJson: boolean;
+}
+export interface AgentPermissions {
+  allowed?: string[];
+  not_allowed?: string[];
+  need_approval?: string[];
+}
+
+export interface buildInstructionsConfig {
+  mainInstructions: string;
+  goal?: string;
+  agents?: Agent[];
+  tools?: ToolSchema[];
+  permissions?: AgentPermissions;
+  userContext?: string;
+  parentAgent?: string;
+  parentQuery?: string;
 }

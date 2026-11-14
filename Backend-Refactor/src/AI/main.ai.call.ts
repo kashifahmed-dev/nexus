@@ -44,8 +44,32 @@ export function parseResponse(raw: any): AIResponse {
     .replace(/\r?\n?```$/, "")
     .trim();
 
+  let data: AIResponseSchema;
   try {
-    const data: AIResponseSchema = JSON.parse(clean);
+    data = JSON.parse(clean);
+  } catch {
+    try {
+      // 🛡️ Fix unescaped Windows paths (single backslash not preceded by another backslash)
+      const fixed = clean.replace(
+        /(?<!\\)\\([A-Za-z0-9_\s.-])/g,
+        (match: object, char: string) => {
+          if (["b", "f", "n", "r", "t", "u"].includes(char)) return match;
+          return "\\\\" + char;
+        },
+      );
+      data = JSON.parse(fixed);
+    } catch {
+      console.warn("⚠️ [JSON PARSE FAIL] Falling back to text mode.");
+      return {
+        text: clean,
+        isComplete: true,
+        toolCalls: [],
+        rawContent: raw,
+      };
+    }
+  }
+
+  try {
     const toolCalls: NormalizedToolCall[] = [];
 
     if (!data.done && data.tool) {
