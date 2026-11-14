@@ -5,4 +5,5 @@ export interface ChatMessageType {
   role: Role;
   content: string;
   image?: string;
+  imageBase64?: string;
 }

@@ -10,6 +10,9 @@ export interface ExecutorAgentOptions {
 export interface SummarizerAgentOptions {
   models?: string[];
 }
+export interface ImageSummarizerAgentOptions {
+  models: ["gemini-3.5-flash-lite", "auto:balance"]; // vision models only
+}
 export interface AgentInstance {
   name: string;
   role: "executor" | "summarizer" | "planner" | "researcher";

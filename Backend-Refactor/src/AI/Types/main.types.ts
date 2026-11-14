@@ -36,7 +36,7 @@ export interface ToolResult {
 export interface ToolSchema {
   name: string;
   description: string;
-  params: string; // Text format for custom system prompt
+  params?: string; // Text format for custom system prompt
   inputSchema?: Record<string, any>; // Official MCP JSON Schema / Zod shape
   example: string;
   showInUI?: boolean;

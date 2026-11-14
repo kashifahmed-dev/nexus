@@ -22,7 +22,21 @@ const standardAxiosCall = (
       ...(payload.systemPrompt
         ? [{ role: "system", content: payload.systemPrompt }]
         : []),
-      ...payload.messages,
+      ...payload.messages.map((m) => {
+        if (m.imageBase64) {
+          const imgUrl = m.imageBase64.startsWith("data:")
+            ? m.imageBase64
+            : `data:image/png;base64,${m.imageBase64}`;
+          return {
+            role: m.role,
+            content: [
+              { type: "text", text: m.content },
+              { type: "image_url", image_url: { url: imgUrl } },
+            ],
+          };
+        }
+        return m;
+      }),
     ],
     temperature: payload.temperature ?? 0.5,
     ...(payload.isJson ? { response_format: { type: "json_object" } } : {}),

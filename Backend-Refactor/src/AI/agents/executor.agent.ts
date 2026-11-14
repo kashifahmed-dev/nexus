@@ -1,9 +1,11 @@
 import { buildExecutorPrompt } from "../instructions/agents/executor.agent.instructions.js";
-import { AgentInstance, ExecutorAgentOptions } from "./type.js";
+import { getTools } from "../Tools/main.tool.js";
+import { Agent } from "./index.js";
+import { ExecutorAgentOptions } from "./type.js";
 
 export const ExecutorAgentInit = (
   options: ExecutorAgentOptions = {},
-): AgentInstance => {
+): Agent => {
   const deviceName = options.deviceName || "Windows PC";
   const maxSteps = options.maxSteps || 15;
 
@@ -12,12 +14,13 @@ export const ExecutorAgentInit = (
     maxSteps,
   });
 
-  return {
+  return new Agent({
     name: "executor",
-    role: "executor",
     systemPrompt,
+    tools: getTools(),
     models: options.models || ["gemini-3.8-live", "auto:fast"],
-    maxSteps,
-    isJson: true,
-  };
+    mainGoal: "Execute user requests across available system tools and sub-agents",
+    config: { json: true, fastResponse: false },
+    params: "{ request: string }",
+  });
 };

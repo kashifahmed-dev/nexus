@@ -2,13 +2,19 @@ import { callAI } from "../main.ai.call.js";
 import { NormalizedToolCall, ToolSchema } from "../Types/main.types.js";
 import { runAgentLoop } from "./agent_loop.js";
 import { ExecutorAgentInit } from "./executor.agent.js";
-import { SummarizerInit } from "./summarizer.agent.js";
+import { SummarizerInit, imageSummarizerInit } from "./summarizer.agent.js";
 import { AgentPermissions, buildInstructionsConfig } from "./type.js";
 import { allTools, formatToolForDisplay } from "../Tools/main.tool.js";
 import { WorkingOnStore } from "../stores/workingonStore.store.js";
+import {
+  classifyCommand,
+  formatToolResult,
+  toolApproval,
+} from "../guards/tool.guard.js";
 
 type WorkLoopConfig = {
   request: string;
+  imageBase64?: string;
   goal?: string;
   userContext?: string;
   runId?: string;
@@ -16,23 +22,39 @@ type WorkLoopConfig = {
   parentAgent?: string;
   callStack?: string[];
 };
-
+export type AgentConfigs = {
+  systemPrompt?: string;
+  tools?: ToolSchema[];
+  permissions?: AgentPermissions | string | string[];
+  config?: { json: boolean; fastResponse: boolean };
+  models?: string[];
+  mainGoal?: string;
+  agents?: Agent[];
+  name?: string;
+  params?: string;
+};
 export class Agent {
-  constructor(
-    private systemPrompt: string,
-    private tools: ToolSchema[] = [],
-    private permissions: AgentPermissions | string | string[] = {},
-    private config: { json: boolean; fastResponse: boolean } = {
-      json: true,
-      fastResponse: false,
-    },
-    private models: string[] = ["gemini-3.5-flash-lite", "auto:fast"], // Defaults
-    private mainGoal: string = "",
-    private agents: Agent[] = [], // Optional allowed sub-agents
-    public readonly name: string = "agent",
-    public readonly params: string = "{ request: string }",
-  ) {}
-  private memory: string = "";
+  private systemPrompt: string;
+  private tools: ToolSchema[];
+  private permissions: AgentPermissions | string | string[];
+  private config: { json: boolean; fastResponse: boolean };
+  private models: string[]; // Defaults
+  private mainGoal: string;
+  private agents: Agent[]; // Optional allowed sub-agents
+  public readonly name: string;
+  public readonly params: string;
+
+  constructor(config: AgentConfigs = {}) {
+    this.systemPrompt = config.systemPrompt || "";
+    this.tools = config.tools || [];
+    this.permissions = config.permissions || {};
+    this.config = config.config || { json: true, fastResponse: false };
+    this.models = config.models || ["gemini-3.5-flash-lite", "auto:fast"];
+    this.mainGoal = config.mainGoal || ""; // ✅ Fixed!
+    this.agents = config.agents || [];
+    this.name = config.name || "agent";
+    this.params = config.params || "{ request: string }";
+  }
 
   private normalizePermissions(): AgentPermissions {
     if (Array.isArray(this.permissions)) {
@@ -205,23 +227,23 @@ export class Agent {
 
     // 🛡️ 1. Max Delegation Depth Guard (Max 4 levels)
     if (currentStack.length >= 4) {
-      console.warn(
-        `🛑 [MAX DEPTH REACHED] Delegation depth is ${currentStack.length} (max: 4). Stack: [${currentStack.join(" -> ")}]`,
-      );
+      // console.warn(
+      //   `🛑 [MAX DEPTH REACHED] Delegation depth is ${currentStack.length} (max: 4). Stack: [${currentStack.join(" -> ")}]`,
+      // );
       return `Error: Maximum delegation depth of 4 reached in chain [${currentStack.join(" -> ")}]. Complete the task using your own tools without further delegation.`;
     }
 
     // 🛡️ 2. Cycle Guard: Prevent circular delegation
     if (callStack.includes(targetSubAgent.name)) {
-      console.warn(
-        `🛑 [CYCLE BLOCKED] '${this.name}' tried to re-call ancestor '${targetSubAgent.name}'.`,
-      );
+      // console.warn(
+      //   `🛑 [CYCLE BLOCKED] '${this.name}' tried to re-call ancestor '${targetSubAgent.name}'.`,
+      // );
       return `Error: Circular delegation blocked! '${targetSubAgent.name}' is already an active caller in the stack [${currentStack.join(" -> ")}]. Complete the work using your own available tools.`;
     }
 
-    console.log(
-      `🤖 [SUB-AGENT HANDOFF] Delegating to '${targetSubAgent.name}'...`,
-    );
+    // console.log(
+    //   `🤖 [SUB-AGENT HANDOFF] Delegating to '${targetSubAgent.name}'...`,
+    // );
 
     const subRequest =
       typeof toolCall.args === "string"
@@ -265,10 +287,40 @@ export class Agent {
       return this.handleAgentExecution(toolCall, runId, callStack, signal);
     }
 
+    // 1. Security guard: Authorization & policy checks
+    const isAuthorized: boolean = this.tools.some(
+      (t) => t.name === toolCall.name,
+    );
+    if (!isAuthorized) {
+      return formatToolResult(
+        toolCall.name,
+        "blocked",
+        `Security Policy: Agent '${this.name}' is not authorized to use tool '${toolCall.name}'.`,
+      );
+    }
+    if (toolCall.name === "terminal") {
+      const command = String(toolCall.args?.command || "");
+      const decision = classifyCommand(command);
+      if (!decision.allowed) {
+        return formatToolResult(
+          toolCall.name,
+          "blocked",
+          `BLOCKED BY SECURITY POLICY: ${decision.reason} (Risk: ${decision.risk})`,
+        );
+      }
+    } else {
+      const policy = toolApproval[toolCall.name];
+      if (policy?.risk === "blocked") {
+        return formatToolResult(
+          toolCall.name,
+          "blocked",
+          `Tool '${toolCall.name}' is blocked by security policy.`,
+        );
+      }
+    }
+    // 2. Start UI step
     const stepId = `step_${turn}_${toolCall.name}`;
     const tool = allTools[toolCall.name];
-
-    // 1. Start UI card
     if (tool?.showInUI) {
       WorkingOnStore.startStep(runId, {
         stepId,
@@ -277,7 +329,7 @@ export class Agent {
       });
     }
 
-    // 2. Execute
+    // 3. Execute tool
     let output = "";
     let success = false;
     if (tool?.callFunc) {
@@ -293,7 +345,7 @@ export class Agent {
       output = `Tool '${toolCall.name}' is not recognized or has no handler.`;
     }
 
-    // 3. Finish UI card
+    // 4. Finish UI step
     if (tool?.showInUI) {
       const display = formatToolForDisplay(toolCall.name, toolCall.args, {
         toolName: toolCall.name,
@@ -313,6 +365,7 @@ export class Agent {
    */
   public async workLoop({
     request,
+    imageBase64,
     goal,
     userContext = "",
     runId = `run_${Date.now()}`,
@@ -343,7 +396,13 @@ export class Agent {
         maxSteps: 15,
         isJson: this.config.json,
       },
-      messages: [{ role: "user", content: request }],
+      messages: [
+        {
+          role: "user",
+          content: request,
+          ...(imageBase64 ? { imageBase64 } : {}),
+        },
+      ],
       signal,
       onStepProgress: (step) => {
         currentTurn = step;
@@ -368,12 +427,13 @@ export class Agent {
   }
 }
 
-export const agentsInit = (params: any = {}) => {
+export const agentsInit = () => {
   return {
-    executor: ExecutorAgentInit(params),
-    summarizer: SummarizerInit(params),
+    executor: ExecutorAgentInit(),
+    summarizer: SummarizerInit(),
+    imageSummarizer: imageSummarizerInit(),
   };
 };
-
+export const custom_agents = agentsInit();
 export type AgentsRegistry = ReturnType<typeof agentsInit>;
 export { ExecutorAgentInit };

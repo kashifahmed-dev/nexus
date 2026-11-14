@@ -1,7 +1,7 @@
 import { sanitizeTerminal } from "../Helpers/sanitizer.helper.js";
 import { WorkingOnDisplay } from "../stores/workingonStore.store.js";
 import { ToolResult, ToolSchema } from "../Types/main.types.js";
-import { capture_screen } from "./capture_screen.tool.js";
+import { display_content } from "./capture_screen.tool.js";
 import { launch_app } from "./launch_app.tool.js";
 import { search } from "./search.tool.js";
 import { terminal } from "./terminal.tool.js";
@@ -13,7 +13,7 @@ export const allTools: Record<string, ToolSchema> = {
   terminal,
   search,
   launch_app,
-  capture_screen,
+  display_content,
 };
 
 /**

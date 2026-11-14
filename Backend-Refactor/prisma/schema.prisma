@@ -77,19 +77,6 @@ model Execution {
   // Encrypted media URL for sensitive captures/screens (AES-256 payload)
   encryptedMedia String? @db.Text
 
-  // Legacy / Raw fields (kept optional for backwards compatibility)
-  action         String?
-  args           Json?
-  msg            String?  @default("working on it...")
-  terminalOutput String?  @db.Text
-  terminalError  String?  @db.Text
-  isSuccess      Boolean? @default(true)
-  exitCode       String?
-  duration       String?
-  cwd            String?
-  image          String?
-  imageBase64    String?  @db.Text
-
   createdAt DateTime @default(now())
   updatedAt DateTime @updatedAt
   messageId String
