@@ -147,6 +147,26 @@ Pure backend me consistency aur Linux/Docker compatibility ke liye yeh rules loc
      - Jab Nexus user ko kuch sikhana ya navigate karwana chahta hai, Nexus user ki screen par transparent click-through (`WS_EX_TRANSPARENT`) glowing purple arrow ya box bana sakta hai: `[ Click Here ]`.
      - 5 seconds me auto-fade ya tray icon se 1-click clear.
 
+### D. Rich Task Goals & Lifecycle Metadata Engine ("Mission Control")
+- **Idea Logged:** 16-11-2026
+- **Core Concept:** Raw PIDs aur CLI commands ko intent-driven autonomous "Missions" me upgrade karna. Har background task ke paas uska natural language goal, target port, state machine, aur execution context hoga.
+- **Features & Architecture:**
+  1. **Intent-Driven Metadata Contract:**
+     - `goal`: Human & AI readable goal (e.g., `"Starting Next.js Frontend Dev Server on port 3000"`).
+     - `triggeredByPrompt`: User ki original request (`"run frontend and check build"`).
+     - `sessionId`: Kis conversation ne start kiya.
+     - `cwd`: Working directory (`"d:/Coding/.../frontend"`).
+     - `expectedPort` / `healthCheckUrl`: e.g. `3000` / `http://localhost:3000`.
+  2. **Live Lifecycle State Machine:**
+     - `starting` ➔ `healthy` / `running` ➔ `unhealthy` / `crashed` / `completed` / `killed`.
+     - `recentLogTail`: Last 5-10 lines of terminal output instantly accessible without disk I/O.
+  3. **Autonomous Agent Cross-Turn Awareness:**
+     - User 10 minutes baad poochta hai: *"Dev server ready ho gaya kya?"*
+     - AI raw `Get-Process` ya guessing ke bajaye seedha `goal == "Starting Next.js Frontend Dev Server"` check karega, log verify karega, aur instantly confirm karega!
+  4. **Frontend "Mission Control" Drawer:**
+     - Sleek UI panel jaha raw `node.exe` ke badle human-friendly task cards dikhenge with live status badges, live ports, and 1-click kill/peek buttons.
+
+
 
 
 
