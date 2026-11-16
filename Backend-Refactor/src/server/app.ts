@@ -1,7 +1,6 @@
 import express from "express";
 import dotenv from "dotenv";
 import cors from "cors";
-import testRoutes from "./routes/Tests.routes.js";
 
 dotenv.config();
 const app = express();
@@ -44,6 +43,5 @@ app.get("/api/health", async (req, res) => {
 });
 
 // --- 2. TEST ROUTES ---
-app.use("/api/test", testRoutes);
 
 export default app;

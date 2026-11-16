@@ -78,7 +78,7 @@ const SendOTPEmail = async (email: string): Promise<ReturnPayload> => {
     return {
       success: true,
       msg: "OTP sent successfully! Please check your inbox.",
-      data: { expiresInMinutes: 15 },
+      data: { otp, expiresInMinutes: 15 },
     };
   } catch (error: any) {
     return { success: false, msg: error.message, data: null };
