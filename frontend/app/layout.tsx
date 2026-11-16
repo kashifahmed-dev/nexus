@@ -9,10 +9,12 @@ const font = Inter({
   subsets: ["latin"],
   variable: "--font-sans",
 });
-
 export const metadata: Metadata = {
   title: "Nexus-AI",
   description: "Nexus-AI-Frontend",
+  verification: {
+    google: "TBx0zrBE_RK_RnS5pmHPa9kSwelGWad5LITF2DzU478",
+  },
 };
 
 export const viewport: Viewport = {
