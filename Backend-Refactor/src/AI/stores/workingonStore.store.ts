@@ -39,6 +39,16 @@ export interface WorkingOnLiveEvent {
   runId: string;
   step: WorkingOnStep;
 }
+
+export interface RunSession {
+  runId: string;
+  userMessage: string;
+  userId?: string;
+  deviceId?: string;
+  startedAt: number;
+  steps: WorkingOnStep[];
+}
+
 type LivePushFn = (event: WorkingOnLiveEvent) => void;
 
 /**
@@ -46,17 +56,42 @@ type LivePushFn = (event: WorkingOnLiveEvent) => void;
  * Used for live WebSocket broadcasting and post-run DB persistence.
  */
 export class WorkingOnStore {
-  private static runs = new Map<string, WorkingOnStep[]>();
+  private static runs = new Map<string, RunSession>();
   private static listeners = new Map<string, LivePushFn>();
 
   /**
-   * Initializes a new run session. Optionally attaches a live listener (e.g. WebSocket emitter).
+   * Initializes a new run session. Optiona\lly attaches a live listener (e.g. WebSocket emitter).
    */
-  static initRun(runId: string, onLivePush?: LivePushFn): void {
-    this.runs.set(runId, []);
+  static initRun(
+    runId: string,
+    configOrMessage:
+      | string
+      | { userMessage: string; userId?: string; deviceId?: string },
+    onLivePush?: LivePushFn,
+  ): void {
+    const config =
+      typeof configOrMessage === "string"
+        ? { userMessage: configOrMessage }
+        : configOrMessage;
+
+    this.runs.set(runId, {
+      runId,
+      userMessage: config.userMessage,
+      userId: config.userId,
+      deviceId: config.deviceId,
+      startedAt: Date.now(),
+      steps: [],
+    });
     if (onLivePush) {
       this.listeners.set(runId, onLivePush);
     }
+  }
+
+  /**
+   * Retrieves an active run session by its runId (including userId & deviceId context).
+   */
+  static getRun(runId: string): RunSession | undefined {
+    return this.runs.get(runId);
   }
 
   /**
@@ -64,9 +99,16 @@ export class WorkingOnStore {
    */
   static startStep(runId: string, step: Omit<WorkingOnStep, "status">): void {
     const entry: WorkingOnStep = { ...step, status: "running" };
-    const list = this.runs.get(runId) ?? [];
+    let session = this.runs.get(runId);
+
+    if (!session) {
+      session = { runId, userMessage: "", startedAt: Date.now(), steps: [] };
+      this.runs.set(runId, session);
+    }
+
+    const list = session?.steps ?? [];
     list.push(entry);
-    this.runs.set(runId, list);
+    this.runs.set(runId, session);
 
     this.listeners.get(runId)?.({
       type: "step_start",
@@ -83,7 +125,7 @@ export class WorkingOnStore {
     stepId: string,
     patch: Partial<Omit<WorkingOnStep, "stepId" | "toolName">>,
   ): void {
-    const list = this.runs.get(runId);
+    const list = this.runs.get(runId)?.steps;
     const target = list?.find((s) => s.stepId === stepId);
     if (!target) return;
 
@@ -100,7 +142,7 @@ export class WorkingOnStore {
    * Returns all recorded steps for the runId to save in the database.
    */
   static getSteps(runId: string): WorkingOnStep[] {
-    return this.runs.get(runId) ?? [];
+    return this.runs.get(runId)?.steps ?? [];
   }
 
   /**

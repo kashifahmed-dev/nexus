@@ -332,9 +332,11 @@ export class Agent {
     // 3. Execute tool
     let output = "";
     let success = false;
+    let rawResult: any = null;
     if (tool?.callFunc) {
       try {
         const res = await tool.callFunc(toolCall.args);
+        rawResult = res;
         success = true;
         output =
           typeof res === "string" ? res : res?.output || JSON.stringify(res);
@@ -351,6 +353,7 @@ export class Agent {
         toolName: toolCall.name,
         success,
         output,
+        image: rawResult?.image,
       });
       WorkingOnStore.finishStep(runId, stepId, {
         status: success ? "success" : "error",

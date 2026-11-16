@@ -27,7 +27,6 @@ const captureScreenCall = async (prompt?: string) => {
   });
   const summary: string = res.finalMessage;
   const claudinaryUrl = await uploadScreenshotToCloudinary(base64);
-
   return {
     toolName: "capture_screen",
     success: true,

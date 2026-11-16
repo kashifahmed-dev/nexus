@@ -1,27 +1,135 @@
-class NexusAgentLoop {
-  public startNexusLoop() {
-    // 1. SETUP STATE
-    //    - history[] banani hai with userMessage: [{ role: "user", content: userMessage }]
-    //    - executions[] array banana hai (UI ke collapsible terminal cards ke liye)
-    //    - abortController banana hai (UI ke Stop button ke liye)
-    //    - activeRunners map me sessionId register karna hai
+import { randomUUID } from "crypto";
+import { custom_agents } from "./agents/index.js";
+import {
+  WorkingOnStore,
+  WorkingOnLiveEvent,
+} from "./stores/workingonStore.store.js";
+import { saveExecutions } from "../DB/executions.db.js";
+import {
+  createChatSession,
+  createChatMessage,
+} from "../DB/chatSession.db.js";
 
-    // 2. CORE EXECUTOR LOOP (while currentStep < maxSteps && !isAborted)
-    //    A. AI Turn: Executor Agent ko call karo (Fast chain: gemini-3.8-live -> auto:fast)
-    //    B. Completion Check: Agar done: true ya tool null hai -> break loop (Phase 3 pe jao)
-    //    C. UI Status: WebSocket se 'workingOn' broadcast karo (user ko spinner dikhega)
-    //    D. Tool Run: PowerShell / Companion pe command chalao, output, error aur duration nikaalo
-    //    E. Record Card: executions.push({ step, tool, command, output, duration, status }) aur UI ko bhejo
-    //    F. Context Feedback: Assistant ka action + Tool ka result history[] me append karo aur step++ karo
-
-    // 3. SUMMARIZER PRESENTATION (Jab technical kaam ho jaye)
-    //    - Summarizer Agent ko bulao (history + executor report pass karo)
-    //    - Model: gemini-3.5-flash ya auto:balanced
-    //    - Output: User-facing polite Markdown format
-
-    // 4. WRAP-UP & CLEANUP
-    //    - Final Markdown response WebSocket se UI ko bhejo
-    //    - MongoDB me session aur chat history save karo
-    //    - activeRunners map se sessionId delete karke memory free karo
-  }
+export interface NexusLoopInput {
+  userId: string;
+  content: string;
+  sessionId?: string;
+  deviceId?: string;
+  signal?: AbortSignal;
+  imageBase64?: string;
+  onLiveEvent?: (event: WorkingOnLiveEvent) => void;
 }
+
+export interface NexusLoopResult {
+  sessionId: string;
+  userMessageId: string;
+  assistantMessageId: string;
+  reply: string;
+  workSeconds: number;
+  isComplete: boolean;
+}
+
+/**
+ * ### Main Nexus Orchestrator Loop
+ * 1. Resolves / creates a ChatSession in DB
+ * 2. Saves the incoming User Message
+ * 3. Initializes WorkingOnStore run and attaches live event stream
+ * 4. Executes custom_agents.executor.workLoop
+ * 5. Saves the Assistant Message in DB
+ * 6. Encrypts and persists all execution steps via saveExecutions
+ * 7. Cleans up RAM and returns structured result
+ */
+export const CallNexus = async (
+  input: NexusLoopInput,
+): Promise<NexusLoopResult> => {
+  const { userId, content, deviceId, signal, imageBase64, onLiveEvent } = input;
+
+  // 1. Resolve or create chat session
+  let sessionId = input.sessionId;
+  if (!sessionId) {
+    const title =
+      content.length > 35 ? content.slice(0, 32).trim() + "..." : content;
+    const session = await createChatSession(userId, title);
+    sessionId = session.id;
+  }
+
+  // 2. Persist User Message
+  const userMessage = await createChatMessage({
+    chatSessionId: sessionId,
+    role: "user",
+    content,
+    image: imageBase64 ? "[IMAGE_ATTACHED]" : undefined,
+  });
+
+  // 3. Init Run in WorkingOnStore with user & device context
+  const runId = `run_${randomUUID()}`;
+  WorkingOnStore.initRun(
+    runId,
+    { userMessage: content, userId, deviceId },
+    onLiveEvent,
+  );
+
+  const startTime = Date.now();
+
+  try {
+    // 4. Run Executor Agent
+    const result = await custom_agents.executor.workLoop({
+      request: content,
+      imageBase64,
+      runId,
+      signal,
+    });
+
+    const workSeconds = Math.max(1, Math.round((Date.now() - startTime) / 1000));
+    const replyText = result.finalMessage || "Task completed.";
+
+    // 5. Persist Assistant Message
+    const assistantMessage = await createChatMessage({
+      chatSessionId: sessionId,
+      role: "assistant",
+      content: replyText,
+      workSeconds,
+    });
+
+    // 6. Encrypt and persist all tool execution cards to DB (also cleans up RAM)
+    await saveExecutions(assistantMessage.id, runId);
+
+    return {
+      sessionId,
+      userMessageId: userMessage.id,
+      assistantMessageId: assistantMessage.id,
+      reply: replyText,
+      workSeconds,
+      isComplete: result.isComplete,
+    };
+  } catch (error: any) {
+    const workSeconds = Math.max(1, Math.round((Date.now() - startTime) / 1000));
+    const isAborted = signal?.aborted || error?.name === "AbortError";
+    const errorMessage = isAborted
+      ? "Process was stopped by user."
+      : `Execution encountered an error: ${error?.message || "Unknown error"}`;
+
+    // Persist Aborted / Failed Assistant Message
+    const assistantMessage = await createChatMessage({
+      chatSessionId: sessionId,
+      role: "assistant",
+      content: errorMessage,
+      workSeconds,
+      isAborted: true,
+    });
+
+    // Save whatever steps ran so far
+    await saveExecutions(assistantMessage.id, runId);
+
+    return {
+      sessionId,
+      userMessageId: userMessage.id,
+      assistantMessageId: assistantMessage.id,
+      reply: errorMessage,
+      workSeconds,
+      isComplete: false,
+    };
+  } finally {
+    WorkingOnStore.deleteRun(runId);
+  }
+};
