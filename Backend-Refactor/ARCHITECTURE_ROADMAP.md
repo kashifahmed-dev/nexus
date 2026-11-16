@@ -119,6 +119,26 @@ Pure backend me consistency aur Linux/Docker compatibility ke liye yeh rules loc
   - **Local Desktop:** Native Windows Toast with Allow/Deny when user is at the PC.
   - Review and implement during final finishing phase.
 
+### C. Desktop Visual Snip, AR Whiteboard & Crop Annotation Tool ("Project HUD")
+- **Idea Logged:** 16-11-2026
+- **Core Concept:** Zero-friction desktop visual feedback loop. User never needs to open the web UI or write long essays explaining bugs. Bas screen pe circle banao ya crop karo, aur Nexus turant action lega!
+- **Features & Architecture:**
+  1. **Instant Trigger (No Web UI Needed):**
+     - Global Hotkey (`Alt + Space` / `Ctrl + Shift + S`) ya Windows System Tray / Floating Dock (Microsoft PC Manager style) se 1-click launch.
+  2. **Interactive Snip & Whiteboard Overlay (C# WPF / WinUI):**
+     - **Freehand Markup:** Circles, arrows, callout text directly on the live screen.
+     - **Region Crop (Snip Tool):** Poori 4K screen bhejke tokens waste karne ke bajaye user sirf specific error dialog ya code snippet ko crop kar sakta hai.
+     - **Quick Voice / Text Input:** Floating minimal input field (`[ 🎙️ / 💬 "Fix this error" ]`).
+  3. **Direct Companion-to-Backend Tunnel:**
+     - C# Companion automatically flattens annotations onto the cropped/full image.
+     - Shoots payload directly to Nexus WebSocket (`type: "visual_query"`, `{ imageBase64, prompt, cropBounds }`).
+  4. **Multimodal Agent Focused Attention:**
+     - Gemini 2.5 Flash visual markup (red circles, highlighted boxes, cropped regions) ko detect karke 100% focused attention deta hai — zero hallucination, pinpoint accuracy.
+  5. **Reverse AR Guidance (Nexus-to-User HUD):**
+     - Jab Nexus user ko kuch sikhana ya navigate karwana chahta hai, Nexus user ki screen par transparent click-through (`WS_EX_TRANSPARENT`) glowing purple arrow ya box bana sakta hai: `[ Click Here ]`.
+     - 5 seconds me auto-fade ya tray icon se 1-click clear.
+
+
 
 
 
