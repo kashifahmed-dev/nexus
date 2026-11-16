@@ -74,13 +74,27 @@ $$\text{User} \longrightarrow \text{Backend / Gateway} \longrightarrow \text{AI 
 
 ---
 
-## 📋 4. Next Immediate Steps
+## 📋 4. Next Immediate Battle Plan (Post-Exam Resumption)
 
 ```text
-[ ] Step 1: src/AI/Providers/gemini.provider.ts (Fast REST Flash model call)
-[ ] Step 2: src/DB/chat.model.ts & execution_log.model.ts (with 5-day TTL index)
-[ ] Step 3: src/AI/agent.loop.ts (Clean ReAct loop: Think -> Tool -> Observe)
-[ ] Step 4: src/server/app.ts & main.ts (Walking skeleton live verification)
+[ ] Phase 1: Purge Dead Code & Fix Types
+    ├── Delete src/services/websocket/websocket.legacy.service.ts (removes 16 fake errors)
+    └── Fix Types.ts (replace CommandExecutionType with WorkingOnStep from stores)
+
+[ ] Phase 2: Refactor Client Session (Frontend.ts -> client.session.ts)
+    ├── Strip 250+ lines of legacy Mongoose (SessionModel, AskAI)
+    ├── Wire chat_send directly to CallNexus({ userId, deviceId, sessionId, content, onLiveEvent })
+    ├── Wire onLiveEvent to stream "working_on_update" to frontend
+    ├── Wire stop_ai to abort controller
+    └── Wire sync_session to WorkingOnStore.getRun(sessionId)
+
+[ ] Phase 3: Refactor Device Session (LocalBackend.ts & Helpers.ts)
+    ├── Replace legacy Mongoose UserModel with Prisma (prisma.device & prisma.user)
+    └── Keep 15s reconnection grace period buffer intact
+
+[ ] Phase 4: Gateway & Server Integration
+    ├── Connect WebSocketService.init(server) in main.server.ts
+    └── Compile check: npm run --prefix Backend-Refactor type (Target: 0 errors)
 ```
 
 ---
