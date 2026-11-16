@@ -74,28 +74,23 @@ $$\text{User} \longrightarrow \text{Backend / Gateway} \longrightarrow \text{AI 
 
 ---
 
-## 📋 4. Next Immediate Battle Plan (Post-Exam Resumption)
+## 📋 4. Architectural Milestones
 
-```text
-[ ] Phase 1: Purge Dead Code & Fix Types
-    ├── Delete src/services/websocket/websocket.legacy.service.ts (removes 16 fake errors)
-    └── Fix Types.ts (replace CommandExecutionType with WorkingOnStep from stores)
-
-[ ] Phase 2: Refactor Client Session (Frontend.ts -> client.session.ts)
-    ├── Strip 250+ lines of legacy Mongoose (SessionModel, AskAI)
-    ├── Wire chat_send directly to CallNexus({ userId, deviceId, sessionId, content, onLiveEvent })
-    ├── Wire onLiveEvent to stream "working_on_update" to frontend
-    ├── Wire stop_ai to abort controller
-    └── Wire sync_session to WorkingOnStore.getRun(sessionId)
-
-[ ] Phase 3: Refactor Device Session (LocalBackend.ts & Helpers.ts)
-    ├── Replace legacy Mongoose UserModel with Prisma (prisma.device & prisma.user)
-    └── Keep 15s reconnection grace period buffer intact
-
-[ ] Phase 4: Gateway & Server Integration
-    ├── Connect WebSocketService.init(server) in main.server.ts
-    └── Compile check: npm run --prefix Backend-Refactor type (Target: 0 errors)
-```
+- [x] **Milestone 1: Database Persistence Layer (`src/DB/`)**
+  - PostgreSQL Prisma models (`chatSession.db.ts`).
+  - AES-256-GCM encrypted screenshot storage & zero RAM leak pipeline (`executions.db.ts`).
+- [x] **Milestone 2: Autonomous Agent Core Loop (`src/AI/`)**
+  - `CallNexus` multimodal orchestrator with automatic session creation, prompt defense, and execution history.
+  - `WorkingOnStore` in-memory live stream engine.
+- [x] **Milestone 3: Zero-Trust Auth & Server Hardening (`src/server/`, `src/services/auth/`)**
+  - Email OTP verification, JWT auth token issuance, bcrypt secret hashing.
+- [ ] **Milestone 4: Unified WebSocket Gateway & Live Streaming (`src/services/websocket/`)**
+  - Real-time client session multiplexing (`chat_send`, `stop_ai`, `sync_session`).
+  - 15-second graceful reconnection buffer for Windows Companion devices.
+  - *Detailed actionable checklist located in:* [NEXT_TASKS.md](file:///d:/Coding/PROJECTS/Next/Nexus/Backend-Refactor/NEXT_TASKS.md)
+- [ ] **Milestone 5: Multi-Device Orchestration & Production Polish**
+  - Dual-channel consent (Web + Desktop toast notification).
+  - Background ephemeral memory / sidecar Q&A drawer.
 
 ---
 
