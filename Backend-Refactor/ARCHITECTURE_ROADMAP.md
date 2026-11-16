@@ -99,4 +99,26 @@ Pure backend me consistency aur Linux/Docker compatibility ke liye yeh rules loc
 | **🔑 Object Properties** | `camelCase` | `apiKey`, `baseUrl`, `provider`, `models` | No uppercase/snake_case mix |
 | **🔒 Global Constants** | `UPPER_SNAKE_CASE` | `MAX_RETRIES`, `DEFAULT_TIMEOUT_MS` | Differentiates runtime constants |
 
+---
+
+## 🔔 6. Future Desktop Features (Backlog)
+
+### A. Windows Native Interactive Toast Notifications & HITL Consent
+- **Idea Logged:** 16-11-2026
+- **Architecture Document:** [companion_toast_notifications.md](file:///C:/Users/Kashif/.gemini/antigravity/brain/ba4669a9-755a-4e12-a64c-4a5818f62ac5/companion_toast_notifications.md)
+- **Features:**
+  1. **Screenshot & High-Risk Tool Consent:** C# Companion dispatches interactive Windows Toast with `[ Allow ]` / `[ Deny ]` buttons directly in Action Center.
+  2. **Native Dropdown Selections:** Uses Windows `<input type="selection">` for multi-option consent (`Allow Once`, `Allow for 15 mins`, `Block`).
+  3. **Recent Tool Usage Digest:** Summary notification of recent agent operations.
+
+### B. Device Function Permission Gates (Finishing Polish Checklist)
+- [ ] **Dual-Channel Consent (Local + Remote Web):** Prompt user permission before sensitive device actions (`allow screenshot?`, `allow tool execution?`, `allow file write?`).
+  - **Allowed Tools List on Frontend:** User settings panel displaying pre-allowed / togglable tools (`capture_screen`, `terminal`, `launch_app`).
+  - **Conditional Web Notification:** Permission prompt pushed to Frontend over WebSocket **only if** an active web session is connected; otherwise falls back to local Desktop Toast.
+  - **10s Fail-Closed Timeout (Auto-Reject):** Agar 10s tak user response nahi karta, toh execution automatically reject/deny ho jayegi taaki agent loop freeze na ho!
+  - **Local Desktop:** Native Windows Toast with Allow/Deny when user is at the PC.
+  - Review and implement during final finishing phase.
+
+
+
 
