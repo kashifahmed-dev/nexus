@@ -5,7 +5,7 @@ import { ExecutorAgentInit } from "./executor.agent.js";
 import { SummarizerInit, imageSummarizerInit } from "./summarizer.agent.js";
 import { AgentPermissions, buildInstructionsConfig } from "./type.js";
 import { allTools, formatToolForDisplay } from "../Tools/main.tool.js";
-import { WorkingOnStore } from "../stores/workingonStore.store.js";
+import { WorkingOnStore } from "../../stores/workingonStore.store.js";
 import {
   classifyCommand,
   formatToolResult,

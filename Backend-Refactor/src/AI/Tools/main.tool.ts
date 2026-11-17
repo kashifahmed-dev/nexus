@@ -1,5 +1,5 @@
 import { sanitizeTerminal } from "../Helpers/sanitizer.helper.js";
-import { WorkingOnDisplay } from "../stores/workingonStore.store.js";
+import { WorkingOnDisplay } from "../../stores/workingonStore.store.js";
 import { ToolResult, ToolSchema } from "../Types/main.types.js";
 import { display_content } from "./capture_screen.tool.js";
 import { launch_app } from "./launch_app.tool.js";

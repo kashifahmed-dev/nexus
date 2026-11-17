@@ -1,4 +1,4 @@
-import { WorkingOnStore } from "../AI/stores/workingonStore.store.js";
+import { WorkingOnStore } from "../stores/workingonStore.store.js";
 import { decryptUrl, encryptUrl } from "../utils/crypto.js";
 import { prisma } from "./connect.db.js";
 

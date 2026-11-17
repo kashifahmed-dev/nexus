@@ -1,0 +1,325 @@
+import { WebSocket, WebSocketServer } from "ws";
+import { Server } from "http";
+import { randomUUID } from "crypto";
+import { ClientDeviceSession } from "./ws.device.service.js";
+import { AuthenticateDevice, registerDevice } from "./Helpers.js";
+import { ClientOutboundPayload } from "./Types/ws.frontend.types.js";
+import { IncomingWSPayload } from "./Types/ws.server.types.js";
+import { verifyToken } from "../auth/jwt.service.js";
+import { prisma } from "../../DB/connect.db.js";
+import {
+  userClients,
+  deviceClients,
+  pendingTasks,
+} from "../../stores/ws.store.js";
+
+export class WebSocketService {
+  private static wss: WebSocketServer;
+
+  public static init(server: Server) {
+    this.wss = new WebSocketServer({ server });
+    this.wss.on("connection", (ws: WebSocket) => {
+      this.onConnection(ws);
+    });
+    setInterval(() => {
+      this.watchGaurd();
+    }, 30000);
+  }
+  private static watchGaurd() {
+    const now = Date.now();
+    for (const [userId, userDevices] of deviceClients.entries()) {
+      for (const [deviceId, device] of userDevices.entries()) {
+        if (now - device.lastSeenAt > 60000) {
+          device.ws.terminate();
+        }
+      }
+    }
+  }
+
+  public static async onInitialMessage(raw: WebSocket.RawData, ws: WebSocket) {
+    const payload: IncomingWSPayload = JSON.parse(raw.toString());
+    const type = payload.type;
+    if (type === "ping") {
+      ws.send(JSON.stringify({ type: "pong" }));
+      return;
+    }
+    // console.log("Incoming Request type: ", type);
+    if (type === "PairingInit") {
+      await registerDevice(payload, ws);
+      return;
+    } else if (type === "auth") {
+      await AuthenticateDevice(payload, ws);
+      return;
+    }
+  }
+  private static async onConnection(ws: WebSocket) {
+    ws.on("message", (raw: WebSocket.RawData) => {
+      this.onInitialMessage(raw, ws);
+    });
+  }
+
+  public static async waitForTaskCompletion(
+    taskId: string,
+    timeoutMs: number = 300000,
+  ): Promise<any> {
+    return new Promise((resolve) => {
+      const timer = setTimeout(() => {
+        pendingTasks.delete(taskId);
+        resolve({
+          exitCode: 1,
+          terminalOutput: "",
+          terminalError: `Task ${taskId} timed out after ${Math.round(timeoutMs / 1000)}s`,
+        });
+      }, timeoutMs);
+
+      pendingTasks.set(taskId, { resolve, reject: () => {}, timer });
+    });
+  }
+
+  public static async RevokeSelfHandler(req: any, res: any) {
+    try {
+      const authHeader = req.headers["authorization"];
+      const bodyToken = req.body?.deviceToken;
+      const rawToken = authHeader || (bodyToken ? `Bearer ${bodyToken}` : null);
+      if (!rawToken || !rawToken.startsWith("Bearer ")) {
+        return res.status(401).json({
+          success: false,
+          message: "Unauthorized: Token not provided",
+        });
+      }
+
+      const token = rawToken.substring(7);
+      const decodedToken: any = verifyToken(token);
+      if (!decodedToken.success || !decodedToken.token) {
+        return res.status(401).json({
+          success: false,
+          message: "Unauthorized: Invalid or expired token",
+        });
+      }
+
+      const userId = (
+        decodedToken.token.userId || decodedToken.token.id
+      )?.toString();
+      const deviceId = decodedToken.token.deviceId?.toString();
+      if (!userId || !deviceId) {
+        return res.status(400).json({
+          success: false,
+          message: "Token does not contain user or device identity",
+        });
+      }
+
+      // 1. Remove device using Prisma
+      await prisma.device.deleteMany({
+        where: { id: deviceId, userId },
+      });
+
+      // 2. Disconnect socket if online
+      const userDevices = deviceClients.get(userId);
+      const activeSession = userDevices?.get(deviceId);
+      if (activeSession) {
+        activeSession.send({
+          type: "RevokeResponse",
+        });
+        setTimeout(() => {
+          try {
+            activeSession.ws.close(4003, "Device revoked self");
+          } catch {}
+        }, 100);
+        userDevices?.delete(deviceId);
+      }
+
+      // 3. Notify browser tabs
+      WebSocketService.sendToClient(userId, {
+        type: "device_removed",
+        deviceId,
+      });
+
+      return res.status(200).json({
+        success: true,
+        message: "Device revoked successfully",
+      });
+    } catch (error: any) {
+      console.error("[REVOKE SELF ERROR]:", error);
+      return res.status(500).json({
+        success: false,
+        message: "Internal server error during device revocation",
+      });
+    }
+  }
+
+  public static async RevokeDeviceHandler(req: any, res: any) {
+    const userId: string = req.userId ? req.userId.toString() : "";
+    const { deviceId } = req.params;
+
+    if (!userId || !deviceId) {
+      return res.status(400).json({
+        success: false,
+        message: "Missing userId or deviceId",
+      });
+    }
+
+    try {
+      // 1. Remove device using Prisma
+      await prisma.device.deleteMany({
+        where: { id: deviceId, userId },
+      });
+
+      // 2. Disconnect socket if the companion is currently connected
+      const userDevices = deviceClients.get(userId);
+      const activeSession = userDevices?.get(deviceId);
+      if (activeSession) {
+        activeSession.send({
+          type: "RevokeResponse",
+        });
+        setTimeout(() => {
+          try {
+            activeSession.ws.close(4003, "Device revoked by user");
+          } catch {}
+        }, 100);
+        userDevices?.delete(deviceId);
+      }
+
+      // 3. Notify all open browser tabs to remove the device from UI
+      WebSocketService.sendToClient(userId, {
+        type: "device_removed",
+        deviceId,
+      });
+
+      return res.status(200).json({
+        success: true,
+        message: "Device revoked successfully",
+      });
+    } catch (error: any) {
+      console.error("[REVOKE DEVICE ERROR]:", error);
+      return res.status(500).json({
+        success: false,
+        message: "Internal server error during device revocation",
+      });
+    }
+  }
+
+  public static async GetDevices(userId: string, deviceId?: string) {
+    try {
+      const devices = await prisma.device.findMany({
+        where: deviceId ? { id: deviceId, userId } : { userId },
+      });
+
+      const userOnlineDevices = deviceClients.get(userId);
+
+      return devices.map((d) => {
+        const liveDevice = userOnlineDevices?.get(d.id);
+        const isOnline =
+          !!liveDevice && liveDevice.ws.readyState === WebSocket.OPEN;
+
+        return {
+          id: d.id,
+          deviceName: d.deviceName || "Nexus Device",
+          name: d.deviceName || "Nexus Device",
+          online: isOnline,
+          isConnected: isOnline,
+          ipAddress: liveDevice?.IpAddress || "",
+          service: liveDevice?.isService ?? false,
+        };
+      });
+    } catch (err) {
+      console.error("[GetDevices ERROR]:", err);
+      return [];
+    }
+  }
+  public static getDevice(
+    userId: string,
+    deviceId: string,
+  ): ClientDeviceSession | null {
+    const device = deviceClients.get(userId)?.get(deviceId);
+    if (!device || device.ws.readyState !== WebSocket.OPEN) return null;
+    return device;
+  }
+
+  //Send Requests
+  public static sendToDevice(
+    userId: string,
+    deviceId: string,
+    data: any,
+  ): boolean {
+    const device = this.getDevice(userId, deviceId);
+    if (!device) return false;
+    device.send(JSON.stringify(data));
+    return true;
+  }
+
+  public static sendToClient(
+    userId: string,
+    data: ClientOutboundPayload,
+  ) {
+    const tabs = userClients.get(userId);
+    if (!tabs) return;
+    const payload = JSON.stringify(data);
+    for (const session of tabs) {
+      session.send(payload);
+    }
+  }
+  public static async sendCmdRequest(
+    userId: string,
+    selectedDeviceId: string,
+    cmd: any,
+    time: number = 45000,
+  ): Promise<any> {
+    return new Promise<any>((resolve, reject) => {
+      const selected_device = this.getDevice(userId, selectedDeviceId);
+      if (!selected_device) {
+        return reject(
+          new Error(
+            `Selected device (${selectedDeviceId}) is offline or not found.`,
+          ),
+        );
+      }
+
+      const requestId = randomUUID().replaceAll("-", "").slice(0, 10);
+      const parsedCmd = typeof cmd === "string" ? JSON.parse(cmd) : cmd;
+
+      const timer = setTimeout(() => {
+        if (selected_device.pendingRequest) {
+          selected_device.pendingRequest.reject(
+            new Error(`Command timed out after ${time / 1000}s.`),
+          );
+          selected_device.pendingRequest = null;
+        }
+      }, time);
+
+      selected_device.pendingRequest = {
+        requestId,
+        resolve,
+        reject,
+        timer,
+        deviceId: selectedDeviceId,
+        deviceName: selected_device.deviceName || selectedDeviceId,
+      };
+
+      selected_device.send(
+        JSON.stringify({
+          type: "RunCMD",
+          cmd: parsedCmd,
+          requestId,
+        }),
+      );
+    });
+  }
+  public static abortPendingTask(taskId: string) {
+    const pending = pendingTasks.get(taskId);
+    if (pending) {
+      clearTimeout(pending.timer);
+      pendingTasks.delete(taskId);
+      pending.resolve({
+        exitCode: 130, // 130 = SIGINT / Aborted by user
+        terminalOutput: "",
+        terminalError: "Command execution aborted by user.",
+        isAborted: true,
+      });
+    }
+  }
+}
+
+export const revokeDeviceHandler = (req: any, res: any) =>
+  WebSocketService.RevokeDeviceHandler(req, res);
+export const revokeSelfHandler = (req: any, res: any) =>
+  WebSocketService.RevokeSelfHandler(req, res);

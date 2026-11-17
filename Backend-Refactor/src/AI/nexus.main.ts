@@ -3,12 +3,9 @@ import { custom_agents } from "./agents/index.js";
 import {
   WorkingOnStore,
   WorkingOnLiveEvent,
-} from "./stores/workingonStore.store.js";
+} from "../stores/workingonStore.store.js";
 import { saveExecutions } from "../DB/executions.db.js";
-import {
-  createChatSession,
-  createChatMessage,
-} from "../DB/chatSession.db.js";
+import { createChatSession, createChatMessage } from "../DB/chatSession.db.js";
 
 export interface NexusLoopInput {
   userId: string;
@@ -80,7 +77,10 @@ export const CallNexus = async (
       signal,
     });
 
-    const workSeconds = Math.max(1, Math.round((Date.now() - startTime) / 1000));
+    const workSeconds = Math.max(
+      1,
+      Math.round((Date.now() - startTime) / 1000),
+    );
     const replyText = result.finalMessage || "Task completed.";
 
     // 5. Persist Assistant Message
@@ -103,7 +103,10 @@ export const CallNexus = async (
       isComplete: result.isComplete,
     };
   } catch (error: any) {
-    const workSeconds = Math.max(1, Math.round((Date.now() - startTime) / 1000));
+    const workSeconds = Math.max(
+      1,
+      Math.round((Date.now() - startTime) / 1000),
+    );
     const isAborted = signal?.aborted || error?.name === "AbortError";
     const errorMessage = isAborted
       ? "Process was stopped by user."
