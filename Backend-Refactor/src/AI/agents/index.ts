@@ -1,5 +1,9 @@
 import { callAI } from "../main.ai.call.js";
-import { NormalizedToolCall, ToolSchema } from "../Types/main.types.js";
+import {
+  NormalizedToolCall,
+  ToolName,
+  ToolSchema,
+} from "../Types/main.types.js";
 import { runAgentLoop } from "./agent_loop.js";
 import { ExecutorAgentInit } from "./executor.agent.js";
 import { SummarizerInit, imageSummarizerInit } from "./summarizer.agent.js";
@@ -320,7 +324,7 @@ export class Agent {
     }
     // 2. Start UI step
     const stepId = `step_${turn}_${toolCall.name}`;
-    const tool = allTools[toolCall.name];
+    const tool = allTools[toolCall.name as ToolName];
     if (tool?.showInUI) {
       WorkingOnStore.startStep(runId, {
         stepId,
@@ -335,7 +339,14 @@ export class Agent {
     let rawResult: any = null;
     if (tool?.callFunc) {
       try {
-        const res = await tool.callFunc(toolCall.args);
+        const run = WorkingOnStore.getRun(runId);
+        const ctx = {
+          runId,
+          userId: run?.userId,
+          deviceId: run?.deviceId,
+          signal,
+        };
+        const res = await tool.callFunc(toolCall.args, ctx);
         rawResult = res;
         success = true;
         output =

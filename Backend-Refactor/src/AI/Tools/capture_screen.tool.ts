@@ -1,9 +1,9 @@
 import { uploadScreenshotToCloudinary } from "../../services/claudinary.service.js";
-import { custom_agents } from "../agents/index.js";
-import { imageSummarizerInit } from "../agents/summarizer.agent.js";
-import { ToolResult, ToolSchema } from "../Types/main.types.js";
+import { ToolResult, ToolSchema, ToolContext } from "../Types/main.types.js";
+import { WebSocketService } from "../../services/websocket/websocket.main.service.js";
 
-/**  Direct Base64 image to the MCP Client
+/**
+ * Direct Base64 image to the MCP Client
  */
 const mcpScreenCapture = async (prompt?: string): Promise<ToolResult> => {
   return {
@@ -17,27 +17,74 @@ const mcpScreenCapture = async (prompt?: string): Promise<ToolResult> => {
 };
 
 /**
- * Capture the Screen of the user and returns the Summary For only the nexus agent
+ * Capture the Screen of the user and returns the Summary for the nexus agent.
+ * Connects directly to the companion PC via WebSocket.
  */
-const captureScreenCall = async (prompt?: string) => {
-  const base64: string = "data:image/png;examplebase64imagedata";
-  const res = await custom_agents.imageSummarizer.workLoop({
-    request: prompt || "Analyze and describe what is visible on this screen.",
-    imageBase64: base64,
-  });
-  const summary: string = res.finalMessage;
-  const claudinaryUrl = await uploadScreenshotToCloudinary(base64);
-  return {
-    toolName: "capture_screen",
-    success: true,
-    output:
-      summary ||
-      (prompt
+const captureScreenCall = async (
+  prompt?: string,
+  ctx?: ToolContext,
+): Promise<ToolResult> => {
+  if (!ctx?.userId || !ctx?.deviceId) {
+    return {
+      toolName: "capture_screen",
+      success: false,
+      output: "Error: No target device selected or device is offline.",
+    };
+  }
+
+  try {
+    const res = await WebSocketService.sendCmdRequest(ctx.userId, ctx.deviceId, {
+      action: "capture_screen",
+    });
+
+    const base64: string = res?.imageBase64 || "";
+    if (!base64) {
+      return {
+        toolName: "capture_screen",
+        success: false,
+        output:
+          res?.terminalError ||
+          res?.msg ||
+          "Failed to capture screenshot from companion device.",
+      };
+    }
+
+    let summary = "";
+    try {
+      const { custom_agents } = await import("../agents/index.js");
+      const aiRes = await custom_agents.imageSummarizer.workLoop({
+        request: prompt || "Analyze and describe what is visible on this screen.",
+        imageBase64: base64,
+      });
+      summary = aiRes.finalMessage;
+    } catch {
+      summary = prompt
         ? `Screenshot taken for prompt: ${prompt}`
-        : "Screenshot captured successfully."),
-    image: claudinaryUrl || "",
-    imageBase64: base64,
-  };
+        : "Screenshot captured successfully.";
+    }
+
+    let claudinaryUrl = "";
+    try {
+      claudinaryUrl = (await uploadScreenshotToCloudinary(base64)) || "";
+    } catch {
+      // Cloudinary optional; fallback to base64
+    }
+
+    return {
+      toolName: "capture_screen",
+      success: true,
+      output: summary,
+      image: claudinaryUrl || base64,
+      imageBase64: base64,
+    };
+  } catch (err: any) {
+    return {
+      toolName: "capture_screen",
+      success: false,
+      output: `Screenshot capture failed: ${err?.message || err}`,
+      error: String(err?.message || err),
+    };
+  }
 };
 
 export const display_content: ToolSchema = {
@@ -47,13 +94,14 @@ export const display_content: ToolSchema = {
   example: '{ "prompt": "Check if Visual Studio Code window is visible" }',
   params: "{prompt?: string}",
   showInUI: true,
-  callFunc: (args: any) => captureScreenCall(args.parameters),
+  callFunc: (args: any, ctx?: ToolContext) =>
+    captureScreenCall(args?.prompt || args?.parameters, ctx),
 };
 
 export const screenshot: ToolSchema = {
   name: "screenshot",
   description: "Captures a desktop screenshot of the user's primary monitor.",
-  example: "data:image?lksdfjlsjd;", // need to define in the broader way
+  example: "{}",
   showInUI: true,
-  callFunc: () => mcpScreenCapture(),
+  callFunc: (args: any, ctx?: ToolContext) => captureScreenCall(args?.prompt, ctx),
 };

@@ -108,6 +108,7 @@ export const classifyCommand = (command: string): GuardDecision => {
 // reach a third party, or expose private content.
 export const toolApproval: Record<string, { risk: Risk; requiresApproval: boolean }> = {
   search_app: { risk: "read", requiresApproval: false },
+  search: { risk: "read", requiresApproval: false },
   launch_app: { risk: "change", requiresApproval: false },
   open_url: { risk: "external", requiresApproval: false },
   close_app: { risk: "destructive", requiresApproval: true }, // unsaved work can be lost
@@ -115,8 +116,13 @@ export const toolApproval: Record<string, { risk: Risk; requiresApproval: boolea
   memory_read: { risk: "read", requiresApproval: false },
   memory_write: { risk: "change", requiresApproval: false },
   memory_delete: { risk: "change", requiresApproval: true },
-  capture_screen: { risk: "read", requiresApproval: true }, // screenshots are uploaded to Cloudinary today
+  capture_screen: { risk: "read", requiresApproval: false },
+  display_content: { risk: "read", requiresApproval: false },
   system_info: { risk: "read", requiresApproval: false },
+  task_list: { risk: "read", requiresApproval: false },
+  task_log: { risk: "read", requiresApproval: false },
+  task_kill: { risk: "change", requiresApproval: false },
+  task_input: { risk: "change", requiresApproval: false },
   ask_user: { risk: "read", requiresApproval: false },
 };
 
@@ -148,7 +154,9 @@ export const formatToolResult = (
 export const statusLabel = (toolName: string): string => {
   const labels: Record<string, string> = {
     run_command: "Running command",
+    terminal: "Running command",
     search_app: "Searching for app",
+    search: "Searching files",
     launch_app: "Opening app",
     close_app: "Closing app",
     open_url: "Opening web page",
@@ -157,7 +165,12 @@ export const statusLabel = (toolName: string): string => {
     memory_write: "Saving to memory",
     memory_delete: "Removing from memory",
     capture_screen: "Looking at screen",
+    display_content: "Analyzing screen",
     system_info: "Reading system info",
+    task_list: "Checking active tasks",
+    task_log: "Reading task logs",
+    task_kill: "Terminating task",
+    task_input: "Sending task input",
     ask_user: "Waiting for you",
   };
   return labels[toolName] ?? "Working";

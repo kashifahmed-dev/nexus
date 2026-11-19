@@ -1,8 +1,17 @@
-import { ToolSchema } from "../Types/main.types.js";
+import { ToolSchema, ToolContext } from "../Types/main.types.js";
+import { WebSocketService } from "../../services/websocket/websocket.main.service.js";
 
-const terminalToolCall = async (command: string) => {
-  const response = "Terminal Response for command: " + command;
-  return response;
+const terminalToolCall = async (command: string, ctx?: ToolContext) => {
+  if (!ctx?.userId || !ctx?.deviceId) {
+    return "Error: No target device selected or device is offline.";
+  }
+
+  const res = await WebSocketService.sendCmdRequest(ctx.userId, ctx.deviceId, {
+    action: "terminal",
+    command,
+  });
+
+  return res?.terminalOutput || res?.msg || "Command executed.";
 };
 
 export const terminal: ToolSchema = {
@@ -11,6 +20,9 @@ export const terminal: ToolSchema = {
   example: '{ "command": "Get-ChildItem -Path $env:USERPROFILE\\\\Desktop" }',
   params: "{command: string}",
   showInUI: true,
-  callFunc: (args: any) =>
-    terminalToolCall(typeof args === "string" ? args : args?.command || ""),
+  callFunc: (args: any, ctx?: ToolContext) =>
+    terminalToolCall(
+      typeof args === "string" ? args : args?.command || "",
+      ctx,
+    ),
 };

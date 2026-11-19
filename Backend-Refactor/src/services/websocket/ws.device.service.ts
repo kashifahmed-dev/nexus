@@ -66,9 +66,7 @@ export class ClientDeviceSession extends BaseWSSession {
       this.lastSeenAt = Date.now();
       const parsed = JSON.parse(data.toString());
       const handler =
-        deviceActionHandler[
-          parsed.type as keyof typeof deviceActionHandler
-        ];
+        deviceActionHandler[parsed.type as keyof typeof deviceActionHandler];
 
       if (!handler) {
         console.log("[Device] Unknown message type:", parsed.type);
@@ -94,7 +92,7 @@ export class ClientDeviceSession extends BaseWSSession {
               this.pendingRequest = null;
               req.reject(
                 new Error(
-                  `Device "${this.deviceName}" lost connection and did not reconnect within 15s.`,
+                  `Device "${this.deviceName}" lost connection and did not reconnect within 3s.`,
                 ),
               );
             }

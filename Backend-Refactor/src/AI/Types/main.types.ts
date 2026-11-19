@@ -41,5 +41,23 @@ export interface ToolSchema {
   example: string;
   showInUI?: boolean;
   skills?: string;
-  callFunc: (args: any) => Promise<any>; // Universal handler (both Agent & MCP use this!)
+  callFunc: (args: any, ctx?: ToolContext) => Promise<any>; // Universal handler (both Agent & MCP use this!)
+}
+export type ToolName =
+  | "terminal"
+  | "search"
+  | "launch_app"
+  | "display_content"
+  | "search_app"
+  | "system_info"
+  | "task_list"
+  | "task_log"
+  | "task_kill"
+  | "task_input";
+
+export interface ToolContext {
+  runId: string;
+  userId?: string;
+  deviceId?: string;
+  signal?: AbortSignal;
 }

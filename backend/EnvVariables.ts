@@ -12,11 +12,16 @@ dotenv.config({ path: envPath });
 
 const API_FOR_AUTHENTICATION = process.env.API_FOR_AUTHENTICATION;
 const MONGO_URI = process.env.MONGO_URI;
-const GROQ_API_KEY = process.env.GROQ_API_KEY || process.env.GROQ_KEY_COLLEGE_WISE;
+const GROQ_API_KEY =
+  process.env.GROQ_API_KEY || process.env.GROQ_KEY_COLLEGE_WISE;
 const OPEN_CODE = process.env.OPEN_CODE;
 
-const GEMINI_API_KEY = process.env.GEMINI_API_KEY || process.env.GEMINI_API_Main_Acc;
-const APINEX_API_KEY = process.env.APINEX_API_KEY || process.env.APINEX_BOND_ACC1 || process.env.APINEX_BOND_MAIN;
+const GEMINI_API_KEY =
+  process.env.GEMINI_API_KEY || process.env.GEMINI_API_Main_Acc;
+const APINEX_API_KEY =
+  process.env.APINEX_API_KEY ||
+  process.env.APINEX_BOND_ACC1 ||
+  process.env.APINEX_BOND_MAIN;
 
 const JWT_SECRET = process.env.JWT_SECRET;
 const TOKEN_ROUTER_API = process.env.TOKEN_ROUTER_API;

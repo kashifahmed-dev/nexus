@@ -43,5 +43,22 @@ app.get("/api/health", async (req, res) => {
 });
 
 // --- 2. TEST ROUTES ---
+app.post("/api/test/tool", async (req, res) => {
+  try {
+    const { allTools } = await import("../AI/Tools/main.tool.js");
+    const { toolName, args } = req.body;
+    const userId = "6ad1b5dd794761c0ce9913c9";
+    const deviceId = "6aef187f8db9a2da7b351cb5";
+    const ctx = { runId: `test_${Date.now()}`, userId, deviceId };
+    const tool = (allTools as any)[toolName];
+    if (!tool) {
+      return res.status(404).json({ error: `Tool '${toolName}' not found` });
+    }
+    const result = await tool.callFunc(args, ctx);
+    return res.status(200).json({ success: true, result });
+  } catch (err: any) {
+    return res.status(500).json({ success: false, error: err.message });
+  }
+});
 
 export default app;

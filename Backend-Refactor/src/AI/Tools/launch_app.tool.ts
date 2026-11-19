@@ -1,14 +1,26 @@
-import { ToolResult, ToolSchema } from "../Types/main.types.js";
+import { ToolSchema, ToolContext } from "../Types/main.types.js";
+import { WebSocketService } from "../../services/websocket/websocket.main.service.js";
 
 const launchAppCall = async (
   application: string,
   args?: string,
-): Promise<ToolResult> => {
-  return {
-    toolName: "launch_app",
-    success: true,
-    output: `Application '${application}' launched successfully (PID: 8492).`,
-  };
+  ctx?: ToolContext,
+) => {
+  if (!ctx?.userId || !ctx?.deviceId) {
+    return "Error: No target device selected or device is offline.";
+  }
+
+  const res = await WebSocketService.sendCmdRequest(ctx.userId, ctx.deviceId, {
+    action: "launch_app",
+    param: {
+      application,
+      arguments: args || "",
+    },
+  });
+
+  return (
+    res?.msg || res?.terminalOutput || `Application '${application}' launched.`
+  );
 };
 
 export const launch_app: ToolSchema = {
@@ -18,7 +30,6 @@ export const launch_app: ToolSchema = {
   example: '{ "application": "notepad.exe", "args": "notes.txt" }',
   params: "{application: string, args?: string}",
   showInUI: true,
-  callFunc: (args: any) =>
-    launchAppCall(args?.application || args?.name, args?.args),
+  callFunc: (args: any, ctx?: ToolContext) =>
+    launchAppCall(args?.application || args?.name, args?.args, ctx),
 };
-
