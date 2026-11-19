@@ -1,173 +1,117 @@
-# 🚀 Nexus v3 Backend Architecture Roadmap
+# 🚀 Nexus v3 Fullstack Architecture Roadmap
 
-> **Status:** Active Refactor  
-> **Branch:** `backend-refactore`  
-> **Last Updated:** 08-11-2026  
+> **Status:** Active Fullstack Refactor  
+> **Branch:** `full-refactor`  
+> **Last Updated:** 19-11-2026  
 
 ---
 
 ## 🎯 1. The Core Purpose (Walking Skeleton)
 
-Hum ek monolithic backend se modular, enterprise-grade **Autonomous Desktop Agent** par shift ho rahe hain.
+Nexus is an enterprise-grade **Autonomous Desktop Agent** connecting cloud AI models with local Windows operating system automation via a low-latency 3-tier architecture:
 
-$$\text{User} \longrightarrow \text{Backend / Gateway} \longrightarrow \text{AI Agent Loop} \longrightarrow \text{Tool / Terminal} \longrightarrow \text{Answer Back}$$
-
----
-
-## ✅ 2. What We Have Built So Far (Progress)
-
-1. **Git Isolation:** Created & checked out to dedicated branch `backend-refactore`.
-2. **Directory Structure:** Clean separation of `AI/`, `server/`, `services/`, `DB/`, and `configs/`.
-3. **Smart Environment Loader:** [configs/env.config.ts](file:///d:/Coding/PROJECTS/Next/Nexus/Backend-Refactor/configs/env.config.ts)
-   - Auto-resolves `.env` across local & parent directories.
-   - Automatic key rotator collection (`env.GEMINI_KEYS`).
-4. **Security Firewall:** [src/AI/guards/tool.guard.ts](file:///d:/Coding/PROJECTS/Next/Nexus/Backend-Refactor/src/AI/guards/tool.guard.ts)
-   - Heuristic classification: `read`, `change`, `external`, `execute`, `destructive`, `blocked`.
-   - Hard blocks on dangerous commands (`format`, `diskpart`, `registry wipe`).
-5. **System Instructions:** [src/AI/instructions/system.prompt.ts](file:///d:/Coding/PROJECTS/Next/Nexus/Backend-Refactor/src/AI/instructions/system.prompt.ts)
-   - Slim constitutional prompt with prompt-injection defense (`<tool_result>` data protection).
-6. **Universal Contracts:** [src/AI/Types.ts](file:///d:/Coding/PROJECTS/Next/Nexus/Backend-Refactor/src/AI/Types.ts)
-   - Standardized `ChatMessageType`, `NormalizedToolCall`, and `AIResponse`.
-7. **5-Second Probe-and-Detach (Complete):**
-   - Replaced brittle 120s blocking wait and regex with an optimistic 5-second probe.
-   - Fast commands (<5s) return immediately with exit code & output.
-   - Long commands auto-promote to background tasks with initial 5s health-check logs, `taskId`, and `task_goal`.
-8. **3-Tier Hierarchical Task Storage Engine (Complete):**
-   - **Tier 1 (Hot / Active RAM):** Live ConPTY process streams in `ActiveTasks`.
-   - **Tier 2 (Warm / Recent Finished RAM FIFO):** Bounded Ring Buffer of max 20 finished tasks ($O(1)$ memory bound on laptops).
-   - **Tier 3 (Cold / Disk Spillover):** 21st task automatically spills to `%APPDATA%\Nexus\task_logs\<taskId>.json`.
-   - **Read-Through Fallback (`PeekTask`):** Searches Active RAM ➔ Finished RAM ➔ Disk File Archive.
-   - **Dual Task Reporting (`get_running_tasks`):** Reports both active running tasks and recently finished tasks after network reconnections.
+$$\text{User / Web UI (Next.js 16)} \longleftrightarrow \text{Cloud Backend (Node/WS)} \longleftrightarrow \text{Windows Companion (C# .NET 9 Daemon)} \longleftrightarrow \text{OS / ConPTY / UIA}$$
 
 ---
 
-## 🔒 3. Key Architectural Decisions (Locked)
+## ✅ 2. What We Have Built & Verified So Far
 
-### A. Universal Provider Adapter (Gemini + FreeLLM)
-- **Primary:** Gemini Fast REST API with Native Function Calling (`tools: [{ functionDeclarations }]`). Sub-second response, zero live audio websocket timeouts.
-- **Fallback:** FreeLLM / OpenAI Gateway with smart `extractJSON` backup parser so the system never breaks when switching providers.
-
-### B. Hybrid Storage & 5-Day Auto-Purge (Anti-Bloat)
-- **`chats` Collection (Permanent):** User prompt, final answer, Cloudinary image URL, and a 40–50 line execution tail preview.
-- **`execution_logs` Collection (5-Day TTL):** Full raw 5,000-line terminal outputs. Auto-deleted after 5 days via MongoDB's native `expires: "5d"` index.
-- **Local Windows Disk:** Stores raw logs in `~/.nexus/logs/` as permanent offline backup.
-
-### C. Zero-Trust Device Secret & Pairing Security (Next Boss Fight)
-- **Physical Pairing:** 6-digit one-time code on initial setup.
-- **Mandatory Device Secret (PIN / Passphrase):**
-  - Set by user during initial device registration.
-  - Stored in MongoDB using **One-Way Salted Hashing** (`bcrypt` / `argon2` with random salt).
-  - Raw secret is never stored, never logged, and irreversible even in a database compromise.
-- **The "Sudo" Redis 5-Minute Grace Period:**
-  - Frontend prompts for Device Secret modal on device selection or before executing first system command.
-  - On verification, backend stores an authorization token in Redis: `device_auth:<userId>:<deviceId>` with a **5-minute TTL (300s)**.
-  - All subsequent agent commands run seamlessly through Redis (<1ms overhead) without prompting user or hitting MongoDB.
-  - Session auto-locks after 5 minutes of inactivity.
-- **Local Token Vault via Windows DPAPI:**
-  - Replaces plaintext `%APPDATA%\Nexus\deviceToken.json` with hardware-tied Windows DPAPI (`ProtectedData.Protect` scoped to `CurrentUser`).
-  - Tied to Windows login password and TPM chip; prevents local malware or other users from stealing the token.
-- **Password Reset:** Email OTP flow (`device_reset.service.ts`) for forgotten secrets.
-
-### D. Offline Auditor / Self-Heal (FinOps Friendly)
-- No inline inspector on every message (saves tokens and user latency).
-- Background log auditing on filtered errors and negative user feedback cues (`"not this folder"`).
+1. **Monorepo Branch Unification:** 
+   - Renamed active branch to `full-refactor` covering Backend, Frontend, and Companion.
+2. **PostgreSQL & Prisma Zero-Trust Suite (100% Pass):**
+   - Verified via `Tests/main.test.ts` across all 6 scenarios:
+     - Scenario 1: User Account, Bcrypt 12-rounds, Single-Use OTP, Replay Attack Guards.
+     - Scenario 2: Redis Pairing Codes (300s TTL, auto-invalidation, case-insensitive).
+     - Scenario 3: Device Linking with SHA-256 + Pepper hashes (DB-dump proof).
+     - Scenario 4: Sudo Device PIN, 4-attempt Brute-Force 5-min Lockout, Sliding Session Refresh.
+     - Scenario 5: IDOR Guards & Forgot PIN Reset flow.
+     - Scenario 6: Remote Revocation (instantly disconnects companion and purges Redis).
+3. **Wired & Verified 10 AI Tools to Physical Windows Companion:**
+   - Real end-to-end execution verified with physical Windows machine:
+     - `terminal`: Real ConPTY shell commands.
+     - `system_info`: Live CPU load, clock, voltage, and RAM telemetry.
+     - `search_app` & `search`: Executable finding and file indexing.
+     - `display_content`: Live Windows screen capture fed to Gemini Vision.
+     - `task_list`, `task_log`, `task_kill`, `task_input`: Background ConPTY interactive tasks.
+4. **Companion Architecture Preservation:**
+   - `Local-BE-v2/Desktop/companion`: Dedicated for Desktop app (paired with Electron via Named Pipe `\\.\pipe\NexusAgentPipe`).
+   - `Local-BE-v2/CLI/companion`: Dedicated for low-end PC lightweight headless CLI daemon (`nexus.exe`, ~15MB RAM).
+5. **Frontend Scaffolding (`frontend-refactor/`):**
+   - Initialized with **Next.js 16.4.6**, **React 19.3.0**, **Tailwind CSS v4.3.3**, and **TypeScript**.
+   - Installed essentials: `zustand`, `lucide-react`, `@tabler/icons-react`, `clsx`, `tailwind-merge`.
+   - Verified with production build (`next build` compiled in 2.9s with 0 errors).
 
 ---
 
-## 📋 4. Architectural Milestones
+## 🤝 3. Human-in-the-Loop (HITL) Architecture (`ask_user`)
 
-- [x] **Milestone 1: Database Persistence Layer (`src/DB/`)**
-  - PostgreSQL Prisma models (`chatSession.db.ts`).
-  - AES-256-GCM encrypted screenshot storage & zero RAM leak pipeline (`executions.db.ts`).
-- [x] **Milestone 2: Autonomous Agent Core Loop (`src/AI/`)**
-  - `CallNexus` multimodal orchestrator with automatic session creation, prompt defense, and execution history.
-  - `WorkingOnStore` in-memory live stream engine.
-- [x] **Milestone 3: Zero-Trust Auth & Server Hardening (`src/server/`, `src/services/auth/`)**
-  - Email OTP verification, JWT auth token issuance, bcrypt secret hashing.
-- [ ] **Milestone 4: Unified WebSocket Gateway & Live Streaming (`src/services/websocket/`)**
-  - Real-time client session multiplexing (`chat_send`, `stop_ai`, `sync_session`).
-  - 15-second graceful reconnection buffer for Windows Companion devices.
-  - *Detailed actionable checklist located in:* [NEXT_TASKS.md](file:///d:/Coding/PROJECTS/Next/Nexus/Backend-Refactor/NEXT_TASKS.md)
-- [ ] **Milestone 5: Multi-Device Orchestration & Production Polish**
-  - Dual-channel consent (Web + Desktop toast notification).
-  - Background ephemeral memory / sidecar Q&A drawer.
+When an agent requires confirmation (e.g. deleting files, sensitive commands, clarification), execution flows through the HITL state machine:
+
+```
+                  ┌──────────────────────┐
+                  │    AI calls tool:    │
+                  │      ask_user        │
+                  └──────────┬───────────┘
+                             │
+            ┌────────────────┴────────────────┐
+            ▼                                 ▼
+   [Path 1: Safe-Win (Phase 1)]      [Path 2: Full State Machine (Phase 2)]
+   - In-memory 45-60s wait           - Wait in-memory threshold (30s)
+   - Emits WS event to UI            - If no answer, spill to Redis (TTL: 10m)
+   - Response -> Go on immediately   - User response rehydrates session & workingstore
+   - Timeout  -> AI final answer     - TTL expiry -> DB timeout record
+```
+
+### Path 1: The Safe-Win Version (Immediate Implementation)
+- **Goal:** Fastest path to live interactive UI cards without Redis cache race conditions.
+- **Workflow:**
+  1. AI executes `ask_user({ question, options })`.
+  2. Emits WebSocket event `{ type: "ask_user", questionId, question, options }` to frontend.
+  3. Awaits an in-memory Promise with a 45–60s countdown timer.
+  4. **User responds in time:** Promise resolves $\longrightarrow$ **Go on (`resume` agent loop immediately).**
+  5. **User does not respond in time (Timeout):** Promise times out $\longrightarrow$ Tool returns:  
+     *`"[TIMEOUT]: User did not respond within the time limit. Conclude task safely and report current progress."`*  
+     $\longrightarrow$ AI outputs its final answer, and ends gracefully without hanging.
+
+### Path 2: Full Scaled Version (User's Excalidraw HITL State Machine)
+- **Goal:** Long-term offline suspension (user walks away for coffee, closes laptop, returns hours later).
+- **Workflow:**
+  1. `Ask User` called $\longrightarrow$ checks fast in-memory threshold (30s).
+  2. If user steps away: In-memory loop pauses and writes `{ history, workingStoreData, questionId }` to **Redis with a 10-minute TTL**.
+  3. Active Node.js memory handle is freed.
+  4. **If User Responds within 10m:**
+     - WebSocket receives `{ type: "hitl_answer", questionId, answer }`.
+     - State rehydrated from Redis $\longrightarrow$ `workingstore data` combined $\longrightarrow$ Agent restarted with existing history + answer.
+  5. **If No Response (10m TTL Expires):**
+     - Eviction detected $\longrightarrow$ Question and timeout state combined and persisted permanently into PostgreSQL (`DB`).
+     - Session closed as `TIMED_OUT`.
 
 ---
 
-## 📐 5. Gold Standard Naming Conventions (Strict Guide)
+## 🏛️ 4. Future Scaling Pattern: AgentManager & AgentSession (Actor Runtime)
 
-Pure backend me consistency aur Linux/Docker compatibility ke liye yeh rules locked hain:
+To transition from ad-hoc `CallNexus()` functions to an independent agent runtime, the architecture will scale into an **Actor / Session Manager**:
 
-| Category | Convention | Examples | Why / Benefit |
-| :--- | :--- | :--- | :--- |
-| **📁 Folders** | `lowercase` | `providers/`, `services/`, `guards/`, `db/` | Cross-platform compatibility |
-| **📄 Files** | `kebab-case.ts` | `gemini.provider.ts`, `pairing-code.ts` | Prevents Linux/Docker case bugs |
-| **🏷️ Types / Interfaces**| `PascalCase` (Singular) | `ChatMessage`, `GeminiModel`, `ToolResult` | Clean type semantics |
-| **📦 Classes** | `PascalCase` | `ProviderInit`, `NexusAgent`, `RateLimiter` | Standard OOP convention |
-| **⚡ Methods & Functions** | `camelCase` | `callApi()`, `executeTool()`, `verifyToken()` | Standard JS/TS convention |
-| **🔑 Object Properties** | `camelCase` | `apiKey`, `baseUrl`, `provider`, `models` | No uppercase/snake_case mix |
-| **🔒 Global Constants** | `UPPER_SNAKE_CASE` | `MAX_RETRIES`, `DEFAULT_TIMEOUT_MS` | Differentiates runtime constants |
+- **`AgentSession`**: Stateful controller for a single conversation/task (`.start()`, `.pause()`, `.resume()`, `.stop()`, `.getStatus()`).
+- **`AgentManager`**: Global in-memory registry of live sessions (`AgentManager.get(sessionId)`).
+- **Benefits:**
+  - Allows UI stop/pause buttons to target sessions instantly via `AgentManager.get(sessionId)?.stop()`.
+  - Enables Worker Thread or Child Process sandboxing if heavy autonomous agents need isolated CPU/RAM limits.
 
 ---
 
-## 🔔 6. Future Desktop Features (Backlog)
+## 📋 5. Immediate Milestone Roadmap
 
-### A. Windows Native Interactive Toast Notifications & HITL Consent
-- **Idea Logged:** 16-11-2026
-- **Architecture Document:** [companion_toast_notifications.md](file:///C:/Users/Kashif/.gemini/antigravity/brain/ba4669a9-755a-4e12-a64c-4a5818f62ac5/companion_toast_notifications.md)
-- **Features:**
-  1. **Screenshot & High-Risk Tool Consent:** C# Companion dispatches interactive Windows Toast with `[ Allow ]` / `[ Deny ]` buttons directly in Action Center.
-  2. **Native Dropdown Selections:** Uses Windows `<input type="selection">` for multi-option consent (`Allow Once`, `Allow for 15 mins`, `Block`).
-  3. **Recent Tool Usage Digest:** Summary notification of recent agent operations.
-
-### B. Device Function Permission Gates (Finishing Polish Checklist)
-- [ ] **Dual-Channel Consent (Local + Remote Web):** Prompt user permission before sensitive device actions (`allow screenshot?`, `allow tool execution?`, `allow file write?`).
-  - **Allowed Tools List on Frontend:** User settings panel displaying pre-allowed / togglable tools (`capture_screen`, `terminal`, `launch_app`).
-  - **Conditional Web Notification:** Permission prompt pushed to Frontend over WebSocket **only if** an active web session is connected; otherwise falls back to local Desktop Toast.
-  - **10s Fail-Closed Timeout (Auto-Reject):** Agar 10s tak user response nahi karta, toh execution automatically reject/deny ho jayegi taaki agent loop freeze na ho!
-  - **Local Desktop:** Native Windows Toast with Allow/Deny when user is at the PC.
-  - Review and implement during final finishing phase.
-
-### C. Desktop Visual Snip, AR Whiteboard & Crop Annotation Tool ("Project HUD")
-- **Idea Logged:** 16-11-2026
-- **Core Concept:** Zero-friction desktop visual feedback loop. User never needs to open the web UI or write long essays explaining bugs. Bas screen pe circle banao ya crop karo, aur Nexus turant action lega!
-- **Features & Architecture:**
-  1. **Instant Trigger (No Web UI Needed):**
-     - Global Hotkey (`Alt + Space` / `Ctrl + Shift + S`) ya Windows System Tray / Floating Dock (Microsoft PC Manager style) se 1-click launch.
-  2. **Interactive Snip & Whiteboard Overlay (C# WPF / WinUI):**
-     - **Freehand Markup:** Circles, arrows, callout text directly on the live screen.
-     - **Region Crop (Snip Tool):** Poori 4K screen bhejke tokens waste karne ke bajaye user sirf specific error dialog ya code snippet ko crop kar sakta hai.
-     - **Quick Voice / Text Input:** Floating minimal input field (`[ 🎙️ / 💬 "Fix this error" ]`).
-  3. **Direct Companion-to-Backend Tunnel:**
-     - C# Companion automatically flattens annotations onto the cropped/full image.
-     - Shoots payload directly to Nexus WebSocket (`type: "visual_query"`, `{ imageBase64, prompt, cropBounds }`).
-  4. **Multimodal Agent Focused Attention:**
-     - Gemini 2.5 Flash visual markup (red circles, highlighted boxes, cropped regions) ko detect karke 100% focused attention deta hai — zero hallucination, pinpoint accuracy.
-  5. **Reverse AR Guidance (Nexus-to-User HUD):**
-     - Jab Nexus user ko kuch sikhana ya navigate karwana chahta hai, Nexus user ki screen par transparent click-through (`WS_EX_TRANSPARENT`) glowing purple arrow ya box bana sakta hai: `[ Click Here ]`.
-     - 5 seconds me auto-fade ya tray icon se 1-click clear.
-
-### D. Rich Task Goals & Lifecycle Metadata Engine ("Mission Control")
-- **Idea Logged:** 16-11-2026
-- **Core Concept:** Raw PIDs aur CLI commands ko intent-driven autonomous "Missions" me upgrade karna. Har background task ke paas uska natural language goal, target port, state machine, aur execution context hoga.
-- **Features & Architecture:**
-  1. **Intent-Driven Metadata Contract:**
-     - `goal`: Human & AI readable goal (e.g., `"Starting Next.js Frontend Dev Server on port 3000"`).
-     - `triggeredByPrompt`: User ki original request (`"run frontend and check build"`).
-     - `sessionId`: Kis conversation ne start kiya.
-     - `cwd`: Working directory (`"d:/Coding/.../frontend"`).
-     - `expectedPort` / `healthCheckUrl`: e.g. `3000` / `http://localhost:3000`.
-  2. **Live Lifecycle State Machine:**
-     - `starting` ➔ `healthy` / `running` ➔ `unhealthy` / `crashed` / `completed` / `killed`.
-     - `recentLogTail`: Last 5-10 lines of terminal output instantly accessible without disk I/O.
-  3. **Autonomous Agent Cross-Turn Awareness:**
-     - User 10 minutes baad poochta hai: *"Dev server ready ho gaya kya?"*
-     - AI raw `Get-Process` ya guessing ke bajaye seedha `goal == "Starting Next.js Frontend Dev Server"` check karega, log verify karega, aur instantly confirm karega!
-  4. **Frontend "Mission Control" Drawer:**
-     - Sleek UI panel jaha raw `node.exe` ke badle human-friendly task cards dikhenge with live status badges, live ports, and 1-click kill/peek buttons.
-
-
-
-
-
-
+- [x] **Milestone 1:** Physical Windows Companion live execution verified (10/10 tools passing).
+- [x] **Milestone 2:** Zero-Trust PostgreSQL database and encryption pipeline verified.
+- [x] **Milestone 3:** Next.js 16 frontend scaffolded and dependencies installed.
+- [ ] **Milestone 4: Backend REST Gateway & Model Stabilization:**
+  - Mount `/api/auth` (`login`, `register`, `me`).
+  - Mount `/api/device` (`list`, `pairing-code`, `revoke`).
+  - Mount `/api/chat` (`sessions`, `:sessionId`).
+  - Switch default executor model from audio (`gemini-3.8-live`) to fast JSON text model (`gemini-2.5-flash`).
+  - Implement the Safe-Win `ask_user` tool handler.
+- [ ] **Milestone 5: Frontend Clean Structure & Orbital Purple UI:**
+  - Configure design tokens in `globals.css` (`brand-base: #080711`, `brand: #a855f7`).
+  - Implement `/auth/login` and `/auth/registration`.
+  - Implement Landing Page (`/`) and Chat UI (`/chat`) matching Figma.
