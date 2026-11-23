@@ -24,6 +24,7 @@ model User {
 model Device {
   id          String   @id @default(uuid())
   deviceName  String
+  system      String // Laptop,Desktop
   deviceToken String   @unique // C# Companion Auth Token
   secretHash  String // User 4-digit PIN (bcrypt hash)
   isOnline    Boolean  @default(false)

@@ -1,7 +1,8 @@
 import emailjs from "@emailjs/nodejs";
 import { env } from "../../../configs/env.config.js";
 import redis from "../../DB/redis.db.js";
-
+import crypto from "crypto";
+import { prisma } from "../../DB/connect.db.js";
 type ReturnPayload = {
   success: boolean;
   msg: string;
@@ -10,7 +11,7 @@ type ReturnPayload = {
 
 const OTP_CHARS = "1234567890";
 const OTP_TTL_SECONDS = 15 * 60; // 15 minutes (900s)
-
+const RETRY_SECONDS = 60 * 1000; //Calcualte at first runtime
 /**
  * Helper to dispatch the EmailJS template
  */
@@ -53,35 +54,74 @@ const sendEmail = async (
  * 1. Generates a 6-digit OTP, stores it in Redis with 15-minute TTL, and sends the email
  * @param email
  */
-const SendOTPEmail = async (email: string): Promise<ReturnPayload> => {
+const SendOTPEmail = async (
+  email: string,
+  type: "register" | "login" | "reset",
+): Promise<ReturnPayload> => {
   try {
     if (!email) throw new Error("Email address is required!");
 
     const normalizedEmail = email.trim().toLowerCase();
 
-    // Generate 6-digit OTP
-    let otp = "";
-    for (let i = 0; i < 6; i++) {
-      const randomIndex = Math.floor(Math.random() * 10);
-      otp += OTP_CHARS[randomIndex];
-    }
+    const cooldownSeconds = await redis.ttl(`otp_cooldown:${normalizedEmail}`);
 
-    // Send email first
-    const emailResult = await sendEmail(normalizedEmail, otp);
+    if (cooldownSeconds > 0) {
+      return {
+        success: false,
+        msg: "A code was already sent. Please check your inbox or wait before resending.",
+        data: { alreadySent: true, retryAfterSeconds: cooldownSeconds },
+      };
+    }
+    const existingUser = await prisma.user.findFirst({
+      where: { email: { equals: normalizedEmail, mode: "insensitive" } },
+      select: { id: true },
+    });
+    if (type === "register" && existingUser) {
+      return {
+        success: false,
+        msg: "This email is already registered. Please log in instead.",
+        data: null,
+      };
+    }
+    if ((type === "reset" || type === "login") && !existingUser) {
+      return {
+        success: false,
+        msg: "No account found with this email.",
+        data: null,
+      };
+    }
+    let otp = (await redis.get<string>(`otp:${normalizedEmail}`))?.toString();
+    if (!otp) {
+      otp = crypto.randomInt(100000, 1000000).toString();
+    }
+    // 2. Lock the 60-second cooldown & store OTP for 15 minutes
+    await redis.set(`otp_cooldown:${normalizedEmail}`, "1", { ex: 60 });
+    await redis.set(`otp:${normalizedEmail}`, otp, { ex: OTP_TTL_SECONDS });
+    // 3. Send Email
+    const emailResult = await sendEmail(normalizedEmail, String(otp));
+    if (!emailResult.success) {
+      // Release cooldown if sending failed
+      await redis.del(`otp_cooldown:${normalizedEmail}`);
+      return emailResult;
+    }
     if (!emailResult.success) {
       return emailResult;
     }
 
-    // Store in Upstash Redis with 15-minute (900s) automatic TTL
-    await redis.set(`otp:${normalizedEmail}`, otp, { ex: OTP_TTL_SECONDS });
-
     return {
       success: true,
       msg: "OTP sent successfully! Please check your inbox.",
-      data: { otp, expiresInMinutes: 15 },
+      data: {
+        alreadySent: false,
+        retryAfterSeconds: 60, // Fresh 60-second cooldown
+      },
     };
   } catch (error: any) {
-    return { success: false, msg: error.message, data: null };
+    return {
+      success: false,
+      msg: error.message || "Failed To Send Email.",
+      data: null,
+    };
   }
 };
 

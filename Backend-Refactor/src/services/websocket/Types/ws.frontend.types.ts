@@ -220,6 +220,11 @@ export interface WSTaskPromotedMsg {
   pid: number;
   cmd: string;
 }
+export interface WSPairDeviceEvent {
+  type: "device_paired";
+  deviceId: string;
+  deviceName: string;
+}
 
 /**
  * Union of all outbound payloads that can be delivered to browser client sessions.
@@ -236,4 +241,5 @@ export type ClientOutboundPayload =
   | WSNewUserMessage
   | WSCmdChunkMsg
   | WSTaskFinishedMsg
-  | WSTaskPromotedMsg;
+  | WSTaskPromotedMsg
+  | WSPairDeviceEvent;

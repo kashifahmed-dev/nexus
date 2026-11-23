@@ -1,6 +1,9 @@
 import express from "express";
 import dotenv from "dotenv";
 import cors from "cors";
+import authRoutes from "./routes/auth.route.js";
+import deviceRoutes from "./routes/device.routes.js";
+import { normalResponse } from "./helpers/response.helper.js";
 
 dotenv.config();
 const app = express();
@@ -8,11 +11,32 @@ const app = express();
 app.use(express.json());
 app.use(
   cors({
-    origin: ["https://nexuspcai.vercel.app", "http://localhost:3000"], // Frontend url should be here!
+    origin: (origin, callback) => {
+      if (
+        !origin ||
+        origin.includes("localhost") ||
+        origin.includes("192.168.") ||
+        origin.includes("nexuspcai.vercel.app")
+      ) {
+        callback(null, true);
+      } else {
+        callback(new Error("CORS policy violation"));
+      }
+    },
     credentials: true,
   }),
 );
 
+app.use((req, res, next) => {
+  const start = Date.now();
+  res.on("finish", () => {
+    const duration = Date.now() - start;
+    console.log(
+      `[HTTP] ${req.method} ${req.originalUrl} ${res.statusCode} - ${duration}ms`,
+    );
+  });
+  next();
+});
 app.use(
   (
     err: any,
@@ -60,5 +84,36 @@ app.post("/api/test/tool", async (req, res) => {
     return res.status(500).json({ success: false, error: err.message });
   }
 });
+
+// MAIN ROUTES...
+
+app.use("/api/auth", authRoutes);
+app.use("/api/devices", deviceRoutes);
+app.use((req, res) => {
+  return normalResponse(res, 404, {
+    success: false,
+    msg: `Route ${req.method} ${req.originalUrl} not found.`,
+    data: null,
+  });
+});
+app.use(
+  (
+    err: any,
+    req: express.Request,
+    res: express.Response,
+    next: express.NextFunction,
+  ) => {
+    console.error(
+      `[CRITICAL ERROR] ${req.method} ${req.url}:`,
+      err.stack || err.message,
+    );
+
+    return normalResponse(res, err.status || 500, {
+      success: false,
+      msg: err.message || "An unexpected server error occurred.",
+      data: null,
+    });
+  },
+);
 
 export default app;

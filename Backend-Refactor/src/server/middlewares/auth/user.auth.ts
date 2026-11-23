@@ -3,6 +3,9 @@ import {
   JWT_PAYLOAD_TYPE,
   verifyToken,
 } from "../../../services/auth/jwt.service.js";
+import { normalResponse } from "../../helpers/response.helper.js";
+import { CreateUser, LoginUser } from "../../../DB/User.db.js";
+import { ValidateOTP } from "../../../services/auth/email.service.js";
 
 export interface AuthRequest extends Request {
   userId?: string;

@@ -12,6 +12,7 @@ import { ClientSession } from "./ws.frontend.service.js";
 import { deviceClients } from "../../stores/ws.store.js";
 import { sha256HashWithPepper } from "../../DB/Device.db.js";
 import crypto from "crypto";
+import redis from "../../DB/redis.db.js";
 
 export const registerDevice = async (
   payload: IncomingWSPayload,
@@ -69,10 +70,19 @@ export const registerDevice = async (
     );
     ws.removeAllListeners("message");
     new ClientDeviceSession(ws, userId, deviceId, { deviceName });
-    // 4. Consume code from Redis so it cannot be reused
     await RemovePairingCode(codeFromLBE, userId);
     // Broadcast to user's web tabs that machine is now online!
+    await redis.set(
+      `pending_pin:${userId}`,
+      JSON.stringify({ deviceId, deviceName }),
+      { ex: 300 },
+    );
     const devices = await WebSocketService.GetDevices(userId);
+    WebSocketService.sendToClient(userId, {
+      type: "device_paired",
+      deviceId,
+      deviceName,
+    });
     WebSocketService.sendToClient(userId, {
       type: "device_list",
       devices,

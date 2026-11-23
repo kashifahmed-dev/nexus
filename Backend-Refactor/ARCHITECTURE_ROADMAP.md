@@ -115,3 +115,43 @@ To transition from ad-hoc `CallNexus()` functions to an independent agent runtim
   - Configure design tokens in `globals.css` (`brand-base: #080711`, `brand: #a855f7`).
   - Implement `/auth/login` and `/auth/registration`.
   - Implement Landing Page (`/`) and Chat UI (`/chat`) matching Figma.
+
+---
+
+## 🔒 6. Image Security & Vision Architecture (Zero-Cloud / Local-First)
+
+Nexus implements a strict **zero-cloud-storage, privacy-first** architecture for screen captures, agent vision execution, and chat UI rendering.
+
+### 1. Core Architectural Tenets
+1. **Zero Cloud Storage ($0 Costs, Zero Leakage):**
+   - Raw desktop screenshots stay permanently on the user's Windows Companion PC (`Storage/folder`).
+   - No Cloudinary / AWS S3 dependencies.
+   - PostgreSQL **only** stores file pointers, metadata, and semantic text summaries (`image_path`, `date`, `size`, `format`, `id`, `summary`).
+2. **Shoulder-Surfing Privacy & On-Demand Retrieval:**
+   - Chat UI masks screenshots with an AI summary and a **"View Image" / Click-to-Reveal** button (plus an optional "Reveal All" control).
+   - Images are lazy-loaded on-demand in binary/TCP chunks over WebSocket, preventing shoulder-surfing and network choking.
+3. **Two-Tier Agent Vision Separation:**
+   - **Tier 1 (Nexus Reasoning / Context Distillation):** Captured image base64 $\rightarrow$ dedicated `Image Agent` produces a concise semantic summary $\rightarrow$ passed to `Nexus AI` working agent (preserves context window; saves thousands of vision tokens). Pointer + summary saved to DB.
+   - **Tier 2 (MCP / Coordinate Automation):** Ephemeral in-memory base64 pass-through to tools/MCP strictly for UI coordinates/clicks. **No save to DB**.
+4. **Offline Resilience:**
+   - If the companion is offline when loading past chats, UI displays the stored AI summary with a `[Device Offline - Image Stored Locally]` badge.
+
+### 2. High-Level Image Capture & Retrieval Flow
+```
+[User / Agent] ──> [Backend] ──> [Companion PC] ──> [Local Storage (captures/)]
+                        │
+      ┌─────────────────┴─────────────────┐
+      ▼                                   ▼
+[Tier 1: Image Agent]            [Tier 2: MCP / Tool]
+  - Summarize base64               - Ephemeral coordinate detection
+  - Summary to Nexus AI            - Memory-only (NO DB save)
+  - Save {pointer, summary} to DB
+```
+
+### 3. Chat UI Retrieval Sequence
+```
+[User clicks "View Image"] ──> [Chat UI] ──> [Backend] ──> [Companion (if online)] ──> [Read Local Disk]
+                                                                  │
+[Renders HD Screenshot] <──────────────── [Binary WS Chunks] <────┘
+```
+

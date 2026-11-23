@@ -1,6 +1,7 @@
 import bcrypt from "bcrypt";
 import { prisma } from "./connect.db.js";
 import { generateToken } from "../services/auth/jwt.service.js";
+import { equal } from "node:assert";
 
 type ReturnPayload = {
   success: boolean;
@@ -25,10 +26,10 @@ const CreateUser = async (
     if (!email || !password || !name) {
       throw new Error("Name, email, and password are required!");
     }
-
+    const normalizedEmail = email.trim().toLowerCase();
     // Check if user already exists
-    const existingUser = await prisma.user.findUnique({
-      where: { email },
+    const existingUser = await prisma.user.findFirst({
+      where: { email: { equals: normalizedEmail, mode: "insensitive" } },
     });
     if (existingUser) {
       throw new Error("User with this email already exists!");
@@ -40,7 +41,7 @@ const CreateUser = async (
     const user = await prisma.user.create({
       data: {
         name,
-        email,
+        email: normalizedEmail,
         password: hashedPassword,
         role,
       },
@@ -84,9 +85,9 @@ const LoginUser = async (
     if (!email || !password) {
       throw new Error("Email and password are required!");
     }
-
-    const user = await prisma.user.findUnique({
-      where: { email },
+    const normalizedEmail = email.trim().toLowerCase();
+    const user = await prisma.user.findFirst({
+      where: { email: { equals: normalizedEmail, mode: "insensitive" } },
     });
     if (!user) {
       throw new Error("Invalid email or password!");
@@ -248,11 +249,5 @@ const DeleteUser = async (
   }
 };
 
-export {
-  CreateUser,
-  LoginUser,
-  GetUserById,
-  UpdateUser,
-  DeleteUser,
-};
+export { CreateUser, LoginUser, GetUserById, UpdateUser, DeleteUser };
 export type { ReturnPayload };
