@@ -1,14 +1,7 @@
 "use client";
 import React, { useState } from "react";
 import { useRouter } from "next/navigation";
-import {
-  IconEye,
-  IconEyeClosed,
-  IconLock,
-  IconMail,
-  IconSend,
-} from "@tabler/icons-react";
-import { InputEl, inputStyle } from "./InputEl";
+
 import { SocialButtons } from "./SocialButtons";
 import { apiRequest } from "@/lib/api";
 import { useAuthStore } from "@/store/userData.store";
