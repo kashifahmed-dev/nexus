@@ -12,7 +12,8 @@
     "postinstall": "prisma skills sync || exit 0",
     "test": "npx tsx ./Tests/main.test.ts",
     "production-server": "npm run type && npm run test && npx tsx watch main.server.ts",
-    "upload_vars": "node uploadVars.js"
+    "upload_vars": "node uploadVars.js",
+    "studio": "npx prisma studio"
   },
   "dependencies": {
     "@emailjs/nodejs": "^5.0.2",
