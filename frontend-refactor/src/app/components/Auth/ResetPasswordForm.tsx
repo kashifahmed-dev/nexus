@@ -32,7 +32,7 @@ export const ResetPasswordForm = ({
 
     const res = await apiRequest("/auth/send-otp", {
       method: "POST",
-      body: { email },
+      body: { email, type: "reset" },
     });
 
     if (!res.success) {

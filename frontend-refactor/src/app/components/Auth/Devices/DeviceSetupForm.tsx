@@ -320,7 +320,7 @@ export const DeviceSetupForm = ({ onComplete }: DeviceSetupFormProps) => {
         <a
           href="/downloads/Nexus-Setup-v3.0.0.exe"
           download
-          className="bg-gradient-to-r from-purple-500 to-indigo-600 hover:from-purple-400 hover:to-indigo-500 text-white text-xs font-bold px-4 py-2 rounded-full flex items-center gap-1.5 shadow-lg shadow-purple-950 transition cursor-pointer"
+          className="bg-linear-to-r from-purple-500 to-indigo-600 hover:from-purple-400 hover:to-indigo-500 text-white text-xs font-bold px-4 py-2 rounded-full flex items-center gap-1.5 shadow-lg shadow-purple-950 transition cursor-pointer"
         >
           <IconDownload size={15} />
           <span>Nexus-Setup-v3.0.0</span>

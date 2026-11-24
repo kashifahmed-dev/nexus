@@ -80,6 +80,7 @@ class WebSocketClient {
   }
 
   public disconnect() {
+    console.log("websocket disconnected");
     if (this.reconnectTimer) clearTimeout(this.reconnectTimer);
     if (this.ws) this.ws.close();
     this.ws = null;
