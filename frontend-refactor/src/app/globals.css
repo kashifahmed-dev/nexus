@@ -3,13 +3,23 @@
 @theme inline {
   --font-sans: var(--font-geist-sans), sans-serif;
   --font-shoulders: var(--font-big-shoulders), sans-serif;
+
+  /* Surface Depths */
   --color-brand-base: #080711;
-  --color-brand-surface: #140d24;
-  --color-brand-input: #201538;
+  --color-brand-surface: #120c22;
+  --color-brand-card: #18112e;
+  --color-brand-overlay: #221640;
   --color-brand-border: #4c227b;
+
+  /* Accents & Brand */
   --color-brand: #a855f7;
   --color-brand-hover: #c084fc;
   --color-brand-glow: #d8b4fe;
+
+  /* Zero-Trust Status Colors */
+  --color-status-online: #10b981;
+  --color-status-offline: #ef4444;
+  --color-status-sudo: #f59e0b;
 }
 
 body {
@@ -17,7 +27,23 @@ body {
   background-color: var(--color-brand-base);
   color: #ededed;
   min-height: 100vh;
+  overflow-x: hidden;
 }
-.element {
-  position: fixed;
+
+/* Custom sleek dark scrollbar */
+/* We Add scroll bar with the React UI Animation component for landing page only (for refrence Artcraft.com landing page) */
+/* Temporary design for the scrollbar */
+::-webkit-scrollbar {
+  width: 6px;
+  height: 6px;
+}
+::-webkit-scrollbar-track {
+  background: transparent;
+}
+::-webkit-scrollbar-thumb {
+  background: rgba(168, 85, 247, 0.2);
+  border-radius: 9999px;
+}
+::-webkit-scrollbar-thumb:hover {
+  background: rgba(168, 85, 247, 0.4);
 }

@@ -1,8 +1,8 @@
 "use client";
 
-import React, { Suspense, useState } from "react";
-import Card from "@/app/components/Auth/Card";
-import HeroSection from "@/app/components/Auth/HeroSection";
+import { Suspense, useState } from "react";
+import Card from "@/components/Auth/Card";
+import HeroSection from "@/components/Auth/HeroSection";
 import { useParams } from "next/navigation";
 
 const AuthContent = () => {

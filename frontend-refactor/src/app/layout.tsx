@@ -1,7 +1,7 @@
 import type { Metadata } from "next";
 import { Geist, Big_Shoulders } from "next/font/google";
 import "./globals.css";
-import NavBar from "./components/NavBar";
+import NavBar from "@/components/NavBar";
 import { Suspense } from "react";
 
 const geistSans = Geist({
