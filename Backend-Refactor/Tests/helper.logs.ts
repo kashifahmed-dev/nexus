@@ -5,7 +5,7 @@ export const logSuccess = (msg: string) =>
   console.log(`\x1b[32m  ✔ ${msg}\x1b[0m`);
 
 export const logInfo = (label: string, data: any) =>
-  console.log(`\x1b[36m    [${label}]:\x1b[0m`, data);
+  console.log(`\x1b[36m[${label}]:\x1b[0m`, data);
 
 export const logFail = (failMessage: string) => {
   console.error(`\x1b[31m ❌ ${failMessage} \x1b[0m`);

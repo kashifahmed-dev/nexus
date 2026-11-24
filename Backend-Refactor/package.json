@@ -6,12 +6,13 @@
   "type": "module",
   "scripts": {
     "dev": "npx tsx watch main.server.ts",
+    "server": "npx tsx main.server.ts",
     "type": "npx tsc --noEmit",
     "test-file": "npx tsx ",
     "test-file_watch": "npx tsx watch ",
     "postinstall": "prisma skills sync || exit 0",
     "test": "npx tsx ./Tests/main.test.ts",
-    "production-server": "npm run type && npm run test && npx tsx watch main.server.ts",
+    "production-server": "npm run type && npm run test && npm run server",
     "upload_vars": "node uploadVars.js",
     "studio": "npx prisma studio"
   },

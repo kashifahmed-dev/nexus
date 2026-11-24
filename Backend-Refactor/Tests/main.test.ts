@@ -22,8 +22,11 @@ const MainTestRun = async () => {
     logCase("Testing Zero Trust Test");
     await ZeroTrustTest();
     logAbsoluteSuccess("All Test Finished!");
+    // throw new Error("Test Error log");
+    logCase("The Server is starting now...");
   } catch (error: any) {
     logAbsoluteFail("Main Test Failed");
+    logAbsoluteFail("The Server Could not be started yet");
     logFail(error.message);
     process.exitCode = 1;
   }
