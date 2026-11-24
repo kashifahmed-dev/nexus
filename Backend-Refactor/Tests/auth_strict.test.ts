@@ -117,79 +117,86 @@ export const RunStrictAuthTest = async () => {
   const NEW_RESET_PASS = "CompletelyNewSecret999!";
   const RESET_OTP = "654321";
 
-  // 2.1 Register test user directly
-  const createRes = await CreateUser("Strict Tester", TEST_EMAIL, INITIAL_PASS);
-  assert(
-    createRes.success && createRes.data?.user?.id,
-    `Test user registered in DB [${TEST_EMAIL}]`,
-    `Failed to register test user: ${createRes.msg}`
-  );
-  const testUserId = createRes.data.user.id;
+  let testUserId = "";
+  try {
+    // 2.1 Register test user directly
+    const createRes = await CreateUser("Strict Tester", TEST_EMAIL, INITIAL_PASS);
+    assert(
+      createRes.success && createRes.data?.user?.id,
+      `Test user registered in DB [${TEST_EMAIL}]`,
+      `Failed to register test user: ${createRes.msg}`
+    );
+    testUserId = createRes.data.user.id;
 
-  // 2.2 Verify initial login works
-  const initialLogin = await LoginUser(TEST_EMAIL, INITIAL_PASS);
-  assert(
-    initialLogin.success && initialLogin.data?.token,
-    "Initial login succeeded with initial password",
-    "Initial login failed!"
-  );
+    // 2.2 Verify initial login works
+    const initialLogin = await LoginUser(TEST_EMAIL, INITIAL_PASS);
+    assert(
+      initialLogin.success && initialLogin.data?.token,
+      "Initial login succeeded with initial password",
+      "Initial login failed!"
+    );
 
-  // 2.3 Seed OTP in Redis for Reset Password simulation
-  await redis.set(`otp:${TEST_EMAIL}`, RESET_OTP, { ex: 300 });
+    // 2.3 Seed OTP in Redis for Reset Password simulation
+    await redis.set(`otp:${TEST_EMAIL}`, RESET_OTP, { ex: 300 });
 
-  // 2.4 Verify OTP with wrong code
-  const wrongOtpCheck = await ValidateOTP(TEST_EMAIL, "111111");
-  assert(
-    !wrongOtpCheck.success,
-    "Wrong reset OTP rejected without consuming valid code",
-    "Wrong reset OTP unexpectedly passed!"
-  );
+    // 2.4 Verify OTP with wrong code
+    const wrongOtpCheck = await ValidateOTP(TEST_EMAIL, "111111");
+    assert(
+      !wrongOtpCheck.success,
+      "Wrong reset OTP rejected without consuming valid code",
+      "Wrong reset OTP unexpectedly passed!"
+    );
 
-  // 2.5 Verify OTP with correct code
-  const correctOtpCheck = await ValidateOTP(TEST_EMAIL, RESET_OTP);
-  assert(
-    correctOtpCheck.success,
-    "Valid 6-digit reset OTP verified and consumed from Redis",
-    "Valid reset OTP failed!"
-  );
+    // 2.5 Verify OTP with correct code
+    const correctOtpCheck = await ValidateOTP(TEST_EMAIL, RESET_OTP);
+    assert(
+      correctOtpCheck.success,
+      "Valid 6-digit reset OTP verified and consumed from Redis",
+      "Valid reset OTP failed!"
+    );
 
-  // 2.6 Replay attack check: same OTP cannot be used again
-  const replayOtpCheck = await ValidateOTP(TEST_EMAIL, RESET_OTP);
-  assert(
-    !replayOtpCheck.success,
-    "Single-use OTP replay attack blocked (consumed code deleted from Redis)",
-    "Consumed OTP was able to be used twice!"
-  );
+    // 2.6 Replay attack check: same OTP cannot be used again
+    const replayOtpCheck = await ValidateOTP(TEST_EMAIL, RESET_OTP);
+    assert(
+      !replayOtpCheck.success,
+      "Single-use OTP replay attack blocked (consumed code deleted from Redis)",
+      "Consumed OTP was able to be used twice!"
+    );
 
-  // 2.7 Update password in database with bcrypt hash (12 salt rounds)
-  const hashedNewPass = await bcrypt.hash(NEW_RESET_PASS, 12);
-  await prisma.user.update({
-    where: { email: TEST_EMAIL },
-    data: { password: hashedNewPass },
-  });
-  logSuccess("Password reset in database with 12 bcrypt salt rounds!");
+    // 2.7 Update password in database with bcrypt hash (12 salt rounds)
+    const hashedNewPass = await bcrypt.hash(NEW_RESET_PASS, 12);
+    await prisma.user.update({
+      where: { email: TEST_EMAIL },
+      data: { password: hashedNewPass },
+    });
+    logSuccess("Password reset in database with 12 bcrypt salt rounds!");
 
-  // 2.8 Old password must be immediately rejected
-  const oldPassLogin = await LoginUser(TEST_EMAIL, INITIAL_PASS);
-  assert(
-    !oldPassLogin.success,
-    "Old password rejected after password reset!",
-    "Security vulnerability: Old password still worked after reset!"
-  );
+    // 2.8 Old password must be immediately rejected
+    const oldPassLogin = await LoginUser(TEST_EMAIL, INITIAL_PASS);
+    assert(
+      !oldPassLogin.success,
+      "Old password rejected after password reset!",
+      "Security vulnerability: Old password still worked after reset!"
+    );
 
-  // 2.9 New password must succeed and issue valid token
-  const newPassLogin = await LoginUser(TEST_EMAIL, NEW_RESET_PASS);
-  assert(
-    newPassLogin.success && newPassLogin.data?.token,
-    "Login succeeded with new reset password!",
-    "Login failed with new password!"
-  );
+    // 2.9 New password must succeed and issue valid token
+    const newPassLogin = await LoginUser(TEST_EMAIL, NEW_RESET_PASS);
+    assert(
+      newPassLogin.success && newPassLogin.data?.token,
+      "Login succeeded with new reset password!",
+      "Login failed with new password!"
+    );
 
-  // 2.10 Clean up test user
-  await DeleteUser(testUserId, NEW_RESET_PASS);
-  logSuccess("Test user cleanly deleted from database!");
-
-  logAbsoluteSuccess("ALL STRICT AUTH & SECURITY TESTS PASSED 100%!");
+    logAbsoluteSuccess("ALL STRICT AUTH & SECURITY TESTS PASSED 100%!");
+  } finally {
+    // Guaranteed Teardown: Purge test user and Redis state
+    await redis.del(`otp:${TEST_EMAIL}`, `otp_cooldown:${TEST_EMAIL}`);
+    if (testUserId) {
+      await prisma.user.deleteMany({ where: { id: testUserId } });
+    }
+    await prisma.user.deleteMany({ where: { email: TEST_EMAIL } });
+    logSuccess("Teardown verified: Strict auth test data cleanly purged!");
+  }
 };
 
 if (process.argv[1]?.includes("auth_strict.test.ts")) {

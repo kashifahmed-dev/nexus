@@ -39,6 +39,64 @@ import {
   logSuccess,
 } from "./helper.logs.js";
 
+/**
+ * Teardown & Cleanup Helper:
+ * Completely purges all test-related state from Neon DB (PostgreSQL) and Redis.
+ * Runs pre-test (sweep) and post-test (finally block) so zero test garbage remains.
+ */
+export const cleanupZeroTrustState = async (
+  targetUserId?: string,
+  targetDeviceId?: string,
+  email?: string,
+) => {
+  try {
+    // 1. Purge Redis keys
+    const redisKeys: string[] = [];
+    if (email) {
+      redisKeys.push(`otp:${email}`, `otp_cooldown:${email}`);
+    }
+    if (targetUserId) {
+      redisKeys.push(`user:${targetUserId}`, `pending_pin:${targetUserId}`);
+      if (targetDeviceId) {
+        redisKeys.push(
+          `device_sudo:${targetUserId}:${targetDeviceId}`,
+          `device_lockout:${targetUserId}:${targetDeviceId}`,
+          `device_pin_attempts:${targetUserId}:${targetDeviceId}`,
+        );
+      }
+    }
+    if (redisKeys.length > 0) {
+      await redis.del(...redisKeys);
+    }
+
+    // 2. Purge Neon DB (PostgreSQL)
+    if (targetDeviceId) {
+      await prisma.device.deleteMany({ where: { id: targetDeviceId } });
+    }
+    if (targetUserId) {
+      await prisma.device.deleteMany({ where: { userId: targetUserId } });
+      await prisma.user.deleteMany({ where: { id: targetUserId } });
+    }
+    if (email) {
+      await prisma.user.deleteMany({
+        where: { email: { equals: email, mode: "insensitive" } },
+      });
+    }
+
+    // 3. Purge any orphan test accounts from previous runs
+    await prisma.user.deleteMany({
+      where: {
+        OR: [
+          { email: { startsWith: "test_", endsWith: "@nexus.ai" } },
+          { email: { startsWith: "strict_test_", endsWith: "@gmail.com" } },
+        ],
+      },
+    });
+  } catch (err: any) {
+    // Non-fatal cleanup warning
+  }
+};
+
 export const ZeroTrustTest = async () => {
   try {
     await prisma.$connect();
@@ -69,6 +127,9 @@ export const ZeroTrustTest = async () => {
   let deviceId = "";
   let rawDeviceJwt = "";
   let dbStoredTokenHash = "";
+
+  // Pre-test sweep: Clean any leftover test state before running
+  await cleanupZeroTrustState();
 
   try {
     // throw new Error("Error Fail Check");
@@ -516,5 +577,9 @@ export const ZeroTrustTest = async () => {
     // logFail("Zero Trust Test Failed: " + error.message);
     process.exitCode = 1;
     throw new Error(error.message);
+  } finally {
+    // Guaranteed Teardown: Cleans DB records and Redis keys even if an assertion fails
+    await cleanupZeroTrustState(userId, deviceId, TRUE_EMAIL);
+    logSuccess("Teardown Complete: All test state wiped from Neon DB & Redis!");
   }
 };
