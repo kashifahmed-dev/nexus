@@ -4,6 +4,8 @@ import cors from "cors";
 import authRoutes from "./routes/auth.route.js";
 import deviceRoutes from "./routes/device.routes.js";
 import { normalResponse } from "./helpers/response.helper.js";
+import { logFail, logInfo } from "../../Tests/helper.logs.js";
+import globalErrorHandler from "./handlers/error.handler.js";
 
 dotenv.config();
 const app = express();
@@ -29,12 +31,25 @@ app.use(
 
 app.use((req, res, next) => {
   const start = Date.now();
-  res.on("finish", () => {
-    const duration = Date.now() - start;
-    console.log(
-      `[HTTP] ${req.method} ${req.originalUrl} ${res.statusCode} - ${duration}ms`,
+  const time = new Date().toLocaleTimeString();
+  logInfo(
+    "Handling Request",
+    `[${time}] | ${req.method} | ${req.originalUrl} | ${JSON.stringify(req.body)}`,
+  );
+  res.on("error", (err) => {
+    logFail(
+      `[HTTP ERROR] ${req.method},${req.originalUrl},${res.statusCode}, Error: ${err}`,
     );
   });
+  res.on("finish", () => {
+    const duration = Date.now() - start;
+    const endTime = new Date().toLocaleTimeString();
+    logInfo(
+      "Outgoing Reqeust",
+      `[${endTime}] | ${req.method} | ${req.originalUrl} | ${res.statusCode}  | ${duration}ms`,
+    );
+  });
+
   next();
 });
 app.use(
@@ -66,7 +81,7 @@ app.get("/api/health", async (req, res) => {
   });
 });
 
-// --- 2. TEST ROUTES ---
+// --- 2. TEST TOOL ROUTE ---
 app.post("/api/test/tool", async (req, res) => {
   try {
     const { allTools } = await import("../AI/Tools/main.tool.js");
@@ -89,31 +104,32 @@ app.post("/api/test/tool", async (req, res) => {
 
 app.use("/api/auth", authRoutes);
 app.use("/api/devices", deviceRoutes);
-app.use((req, res) => {
-  return normalResponse(res, 404, {
-    success: false,
-    msg: `Route ${req.method} ${req.originalUrl} not found.`,
-    data: null,
-  });
+
+app.use((req, res, next) => {
+  const err: any = new Error(
+    `Route ${req.method} ${req.originalUrl} not found.`,
+  );
+  err.status = 404;
+  next(err); // 👈 Hands it to globalErrorHandler!
 });
-app.use(
-  (
-    err: any,
-    req: express.Request,
-    res: express.Response,
-    next: express.NextFunction,
-  ) => {
-    console.error(
-      `[CRITICAL ERROR] ${req.method} ${req.url}:`,
-      err.stack || err.message,
-    );
+// app.use(
+//   (
+//     err: any,
+//     req: express.Request,
+//     res: express.Response,
+//     next: express.NextFunction,
+//   ) => {
+//     console.error(
+//       `[CRITICAL ERROR] ${req.method} ${req.url}:`,
+//       err.stack || err.message,
+//     );
 
-    return normalResponse(res, err.status || 500, {
-      success: false,
-      msg: err.message || "An unexpected server error occurred.",
-      data: null,
-    });
-  },
-);
-
+//     return normalResponse(res, err.status || 500, {
+//       success: false,
+//       msg: err.message || "An unexpected server error occurred.",
+//       data: null,
+//     });
+//   },
+// );
+app.use(globalErrorHandler);
 export default app;
