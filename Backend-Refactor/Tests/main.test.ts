@@ -7,6 +7,7 @@ import {
   logSuccess,
 } from "./helper.logs.js";
 import { ZeroTrustTest } from "./zerotrust.test.js";
+import { RunStrictAuthTest } from "./auth_strict.test.js";
 
 // ANSI Color Helpers for Clean Terminal Output
 
@@ -14,6 +15,9 @@ const MainTestRun = async () => {
   try {
     logCase("Testing Keys In ENV Variables Test");
     await EnvVarCheck(env);
+
+    logCase("Testing Strict Auth & Email Validation Test");
+    await RunStrictAuthTest();
 
     logCase("Testing Zero Trust Test");
     await ZeroTrustTest();
