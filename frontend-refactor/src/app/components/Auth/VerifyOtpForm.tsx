@@ -95,6 +95,11 @@ export const VerifyOtpForm = ({
       <p className="text-xs text-purple-200/80 text-center mb-1 leading-relaxed">
         Enter the 6-digit verification code sent to <br />
         <span className="text-white font-medium">{userData.email}</span>
+        <span className="block text-[11px] text-purple-300/60 mt-1">
+          (Can&apos;t find it? Be sure to check your{" "}
+          <span className="text-red-200/50 font-bold">SPAM</span> or junk
+          folder)
+        </span>
       </p>
 
       <InputEl
