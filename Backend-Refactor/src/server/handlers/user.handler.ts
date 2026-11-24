@@ -2,6 +2,7 @@ import { Request, Response } from "express";
 import { CreateUser, LoginUser } from "../../DB/User.db.js";
 import { ValidateOTP } from "../../services/auth/email.service.js";
 import { normalResponse } from "../helpers/response.helper.js";
+import { isValidGmail } from "../helpers/email.helper.js";
 import bcrypt from "bcrypt";
 import { prisma } from "../../DB/connect.db.js";
 export const loginHandler = async (req: Request, res: Response) => {
@@ -21,6 +22,14 @@ export const loginHandler = async (req: Request, res: Response) => {
  */
 export const registerUserHandler = async (req: Request, res: Response) => {
   const { name, email, password, otp, role } = req.body;
+
+  if (!isValidGmail(email)) {
+    return normalResponse(res, 400, {
+      success: false,
+      msg: "Invalid Gmail address! Only letters, numbers, and periods (6–30 characters) are allowed.",
+      data: null,
+    });
+  }
 
   const otpCheck = await ValidateOTP(email, otp);
   if (!otpCheck.success) {
