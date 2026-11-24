@@ -3,6 +3,7 @@ import React, { useEffect, useState } from "react";
 import { useRouter } from "next/navigation";
 import { InputEl, inputStyle } from "./InputEl";
 import { apiRequest } from "@/lib/api";
+import { useAuthStore, User } from "@/store/userData.store";
 
 type VerifyOtpFormProps = {
   userData: { name: string; email: string; password: string };
@@ -64,15 +65,19 @@ export const VerifyOtpForm = ({
       return;
     }
 
-    const res = await apiRequest<{ token?: string }>("/auth/register", {
-      method: "POST",
-      body: {
-        name: userData.name,
-        email: userData.email,
-        password: userData.password,
-        otp,
+    const res = await apiRequest<{ token?: string; user: User }>(
+      "/auth/register",
+      {
+        method: "POST",
+        body: {
+          name: userData.name,
+          email: userData.email,
+          password: userData.password,
+          otp,
+        },
       },
-    });
+    );
+    console.log(res);
 
     if (!res.success) {
       onError(res.msg || "Invalid verification code");
@@ -82,7 +87,7 @@ export const VerifyOtpForm = ({
 
     onSuccess("Account created successfully! Welcome to Nexus.");
     if (res.data?.token) {
-      localStorage.setItem("nexus_token", res.data.token);
+      useAuthStore.getState().setAuth(res.data.token, res.data.user);
     }
     setTimeout(() => {
       router.push("/device-setup");
