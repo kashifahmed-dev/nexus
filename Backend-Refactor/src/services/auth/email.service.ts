@@ -15,33 +15,43 @@ const RETRY_SECONDS = 60 * 1000; //Calcualte at first runtime
 /**
  * Helper to dispatch the EmailJS template
  */
-const sendEmail = async (
-  toEmail: string,
-  otp: string,
-): Promise<ReturnPayload> => {
+const sendEmail = async (toEmail: string, otp: string) => {
   try {
-    const templateParams = {
-      email: toEmail,
-      passcode: otp,
-    };
-
-    const response = await emailjs.send(
-      env.EMAILJS_SERVICE_ID!,
-      env.EMAILJS_OTP_TEMPLATE_ID!,
-      templateParams,
-      {
-        publicKey: env.EMAILJS_PUBLIC_KEY!,
-        privateKey: env.EMAILJS_PRIVATE_KEY!,
+    const response = await fetch("https://api.brevo.com/v3/smtp/email", {
+      method: "POST",
+      headers: {
+        accept: "application/json",
+        "api-key": env.BREVO_API_KEY!,
+        "content-type": "application/json",
       },
-    );
-
+      body: JSON.stringify({
+        sender: {
+          name: "Nexus PC AI",
+          email: env.BREVO_SENDER_EMAIL,
+        },
+        to: [{ email: toEmail }],
+        templateId: env.BREVO_OTP_TEMPLATE_ID,
+        params: {
+          passcode: otp,
+          otp: otp,
+          code: otp,
+        },
+      }),
+    });
+    if (!response.ok) {
+      const errorData = (await response.json().catch(() => ({}))) as any;
+      throw new Error(
+        errorData.message ||
+          `Brevo request failed with status ${response.status}`,
+      );
+    }
     return {
       success: true,
       msg: "OTP sent successfully to your email!",
-      data: response,
+      data: null,
     };
   } catch (error: any) {
-    console.error("[EMAIL SERVICE] Error sending email:", error);
+    console.error("[BREVO EMAIL SERVICE] Error sending email:", error.message);
     return {
       success: false,
       msg: error.message || "Failed to send email. Please try again.",
@@ -49,6 +59,40 @@ const sendEmail = async (
     };
   }
 };
+// const sendEmail = async (
+//   toEmail: string,
+//   otp: string,
+// ): Promise<ReturnPayload> => {
+//   try {
+//     const templateParams = {
+//       email: toEmail,
+//       passcode: otp,
+//     };
+
+//     const response = await emailjs.send(
+//       env.EMAILJS_SERVICE_ID!,
+//       env.EMAILJS_OTP_TEMPLATE_ID!,
+//       templateParams,
+//       {
+//         publicKey: env.EMAILJS_PUBLIC_KEY!,
+//         privateKey: env.EMAILJS_PRIVATE_KEY!,
+//       },
+//     );
+
+//     return {
+//       success: true,
+//       msg: "OTP sent successfully to your email!",
+//       data: response,
+//     };
+//   } catch (error: any) {
+//     console.error("[EMAIL SERVICE] Error sending email:", error);
+//     return {
+//       success: false,
+//       msg: error.message || "Failed to send email. Please try again.",
+//       data: null,
+//     };
+//   }
+// };
 
 /**
  * 1. Generates a 6-digit OTP, stores it in Redis with 15-minute TTL, and sends the email
@@ -94,13 +138,12 @@ const SendOTPEmail = async (
     if (!otp) {
       otp = crypto.randomInt(100000, 1000000).toString();
     }
-    // 2. Lock the 60-second cooldown & store OTP for 15 minutes
+
     await redis.set(`otp_cooldown:${normalizedEmail}`, "1", { ex: 60 });
     await redis.set(`otp:${normalizedEmail}`, otp, { ex: OTP_TTL_SECONDS });
-    // 3. Send Email
+
     const emailResult = await sendEmail(normalizedEmail, String(otp));
     if (!emailResult.success) {
-      // Release cooldown if sending failed
       await redis.del(`otp_cooldown:${normalizedEmail}`);
       return emailResult;
     }
