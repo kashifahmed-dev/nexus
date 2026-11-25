@@ -19,8 +19,8 @@ const router = Router();
 
 router.post("/login", rateLimiter(10), loginHandler);
 router.post("/send-otp", rateLimiter(10), sendOptHandler);
-router.post("/register", registerUserHandler);
-router.post("/reset-password", resetPasswordHandler);
+router.post("/register", rateLimiter(5), registerUserHandler);
+router.post("/reset-password", rateLimiter(5), resetPasswordHandler);
 
 router.get("/me", userAuth, async (req: any, res) => {
   return normalResponse(res, 200, {
