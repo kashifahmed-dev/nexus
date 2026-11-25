@@ -1,5 +1,5 @@
 "use client";
-import DeviceSetupForm from "@/components/Auth/Devices/DeviceSetupForm";
+import DeviceSetupForm from "@/components/auth/Devices/DeviceSetupForm";
 import { useRouter } from "next/navigation";
 
 export default function DeviceSetupPage() {
