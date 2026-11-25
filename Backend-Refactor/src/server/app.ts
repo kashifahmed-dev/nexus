@@ -6,6 +6,8 @@ import deviceRoutes from "./routes/device.routes.js";
 import { normalResponse } from "./helpers/response.helper.js";
 import { logFail, logInfo } from "../../Tests/helper.logs.js";
 import globalErrorHandler from "./handlers/error.handler.js";
+import { env } from "../../configs/env.config.js";
+import { rateLimiter } from "./middlewares/rate_limiter.middleware.js";
 
 dotenv.config();
 const app = express();
@@ -30,24 +32,32 @@ app.use(
 );
 
 app.use((req, res, next) => {
+  const isDevMode = env.NODE_ENV !== "production";
+
   const start = Date.now();
+
   const time = new Date().toLocaleTimeString();
-  logInfo(
-    "Handling Request",
-    `[${time}] | ${req.method} | ${req.originalUrl} | ${JSON.stringify(req.body)}`,
-  );
-  res.on("error", (err) => {
-    logFail(
-      `[HTTP ERROR] ${req.method},${req.originalUrl},${res.statusCode}, Error: ${err}`,
+  if (isDevMode)
+    logInfo(
+      "Handling Request",
+      `[${time}] | ${req.method} | ${req.originalUrl} | ${JSON.stringify(req.body)}`,
     );
+
+  res.on("error", (err) => {
+    if (isDevMode)
+      logFail(
+        `[HTTP ERROR] ${req.method},${req.originalUrl},${res.statusCode}, Error: ${err}`,
+      );
   });
   res.on("finish", () => {
-    const duration = Date.now() - start;
-    const endTime = new Date().toLocaleTimeString();
-    logInfo(
-      "Outgoing Reqeust",
-      `[${endTime}] | ${req.method} | ${req.originalUrl} | ${res.statusCode}  | ${duration}ms`,
-    );
+    if (isDevMode) {
+      const duration = Date.now() - start;
+      const endTime = new Date().toLocaleTimeString();
+      logInfo(
+        "Outgoing Reqeust",
+        `[${endTime}] | ${req.method} | ${req.originalUrl} | ${res.statusCode}  | ${duration}ms`,
+      );
+    }
   });
 
   next();
@@ -73,31 +83,12 @@ app.use(
 );
 
 // --- 1. HEALTH CHECK ---
-app.get("/api/health", async (req, res) => {
+app.get("/api/health", rateLimiter(1, 60), async (req, res) => {
   res.status(200).json({
     success: true,
     message: "Health check successful",
     data: null,
   });
-});
-
-// --- 2. TEST TOOL ROUTE ---
-app.post("/api/test/tool", async (req, res) => {
-  try {
-    const { allTools } = await import("../AI/Tools/main.tool.js");
-    const { toolName, args } = req.body;
-    const userId = "6ad1b5dd794761c0ce9913c9";
-    const deviceId = "6aef187f8db9a2da7b351cb5";
-    const ctx = { runId: `test_${Date.now()}`, userId, deviceId };
-    const tool = (allTools as any)[toolName];
-    if (!tool) {
-      return res.status(404).json({ error: `Tool '${toolName}' not found` });
-    }
-    const result = await tool.callFunc(args, ctx);
-    return res.status(200).json({ success: true, result });
-  } catch (err: any) {
-    return res.status(500).json({ success: false, error: err.message });
-  }
 });
 
 // MAIN ROUTES...

@@ -1,7 +1,7 @@
 "use client";
 import { useState } from "react";
-import { LoginForm } from "./LoginForm";
 import { RegisterForm } from "./RegisterForm";
+import { LoginForm } from "./LoginForm";
 import { VerifyOtpForm } from "./VerifyOtpForm";
 import { ResetPasswordForm } from "./ResetPasswordForm";
 
