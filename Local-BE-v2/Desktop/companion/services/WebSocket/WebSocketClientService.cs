@@ -49,7 +49,7 @@ public class WebSocketClientService : BackgroundService
                     }
                 }, stoppingToken);
 
-                string? token = await LoadDeviceTokenAsync();
+                string? token = TokenService.Load().data;
                 if (!string.IsNullOrEmpty(token))
                 {
                     Console.WriteLine("[WS] Found saved device token. Authenticating...");
