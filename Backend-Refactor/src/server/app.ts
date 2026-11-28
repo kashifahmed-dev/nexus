@@ -103,24 +103,6 @@ app.use((req, res, next) => {
   err.status = 404;
   next(err); // 👈 Hands it to globalErrorHandler!
 });
-// app.use(
-//   (
-//     err: any,
-//     req: express.Request,
-//     res: express.Response,
-//     next: express.NextFunction,
-//   ) => {
-//     console.error(
-//       `[CRITICAL ERROR] ${req.method} ${req.url}:`,
-//       err.stack || err.message,
-//     );
 
-//     return normalResponse(res, err.status || 500, {
-//       success: false,
-//       msg: err.message || "An unexpected server error occurred.",
-//       data: null,
-//     });
-//   },
-// );
 app.use(globalErrorHandler);
 export default app;
