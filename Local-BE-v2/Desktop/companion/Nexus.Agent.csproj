@@ -3,7 +3,7 @@
   <PropertyGroup>
     <AssemblyName>nexus</AssemblyName>
     <ApplicationManifest>app.manifest</ApplicationManifest>
-    <TargetFramework>net8.0-windows</TargetFramework>
+    <TargetFramework>net10.0-windows</TargetFramework>
     <Nullable>enable</Nullable>
     <ImplicitUsings>enable</ImplicitUsings>
     <OutputType>Exe</OutputType>
