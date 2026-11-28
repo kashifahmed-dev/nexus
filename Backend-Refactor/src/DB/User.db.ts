@@ -2,11 +2,12 @@ import bcrypt from "bcrypt";
 import { prisma } from "./connect.db.js";
 import { generateToken } from "../services/auth/jwt.service.js";
 import { equal } from "node:assert";
+import { User } from "@prisma/client";
 
-type ReturnPayload = {
+type ReturnPayload<T = any> = {
   success: boolean;
   msg: string;
-  data: any | null;
+  data: T;
 };
 
 /**
@@ -117,6 +118,13 @@ const LoginUser = async (
   }
 };
 
+type SafeUserType = {
+  id: string;
+  name: string;
+  email: string;
+  role: string;
+  devices?: any[];
+};
 /**
  * 3. Fetch user details by ID (optionally includes their linked devices)
  * @param userId
@@ -125,7 +133,7 @@ const LoginUser = async (
 const GetUserById = async (
   userId: string,
   includeDevices: boolean = false,
-): Promise<ReturnPayload> => {
+): Promise<ReturnPayload<SafeUserType | null>> => {
   try {
     if (!userId) throw new Error("User ID is required!");
 
