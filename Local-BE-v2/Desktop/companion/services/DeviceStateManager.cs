@@ -11,6 +11,7 @@ public static class DeviceStateManager
 
     public static bool IsServiceEnabled { get; set; } = true;
     public static bool IsConnectedToBackend { get; set; } = false;
+    public static bool IsPaired { get; set; } = false; // Later return the !string.IsNullOrWhiteSpace(TokenService.Load())
     public static string PairingError { get; set; } = "";
 
     public static void ClearPairingCode()
