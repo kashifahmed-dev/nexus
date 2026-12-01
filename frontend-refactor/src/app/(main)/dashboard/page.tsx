@@ -1,11 +1,7 @@
-import Sidebar from "@/components/ui/Sidebar";
+import React from "react";
 
-export default function DashboardPage() {
-  return (
-    <main className="flex min-h-0 flex-1 gap-6 p-6">
-      <section className="flex-1 rounded-3xl bg-brand-surface p-8">
-        Dashboard content
-      </section>
-    </main>
-  );
-}
+const DashboardPage = () => {
+  return <div>Dashboard Page here ..</div>;
+};
+
+export default DashboardPage;
