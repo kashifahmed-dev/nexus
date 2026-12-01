@@ -2,12 +2,7 @@ import bcrypt from "bcrypt";
 import { redis } from "../../DB/redis.db.js";
 import { prisma } from "../../DB/connect.db.js";
 import { env } from "../../../configs/env.config.js";
-
-type ReturnPayload = {
-  success: boolean;
-  msg: string;
-  data: any | null;
-};
+import { ReturnPayload } from "../../Types/Types.js";
 
 /**
  * Real Params Comes from ENV

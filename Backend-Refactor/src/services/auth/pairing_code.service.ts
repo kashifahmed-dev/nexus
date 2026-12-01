@@ -1,11 +1,6 @@
 import redis from "../../DB/redis.db.js";
-
-type ReturnPayload = {
-  success: boolean;
-  msg: string;
-  data: any | null;
-};
-
+import { ReturnPayload } from "../../Types/Types.js";
+// import { ReturnPayload } from "../../Types/Types.js";
 /**
  * Generates a clean, human-readable 6-character uppercase pairing code
  * Example: 'A9B2X4'

@@ -3,12 +3,7 @@ import { prisma } from "./connect.db.js";
 import { generateToken } from "../services/auth/jwt.service.js";
 import { equal } from "node:assert";
 import { User } from "@prisma/client";
-
-type ReturnPayload<T = any> = {
-  success: boolean;
-  msg: string;
-  data: T;
-};
+import { ReturnPayload } from "../Types/Types.js";
 
 /**
  * 1. Register a new user with hashed password
