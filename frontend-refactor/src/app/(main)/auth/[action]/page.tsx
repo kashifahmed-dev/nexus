@@ -9,7 +9,6 @@ const AuthContent = () => {
   const param = useParams<{ action: string }>();
 
   // 1. Determine initial mode from URL param
-  // 1. Determine initial mode from URL param
   const initialMode =
     param?.action === "register"
       ? "Register"
