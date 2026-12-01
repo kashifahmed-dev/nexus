@@ -1,11 +1,13 @@
 namespace Nexus.Agent.Services.Websocket;
 
 using Nexus.Agent.Models;
+
 using System.Net.WebSockets;
 using System.Text;
 using System.Text.Json;
 using Microsoft.Extensions.Hosting;
 using System.Text.Json.Nodes;
+using Nexus.Agent.Services.Websocket.Helpers;
 
 public class WebSocketClientService : BackgroundService
 {
@@ -112,7 +114,7 @@ public class WebSocketClientService : BackgroundService
 
         while (ws.State == WebSocketState.Open && !ct.IsCancellationRequested)
         {
-            var ms = new MemoryStream();
+            using var ms = new MemoryStream();
             WebSocketReceiveResult result;
             do
             {
@@ -131,34 +133,40 @@ public class WebSocketClientService : BackgroundService
                 string? type = json?["type"]?.GetValue<string>();
                 if (type == "PairingSuccess")
                 {
-                    string? newToken = json?["token"]?.GetValue<string>() ?? json?["deviceToken"]?.GetValue<string>();
-                    if (!string.IsNullOrEmpty(newToken))
-                    {
-                        await SaveDeviceTokenAsync(newToken);
-                        DeviceStateManager.ClearPairingCode();
-                        DeviceStateManager.PairingError = "";
-                        Console.WriteLine("[WS] Pairing confirmed and saved to disk!");
-                        await SendJsonAsync(ws, new
-                        {
-                            type = "device_status",
-                            service = DeviceStateManager.IsServiceEnabled,
-                            ipAddress = DeviceStateManager.GetLocalIpAddress()
-                        }, ct);
-                        Console.WriteLine($"[WS] Broadcasted device_status after pairing (IP: {DeviceStateManager.GetLocalIpAddress()})");
-                    }
+                    // string? newToken = json?["token"]?.GetValue<string>() ?? json?["deviceToken"]?.GetValue<string>();
+                    // if (!string.IsNullOrEmpty(newToken))
+                    // {
+                    //     await SaveDeviceTokenAsync(newToken);
+                    //     DeviceStateManager.ClearPairingCode();
+                    //     DeviceStateManager.PairingError = "";
+                    //     Console.WriteLine("[WS] Pairing confirmed and saved to disk!");
+                    //     await SendJsonAsync(ws, new
+                    //     {
+                    //         type = "device_status",
+                    //         service = DeviceStateManager.IsServiceEnabled,
+                    //         ipAddress = DeviceStateManager.GetLocalIpAddress()
+                    //     }, ct);
+                    //     Console.WriteLine($"[WS] Broadcasted device_status after pairing (IP: {DeviceStateManager.GetLocalIpAddress()})");
+                    // }
+                    await AuthClient.HandlePairingSuccessAsync(json, ct);
+                    continue;
                 }
                 else if (type == "PairingFailed")
                 {
-                    string errMsg = json?["message"]?.GetValue<string>() ?? "Pairing failed";
-                    Console.WriteLine($"[WS] Pairing failed: {errMsg}");
-                    DeviceStateManager.PairingError = errMsg;
+                    // string errMsg = json?["message"]?.GetValue<string>() ?? "Pairing failed";
+                    // Console.WriteLine($"[WS] Pairing failed: {errMsg}");
+                    // DeviceStateManager.PairingError = errMsg;
+                    AuthClient.HandlePairingFailed(json);
+                    continue;
                 }
 
                 else if (type == "RevokeResponse")
                 {
-                    Console.WriteLine("[WS] Device revoke confirmed by cloud backend");
-                    await SaveDeviceTokenAsync("");
-                    DeviceStateManager.ClearPairingCode();
+                    // Console.WriteLine("[WS] Device revoke confirmed by cloud backend");
+                    // await SaveDeviceTokenAsync("");
+                    // DeviceStateManager.ClearPairingCode();
+                    AuthClient.HandleRevokeResponse();
+                    continue;
                 }
                 else if (type == "kill_task")
                 {
