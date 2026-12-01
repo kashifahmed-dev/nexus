@@ -89,8 +89,8 @@ export class WebSocketService {
       }
 
       const token = rawToken.substring(7);
-      const decodedToken: any = verifyToken(token);
-      if (!decodedToken.success || !decodedToken.token) {
+      const decodedToken = verifyToken(token);
+      if (!decodedToken.success || !decodedToken.token_data) {
         return res.status(401).json({
           success: false,
           message: "Unauthorized: Invalid or expired token",
@@ -98,9 +98,9 @@ export class WebSocketService {
       }
 
       const userId = (
-        decodedToken.token.userId || decodedToken.token.id
+        decodedToken.token_data.userId || decodedToken.token_data.id
       )?.toString();
-      const deviceId = decodedToken.token.deviceId?.toString();
+      const deviceId = decodedToken.token_data.deviceId?.toString();
       if (!userId || !deviceId) {
         return res.status(400).json({
           success: false,
@@ -108,12 +108,12 @@ export class WebSocketService {
         });
       }
 
-      // 1. Remove device using Prisma
+      // Remove device using Prisma
       await prisma.device.deleteMany({
         where: { id: deviceId, userId },
       });
 
-      // 2. Disconnect socket if online
+      // Disconnect socket if online
       const userDevices = deviceClients.get(userId);
       const activeSession = userDevices?.get(deviceId);
       if (activeSession) {
@@ -128,7 +128,7 @@ export class WebSocketService {
         userDevices?.delete(deviceId);
       }
 
-      // 3. Notify browser tabs
+      // Notify browser tabs
       WebSocketService.sendToClient(userId, {
         type: "device_removed",
         deviceId,
@@ -159,12 +159,12 @@ export class WebSocketService {
     }
 
     try {
-      // 1. Remove device using Prisma
+      // Remove device using Prisma
       await prisma.device.deleteMany({
         where: { id: deviceId, userId },
       });
 
-      // 2. Disconnect socket if the companion is currently connected
+      //  Disconnect socket if the companion is currently connected
       const userDevices = deviceClients.get(userId);
       const activeSession = userDevices?.get(deviceId);
       if (activeSession) {
@@ -179,7 +179,7 @@ export class WebSocketService {
         userDevices?.delete(deviceId);
       }
 
-      // 3. Notify all open browser tabs to remove the device from UI
+      // Notify all open browser tabs to remove the device from UI
       WebSocketService.sendToClient(userId, {
         type: "device_removed",
         deviceId,
@@ -247,10 +247,7 @@ export class WebSocketService {
     return true;
   }
 
-  public static sendToClient(
-    userId: string,
-    data: ClientOutboundPayload,
-  ) {
+  public static sendToClient(userId: string, data: ClientOutboundPayload) {
     const tabs = userClients.get(userId);
     if (!tabs) return;
     const payload = JSON.stringify(data);
