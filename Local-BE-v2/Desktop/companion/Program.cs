@@ -1,4 +1,5 @@
 using Nexus.Agent.Services;
+using Nexus.Agent.Services.Websocket;
 
 #if !DEBUG
 [DllImport("kernel32.dll")]

@@ -8,6 +8,7 @@ using System.Text.RegularExpressions;
 using System.Threading.Tasks;
 using Microsoft.VisualBasic;
 using Nexus.Agent.Models;
+using Nexus.Agent.Services.Websocket;
 using Porta.Pty;
 
 public static class ExecuteServices

@@ -1,4 +1,4 @@
-namespace Nexus.Agent.Services;
+namespace Nexus.Agent.Services.Websocket;
 
 using Nexus.Agent.Models;
 using System.Net.WebSockets;

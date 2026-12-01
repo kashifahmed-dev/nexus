@@ -6,6 +6,7 @@ using System.Text.Json.Nodes;
 using System.IO.Pipes;
 using System.Security.AccessControl;
 using System.Security.Principal;
+using Nexus.Agent.Services.Websocket;
 namespace Nexus.Agent.Services;
 
 public static class ProcessHandler
