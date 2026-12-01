@@ -2,7 +2,7 @@
 
 > **Status:** Active Fullstack Refactor  
 > **Branch:** `full-refactor`  
-> **Last Updated:** 19-11-2026  
+> **Last Updated:** 30-11-2026  
 
 ---
 
@@ -118,40 +118,51 @@ To transition from ad-hoc `CallNexus()` functions to an independent agent runtim
 
 ---
 
-## 🔒 6. Image Security & Vision Architecture (Zero-Cloud / Local-First)
+## 🔒 6. Local-First Artifact, Image & Log Streaming Architecture
 
-Nexus implements a strict **zero-cloud-storage, privacy-first** architecture for screen captures, agent vision execution, and chat UI rendering.
+Nexus implements a **local-first, pointer-backed storage and on-demand streaming architecture** for desktop screenshots, large terminal outputs, and vision execution — eliminating cloud DB bloat while preserving full privacy and agent inspectability.
 
 ### 1. Core Architectural Tenets
-1. **Zero Cloud Storage ($0 Costs, Zero Leakage):**
-   - Raw desktop screenshots stay permanently on the user's Windows Companion PC (`Storage/folder`).
-   - No Cloudinary / AWS S3 dependencies.
-   - PostgreSQL **only** stores file pointers, metadata, and semantic text summaries (`image_path`, `date`, `size`, `format`, `id`, `summary`).
-2. **Shoulder-Surfing Privacy & On-Demand Retrieval:**
-   - Chat UI masks screenshots with an AI summary and a **"View Image" / Click-to-Reveal** button (plus an optional "Reveal All" control).
-   - Images are lazy-loaded on-demand in binary/TCP chunks over WebSocket, preventing shoulder-surfing and network choking.
-3. **Two-Tier Agent Vision Separation:**
-   - **Tier 1 (Nexus Reasoning / Context Distillation):** Captured image base64 $\rightarrow$ dedicated `Image Agent` produces a concise semantic summary $\rightarrow$ passed to `Nexus AI` working agent (preserves context window; saves thousands of vision tokens). Pointer + summary saved to DB.
+1. **Local-First Storage + Pointer-Only Cloud DB ($0 Baseline Cost):**
+   - Both **desktop screenshots** and **full terminal command logs** live natively on the user's Windows Companion PC (inside sandboxed local directories such as `artifacts/` and `task_logs/`).
+   - PostgreSQL (`Execution` table) stores **lightweight pointers and semantic metadata only** (`artifactId`, `deviceId`, `kind: "image" | "log"`, `summary`, `size` / `lineCount`, `format`, `createdAt`) — keeping cloud DB load minimal. If the user clears/loses their PC data, local artifact data goes with it rather than bloating cloud storage.
+   - **Security Rule:** Cloud DB and frontend pass **opaque `artifactId` + `deviceId` pointers**, never raw filesystem paths (`C:\...`), so the Companion only resolves files inside its own dedicated artifact directory.
+2. **Optional Cloud Save Mode (Offline / Anywhere Fallback):**
+   - **Default Mode:** Zero third-party cloud uploads. If the target PC is offline when viewing past chats, the UI displays stored text summaries with `[PC is Offline — Turn on Optional Cloud Save to view media from anywhere]`.
+   - **Opt-In Cloud Save:** Users who need remote access while their PC is shut down can explicitly enable optional cloud sync for selected/captured artifacts.
+3. **Selective Batch Loading & Packetized WebSocket Streaming:**
+   - **Shoulder-Surfing & Bandwidth Control:** Screenshots in chat render as masked AI summaries with **"View Image"**, **"Reveal All"**, and **multi-select checkboxes + a "Load" button** (e.g., picking specific captures out of 20 images).
+   - When the PC is online and the user clicks **Load**, the Companion streams only the requested artifacts in **packetized chunks** (interleaved cleanly so WebSocket heartbeats/`ping` watchdogs never starve).
+4. **Virtualized / On-Screen Scroll Loading for Terminal Logs:**
+   - Large terminal outputs never dump into the browser DOM or over the network all at once.
+   - The UI combines **Windowed / Virtualized Rendering** (rendering only visible lines) with **Lazy Range Streaming** (`offset`, `limit` / byte-range chunks fetched from the Companion PC as the user scrolls).
+5. **Agent Log Re-Inspection (Zero Re-Execution):**
+   - Because full execution logs stay persisted locally on the PC by `artifactId`, the AI agent can query larger slices or inspect deeper error lines from past commands without re-running expensive or side-effect-heavy shell commands.
+6. **Two-Tier Agent Vision Separation:**
+   - **Tier 1 (Nexus Reasoning / Context Distillation):** Captured image base64 $\rightarrow$ dedicated `Image Agent` produces a concise semantic summary $\rightarrow$ passed to `Nexus AI` working agent (preserves context window; saves vision tokens). Pointer + summary saved to DB.
    - **Tier 2 (MCP / Coordinate Automation):** Ephemeral in-memory base64 pass-through to tools/MCP strictly for UI coordinates/clicks. **No save to DB**.
-4. **Offline Resilience:**
-   - If the companion is offline when loading past chats, UI displays the stored AI summary with a `[Device Offline - Image Stored Locally]` badge.
 
-### 2. High-Level Image Capture & Retrieval Flow
+### 2. High-Level Artifact Capture & Pointer Flow
 ```
-[User / Agent] ──> [Backend] ──> [Companion PC] ──> [Local Storage (captures/)]
-                        │
-      ┌─────────────────┴─────────────────┐
-      ▼                                   ▼
-[Tier 1: Image Agent]            [Tier 2: MCP / Tool]
-  - Summarize base64               - Ephemeral coordinate detection
-  - Summary to Nexus AI            - Memory-only (NO DB save)
-  - Save {pointer, summary} to DB
+[User / Agent] ──> [Backend] ──> [Companion PC] ──> [Local Disk (artifacts/ & task_logs/)]
+                        │                                    ▲
+      ┌─────────────────┴─────────────────┐                  │ (On-demand log range read;
+      ▼                                   ▼                  │  no command re-run!)
+[Tier 1: Image/Log Summary]      [Tier 2: MCP / Tool]        │
+  - Concise summary to Nexus AI    - Ephemeral in-memory     │
+  - Save lightweight pointer       - NO DB save              │
+    {artifactId, deviceId, summary}                          │
+    (Optional: Cloud Save if enabled)                        │
 ```
 
-### 3. Chat UI Retrieval Sequence
+### 3. On-Demand UI & Scroll Retrieval Sequence
 ```
-[User clicks "View Image"] ──> [Chat UI] ──> [Backend] ──> [Companion (if online)] ──> [Read Local Disk]
+[Images: Select + Load] ──┐
+                          ├──> [Chat UI] ──> [Backend] ──> [Companion PC (if online)]
+[Logs: Scroll Window] ────┘         │                             │
+                                    │ (if offline)                ▼
+                          "PC Offline: Enable Cloud Save"   [Read artifactId / range]
                                                                   │
-[Renders HD Screenshot] <──────────────── [Binary WS Chunks] <────┘
+[UI Renders Packets / Visible Log Slice] <── [Chunked WS Packets] ┘
 ```
 
