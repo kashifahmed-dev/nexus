@@ -14,31 +14,31 @@ import SideButton, { type SideButtonStatus } from "@/components/ui/SideButton";
 type SidebarItem = {
   label: string;
   icon: ReactNode;
+  routeLink: string;
   statuses?: SideButtonStatus[];
   children?: { label: string; count?: number }[];
 };
 
 const items: SidebarItem[] = [
-  { label: "Dashboard", icon: <LayoutDashboard /> },
+  { label: "Dashboard", icon: <LayoutDashboard />, routeLink: "/dashboard" },
   {
     label: "Chat",
     icon: <MessageSquareText />,
+    routeLink: "/chat",
     statuses: [{ value: 5, label: "Unread messages" }],
-    children: [
-      { label: "All conversations", count: 5 },
-      { label: "Archived" },
-    ],
+    children: [{ label: "All conversations", count: 5 }, { label: "Archived" }],
   },
   {
     label: "Agents",
     icon: <Bot />,
+    routeLink: "/agents",
     statuses: [
       { value: 4, label: "Online", color: "green" },
       { value: 1, label: "Needs attention", color: "amber" },
     ],
   },
-  { label: "Devices", icon: <LaptopMinimal /> },
-  { label: "Settings", icon: <Settings /> },
+  { label: "Devices", routeLink: "/devices", icon: <LaptopMinimal /> },
+  { label: "Settings", routeLink: "/settings", icon: <Settings /> },
 ];
 
 const Sidebar = () => {
@@ -51,7 +51,9 @@ const Sidebar = () => {
   const handleItemClick = (item: SidebarItem) => {
     setActiveItem(item.label);
     if (item.children) {
-      setExpandedItem((current) => (current === item.label ? null : item.label));
+      setExpandedItem((current) =>
+        current === item.label ? null : item.label,
+      );
     }
   };
 
@@ -67,6 +69,7 @@ const Sidebar = () => {
       <nav className="flex flex-1 flex-col gap-2" aria-label="Main navigation">
         {items.map((item) => (
           <SideButton
+            routeLink={item.routeLink}
             key={item.label}
             label={item.label}
             icon={item.icon}
@@ -75,7 +78,7 @@ const Sidebar = () => {
             expanded={expandedItem === item.label}
             onClick={() => handleItemClick(item)}
             statuses={item.statuses}
-           >
+          >
             {item.children?.map((child) => (
               <button
                 key={child.label}
@@ -98,7 +101,9 @@ const Sidebar = () => {
       <button
         type="button"
         onClick={() => setIsPinnedOpen((value) => !value)}
-        aria-label={isPinnedOpen ? "Unpin expanded sidebar" : "Keep sidebar expanded"}
+        aria-label={
+          isPinnedOpen ? "Unpin expanded sidebar" : "Keep sidebar expanded"
+        }
         aria-pressed={isPinnedOpen}
         className={`mt-4 flex w-full items-center rounded-full bg-purple-400/35 p-1 text-left transition hover:bg-purple-300/40 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-purple-200 ${
           collapsed ? "justify-center" : "gap-3"
@@ -110,12 +115,17 @@ const Sidebar = () => {
         {!collapsed && (
           <>
             <span className="min-w-0 flex-1">
-              <span className="block truncate text-lg font-semibold leading-6">Kashif</span>
+              <span className="block truncate text-lg font-semibold leading-6">
+                Kashif
+              </span>
               <span className="block truncate text-xs text-purple-100/80">
                 kashifahmead8755@gmail.com
               </span>
             </span>
-            <ChevronRight aria-hidden="true" className="mr-2 h-7 w-7 shrink-0" />
+            <ChevronRight
+              aria-hidden="true"
+              className="mr-2 h-7 w-7 shrink-0"
+            />
           </>
         )}
       </button>

@@ -40,12 +40,12 @@ export default function SideButton({
   statuses = [],
   children,
 }: SideButtonProps) {
+  const router = useRouter();
   const handleRoute = () => {
-    const router = useRouter();
     router.push(routeLink);
   };
   return (
-    <div className="w-full">
+    <div className="w-full" onClick={handleRoute}>
       <button
         type="button"
         onClick={onClick}
