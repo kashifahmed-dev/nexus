@@ -1,4 +1,4 @@
-import { Agent } from "./index.js";
+import { Agent } from "./agent.base.js";
 import { SummarizerAgentOptions } from "./type.js";
 
 /**
@@ -12,9 +12,10 @@ export const SummarizerInit = (options: SummarizerAgentOptions = {}) => {
     tools: [], // No tools needed
     config: { json: false, fastResponse: false },
     models: options.models || [
-      "gemini-3.8-live",
-      "gemini-3.5-flash",
-      "gemini-3.5-flash-lite",
+      "qwen/qwen3.8-27b",
+      "gemini-flash-lite-latest",
+      "auto:smart",
+      "auto:fast",
     ],
     mainGoal: "Summarizes raw data into clean Markdown",
     name: "summarizer",
@@ -28,7 +29,12 @@ export const imageSummarizerInit = (options: SummarizerAgentOptions = {}) => {
     systemPrompt:
       "You are a vision specialist. Analyze the user's desktop screenshot and describe or summarize what is visible on the screen based on the prompt.",
     tools: [],
-    models: options.models || ["gemini-3.5-flash-lite", "auto:balance"],
+    models: options.models || [
+      "auto:fast",
+      "gemini-3.5-flash-lite",
+      "gemini-flash-lite-latest",
+      "gemini-3.5-flash",
+    ],
     mainGoal: "Analyze desktop screenshot and summarize visual contents",
     permissions: [],
     params: "{ request: string }",

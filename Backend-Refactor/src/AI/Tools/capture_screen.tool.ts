@@ -1,6 +1,7 @@
 import { uploadScreenshotToCloudinary } from "../../services/claudinary.service.js";
 import { ToolResult, ToolSchema, ToolContext } from "../Types/main.types.js";
 import { WebSocketService } from "../../services/websocket/websocket.main.service.js";
+import { getAgents } from "../agents/index.js";
 
 /**
  * Direct Base64 image to the MCP Client
@@ -33,9 +34,13 @@ const captureScreenCall = async (
   }
 
   try {
-    const res = await WebSocketService.sendCmdRequest(ctx.userId, ctx.deviceId, {
-      action: "capture_screen",
-    });
+    const res = await WebSocketService.sendCmdRequest(
+      ctx.userId,
+      ctx.deviceId,
+      {
+        action: "capture_screen",
+      },
+    );
 
     const base64: string = res?.imageBase64 || "";
     if (!base64) {
@@ -51,9 +56,9 @@ const captureScreenCall = async (
 
     let summary = "";
     try {
-      const { custom_agents } = await import("../agents/index.js");
-      const aiRes = await custom_agents.imageSummarizer.workLoop({
-        request: prompt || "Analyze and describe what is visible on this screen.",
+      const aiRes = await getAgents().imageSummarizer.workLoop({
+        request:
+          prompt || "Analyze and describe what is visible on this screen.",
         imageBase64: base64,
       });
       summary = aiRes.finalMessage;
@@ -103,5 +108,6 @@ export const screenshot: ToolSchema = {
   description: "Captures a desktop screenshot of the user's primary monitor.",
   example: "{}",
   showInUI: true,
-  callFunc: (args: any, ctx?: ToolContext) => captureScreenCall(args?.prompt, ctx),
+  callFunc: (args: any, ctx?: ToolContext) =>
+    captureScreenCall(args?.prompt, ctx),
 };

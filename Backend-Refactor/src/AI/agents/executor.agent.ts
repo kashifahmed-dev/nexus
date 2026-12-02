@@ -1,6 +1,6 @@
 import { buildExecutorPrompt } from "../instructions/agents/executor.agent.instructions.js";
 import { getTools } from "../Tools/main.tool.js";
-import { Agent } from "./index.js";
+import { Agent } from "./agent.base.js";
 import { ExecutorAgentOptions } from "./type.js";
 
 export const ExecutorAgentInit = (
@@ -18,8 +18,15 @@ export const ExecutorAgentInit = (
     name: "executor",
     systemPrompt,
     tools: getTools(),
-    models: options.models || ["gemini-3.8-live", "auto:fast"],
-    mainGoal: "Execute user requests across available system tools and sub-agents",
+    models: options.models || [
+      "gemini-3.8-live",
+      "qwen/qwen3.8-27b",
+      "auto:fast",
+      "auto:smart",
+      "gemini-flash-lite-latest",
+    ],
+    mainGoal:
+      "Execute user requests across available system tools and sub-agents",
     config: { json: true, fastResponse: false },
     params: "{ request: string }",
   });

@@ -1,3 +1,6 @@
+import { WorkingOnDisplay } from "../../stores/workingonStore.store.js";
+import { ToolResult } from "../Types/main.types.js";
+
 /**
  *
  * ### Sanitize or truncate the terminalText (output or error) to Store in DB
@@ -36,3 +39,38 @@ export const sanitizeTerminal = (
 
   return { text: result, truncated };
 };
+/**
+ * Converts any tool result into its matching typed WorkingOnDisplay card.
+ */
+
+export function formatToolForDisplay(
+  toolName: string,
+  args: Record<string, any>,
+  result: ToolResult,
+): WorkingOnDisplay {
+  if (toolName === "terminal") {
+    const sanitized = sanitizeTerminal(result.output, false);
+    return {
+      kind: "terminal",
+      command: String(args.command || ""),
+      output: sanitized.text,
+      exitCode: result.success ? 0 : 1,
+      truncated: sanitized.truncated,
+    };
+  }
+
+  if (toolName === "capture_screen" || toolName === "display_content") {
+    return {
+      kind: "media",
+      imageUrl: result.image || result.imageBase64 || "",
+      caption: String(args?.prompt || "Desktop screenshot"),
+    };
+  }
+
+  // Universal card fallback for search, launch_app, and future tools
+  return {
+    kind: "info",
+    summary: result.output || "Action executed",
+    details: args,
+  };
+}

@@ -1,5 +1,5 @@
 import { randomUUID } from "crypto";
-import { custom_agents } from "./agents/index.js";
+import { getAgents } from "./agents/index.js";
 import {
   WorkingOnStore,
   WorkingOnLiveEvent,
@@ -70,7 +70,7 @@ export const CallNexus = async (
 
   try {
     // 4. Run Executor Agent
-    const result = await custom_agents.executor.workLoop({
+    const result = await getAgents().executor.workLoop({
       request: content,
       imageBase64,
       runId,
