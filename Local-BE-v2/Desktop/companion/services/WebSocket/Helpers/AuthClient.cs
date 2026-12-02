@@ -68,6 +68,11 @@ public static class AuthClient
         string errMsg = json?["message"]?.GetValue<string>() ?? "Pairing failed";
         Console.WriteLine($"[WS] Pairing failed: {errMsg}");
         DeviceStateManager.PairingError = errMsg;
+        if (errMsg.Contains("Token", StringComparison.OrdinalIgnoreCase) ||
+        errMsg.Contains("Revoked", StringComparison.OrdinalIgnoreCase))
+        {
+            TokenService.Delete();
+        }
     }
 
     public static void HandleRevokeResponse()
