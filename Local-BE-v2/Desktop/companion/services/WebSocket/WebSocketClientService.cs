@@ -133,38 +133,17 @@ public class WebSocketClientService : BackgroundService
                 string? type = json?["type"]?.GetValue<string>();
                 if (type == "PairingSuccess")
                 {
-                    // string? newToken = json?["token"]?.GetValue<string>() ?? json?["deviceToken"]?.GetValue<string>();
-                    // if (!string.IsNullOrEmpty(newToken))
-                    // {
-                    //     await SaveDeviceTokenAsync(newToken);
-                    //     DeviceStateManager.ClearPairingCode();
-                    //     DeviceStateManager.PairingError = "";
-                    //     Console.WriteLine("[WS] Pairing confirmed and saved to disk!");
-                    //     await SendJsonAsync(ws, new
-                    //     {
-                    //         type = "device_status",
-                    //         service = DeviceStateManager.IsServiceEnabled,
-                    //         ipAddress = DeviceStateManager.GetLocalIpAddress()
-                    //     }, ct);
-                    //     Console.WriteLine($"[WS] Broadcasted device_status after pairing (IP: {DeviceStateManager.GetLocalIpAddress()})");
-                    // }
                     await AuthClient.HandlePairingSuccessAsync(json, ct);
                     continue;
                 }
                 else if (type == "PairingFailed")
                 {
-                    // string errMsg = json?["message"]?.GetValue<string>() ?? "Pairing failed";
-                    // Console.WriteLine($"[WS] Pairing failed: {errMsg}");
-                    // DeviceStateManager.PairingError = errMsg;
                     AuthClient.HandlePairingFailed(json);
                     continue;
                 }
 
                 else if (type == "RevokeResponse")
                 {
-                    // Console.WriteLine("[WS] Device revoke confirmed by cloud backend");
-                    // await SaveDeviceTokenAsync("");
-                    // DeviceStateManager.ClearPairingCode();
                     AuthClient.HandleRevokeResponse();
                     continue;
                 }
@@ -491,33 +470,7 @@ public class WebSocketClientService : BackgroundService
             await SendJsonAsync(_activeWs, payload, ct);
         }
     }
-    private static readonly string ConfigDir = Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.ApplicationData), "Nexus");
-    private static readonly string TokenFilePath = Path.Combine(ConfigDir, "deviceToken.json");
-    private static async Task<string?> LoadDeviceTokenAsync()
-    {
-        try
-        {
-            if (!File.Exists(TokenFilePath)) return null;
-            string content = await File.ReadAllTextAsync(TokenFilePath);
-            var node = JsonNode.Parse(content);
-            return node?["token"]?.GetValue<string>();
-        }
 
-        catch { return null; }
-    }
-    private static async Task SaveDeviceTokenAsync(string token)
-    {
-        try
-        {
-            Directory.CreateDirectory(ConfigDir);
-            string content = JsonSerializer.Serialize(new { token });
-            await File.WriteAllTextAsync(TokenFilePath, content);
-        }
-        catch (Exception ex)
-        {
-            Console.WriteLine($"[WS] Failed to save device token: {ex.Message}");
-        }
-    }
 
     public static async Task BroadcastStatusAsync(bool isServiceEnabled)
     {
@@ -529,43 +482,5 @@ public class WebSocketClientService : BackgroundService
             ipAddress = DeviceStateManager.GetLocalIpAddress()
         }, CancellationToken.None);
         Console.WriteLine($"[WS] Broadcasted device_status (service={isServiceEnabled})");
-    }
-
-    public static async Task SendPairingInitAsync(string? code = null)
-    {
-        if (_activeWs == null || _activeWs.State != WebSocketState.Open) return;
-        await SendJsonAsync(_activeWs, new { type = "PairingInit", code, deviceName = Environment.MachineName }, CancellationToken.None);
-        Console.WriteLine($"[WS] Sent PairingInit with code: {code}");
-    }
-
-    public static async Task SendRevokeAsync()
-    {
-        await SetupServices.RevokeFromCloudAsync();
-        string? token = await LoadDeviceTokenAsync();
-        if (_activeWs != null && _activeWs.State == WebSocketState.Open && !string.IsNullOrEmpty(token))
-        {
-            await SendJsonAsync(_activeWs, new { type = "revoke-device", deviceToken = token }, CancellationToken.None);
-            Console.WriteLine("[WS] Sent revoke-device to cloud backend");
-        }
-        await DeleteTokenAsync();
-    }
-
-    public static Task<string?> GetTokenAsync() => LoadDeviceTokenAsync();
-
-    public static Task DeleteTokenAsync()
-    {
-        try
-        {
-            if (File.Exists(TokenFilePath))
-            {
-                File.Delete(TokenFilePath);
-                Console.WriteLine("[WS] Deleted local device token file.");
-            }
-        }
-        catch (Exception ex)
-        {
-            Console.WriteLine($"[WS] Failed to delete token file: {ex.Message}");
-        }
-        return Task.CompletedTask;
     }
 }
