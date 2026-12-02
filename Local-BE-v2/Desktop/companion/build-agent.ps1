@@ -29,7 +29,7 @@ if ($LASTEXITCODE -ne 0) {
 Set-Location $CurrentDir
 
 # 3. Compile C# .NET 8 Standalone Single-File Binary
-Write-Host "`n[*] [2/2] Compiling nexus.exe (.NET 8 Win-x64 SingleFile Standalone Binary)..." -ForegroundColor Yellow
+Write-Host "`n[*] [2/2] Compiling nexus.exe (.NET 10 Win-x64 SingleFile Standalone Binary)..." -ForegroundColor Yellow
 dotnet publish -c Release -r win-x64 --self-contained `
     -p:PublishSingleFile=true `
     -p:IncludeNativeLibrariesForSelfExtract=true `

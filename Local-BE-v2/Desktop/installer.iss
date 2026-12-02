@@ -106,10 +106,11 @@ Filename: "schtasks.exe"; Parameters: "/delete /tn ""NexusBackgroundService"" /f
 Filename: "powershell.exe"; Parameters: "-NoProfile -ExecutionPolicy Bypass -Command ""$u = [Environment]::GetEnvironmentVariable('Path', 'User'); if ($u) {{ $c = ($u -split ';' | Where-Object {{ $_ -and $_ -notlike '*Nexus*' }}) -join ';'; [Environment]::SetEnvironmentVariable('Path', $c, 'User') }}; $m = [Environment]::GetEnvironmentVariable('Path', 'Machine'); if ($m) {{ $cm = ($m -split ';' | Where-Object {{ $_ -and $_ -notlike '*Nexus*' }}) -join ';'; [Environment]::SetEnvironmentVariable('Path', $cm, 'Machine') }}"""; Flags: runhidden; RunOnceId: "CleanNexusPath"
 
 ; 5. Wipe user AppData pairing tokens and caches across all user profiles
-Filename: "powershell.exe"; Parameters: "-NoProfile -ExecutionPolicy Bypass -Command ""Get-ChildItem -Path 'C:\Users' -Directory | ForEach-Object {{ $u = $_.FullName; Remove-Item -Path """"$u\AppData\Roaming\Nexus"""", """"$u\AppData\Roaming\NexusDesktopApp"""", """"$u\AppData\Local\NexusDesktopApp"""", """"$u\AppData\Local\Programs\Nexus"""" -Recurse -Force -ErrorAction SilentlyContinue }}"""; Flags: runhidden; RunOnceId: "CleanUserDataProfiles"
+Filename: "powershell.exe"; Parameters: "-NoProfile -ExecutionPolicy Bypass -Command ""Get-ChildItem -Path 'C:\Users' -Directory | ForEach-Object {{ $u = $_.FullName; Remove-Item -Path """"$u\AppData\Roaming\Nexus"""", """"$u\AppData\Roaming\NexusDesktopApp"""", """"$u\AppData\Local\NexusDesktopApp"""", """"$u\AppData\Local\Programs\Nexus"""" , """"$u\AppData\Local\Nexus"""" -Recurse -Force -ErrorAction SilentlyContinue }}"""; Flags: runhidden; RunOnceId: "CleanUserDataProfiles"
 
 [UninstallDelete]
 Type: filesandordirs; Name: "{userappdata}\Nexus"
+Type: filesandordirs; Name: "{localappdata}\Nexus"
 Type: filesandordirs; Name: "{userappdata}\NexusDesktopApp"
 Type: filesandordirs; Name: "{localappdata}\NexusDesktopApp"
 Type: filesandordirs; Name: "{localappdata}\Programs\Nexus"

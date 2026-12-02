@@ -1,1 +1,1 @@
-Remove-Item "$env:APPDATA\Nexus\deviceToken.json" -Force
+Remove-Item "$env:LOCALAPPDATA\Nexus\DeviceToken.dat" -Force -ErrorAction SilentlyContinue
