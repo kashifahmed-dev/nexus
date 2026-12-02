@@ -1,16 +1,23 @@
 import axios from "axios";
 import { env } from "../../../configs/env.config.js";
 import {
-  ApiNexModel,
+  FreeLLMAPiModels,
+  GeminiLiveModel,
   GeminiModel,
+  GroqModel,
   ProviderPayload,
-  TokenRouterModel,
 } from "../Types/aiproviders.types.js";
 import { liveGeminiCall } from "./livegemini.js";
 import { ProviderInit } from "./main.provider.js";
 import { buildExecutorPrompt } from "../instructions/agents/executor.agent.instructions.js";
 
-const standardAxiosCall = (
+const buildEndpoint = (baseUrl: string, route: string): string => {
+  const trimmed = baseUrl.replace(/\/+$/, "");
+  if (trimmed.endsWith("/chat/completions")) return trimmed;
+  return `${trimmed}/${route.replace(/^\/+/, "")}`;
+};
+
+export const standardAxiosCall = (
   targetUrl: string,
   apiKey: string,
   payload: ProviderPayload,
@@ -56,51 +63,58 @@ export const PROVIDER_DEFAULTS = {
   gemini: {
     baseUrl: "https://generativelanguage.googleapis.com",
     defaultRoute: "v1beta/openai/chat/completions",
-    defaultModel: "gemini-3.5-flash" as GeminiModel,
+    defaultModel: "gemini-flash-lite-latest" as GeminiModel,
     models: [
+      "gemini-flash-lite-latest",
+      "gemini-3.5-flash-lite",
+      "gemini-3.8-flash",
       "gemini-3.7-flash",
       "gemini-3.6-flash",
       "gemini-3.5-flash",
-      "gemini-3.5-flash-lite",
       "gemini-3.1-flash-lite",
-      "gemini-3.1-pro",
+      "gemini-3.1-flash-lite-preview",
+      "gemini-3-flash-preview",
+      "gemini-flash-latest",
+      "gemini-4-hydrogen",
     ] as GeminiModel[],
   },
   gemini_live: {
     baseUrl: "https://generativelanguage.googleapis.com",
     defaultRoute: "live",
-    defaultModel: "gemini-3.8-live",
-    models: ["gemini-3.8-live"],
-  },
-  apinex: {
-    baseUrl: "https://api.apinex.com/",
-    defaultRoute: "v1/chat/completions",
-    defaultModel: "free/deepseek-v4.1-flash" as ApiNexModel,
+    defaultModel: "gemini-3.8-live" as GeminiLiveModel,
     models: [
-      "free/deepseek-v4.1-flash",
-      "free/deepseek-v4-pro-0813",
-      "free/gemini-3.8-flash",
-      "free/gpt-6-luna",
-      "free/glm-5.3",
-      "free/minimax-m3.1-flash",
-      "free/mimo-v2.6-pro",
-    ] as ApiNexModel[],
+      "gemini-3.8-live",
+      "gemini-3.1-flash-live-preview",
+    ] as GeminiLiveModel[],
   },
-  tokenrouter: {
-    baseUrl: "https://router.tokenrouter.io/",
-    defaultRoute: "v1/chat/completions",
-    defaultModel: "qwen/qwen3.8-max-free" as TokenRouterModel,
+  groq: {
+    baseUrl: "https://api.groq.com/openai/v1",
+    defaultRoute: "chat/completions",
+    defaultModel: "qwen/qwen3.8-27b" as GroqModel,
     models: [
-      "qwen/qwen3.8-max-free",
-      "google/gemini-2.0-flash-exp-image-preview",
-      "mistralai/mistral-large-2407",
-    ] as TokenRouterModel[],
+      "qwen/qwen3.8-27b",
+      "openai/gpt-oss-120b",
+      "openai/gpt-oss-20b",
+    ] as GroqModel[],
   },
   freellm: {
-    baseUrl: env.FREELLM_URL,
+    baseUrl:
+      env.FREELLM_URL || "https://customapihub.onrender.com/v1/chat/completions",
     defaultRoute: "v1/chat/completions",
-    defaultModel: "auto:fast",
-    models: ["auto:fast", "auto:smart", "auto:reason"],
+    defaultModel: "auto:fast" as FreeLLMAPiModels,
+    models: [
+      "auto",
+      "auto:fast",
+      "auto:smart",
+      "fusion",
+      "glm-5.3",
+      "qwen3.8-max",
+      "qwen3.8-27b",
+      "claude-sonnet-4-5",
+      "deepseek-v4.1-flash",
+      "gpt-5.4-mini",
+      "llama-3.3-70b",
+    ] as FreeLLMAPiModels[],
   },
 };
 
@@ -115,7 +129,7 @@ export const initProviders = () => {
     defaultModel: geminiDefaults.defaultModel,
     requestCall: (payload: ProviderPayload) =>
       standardAxiosCall(
-        `${geminiDefaults.baseUrl}/${geminiDefaults.defaultRoute}`,
+        buildEndpoint(geminiDefaults.baseUrl, geminiDefaults.defaultRoute),
         env.GEMINI_API_KEY,
         payload,
       ),
@@ -137,34 +151,18 @@ export const initProviders = () => {
       }),
   });
 
-  const apinexDefaults = PROVIDER_DEFAULTS.apinex;
-  const apinex = new ProviderInit({
-    provider: "apinex",
-    apiKey: env.APINEX_API_KEY,
-    baseUrl: apinexDefaults.baseUrl,
-    models: apinexDefaults.models,
-    routes: [apinexDefaults.defaultRoute],
-    defaultModel: apinexDefaults.defaultModel,
+  const groqDefaults = PROVIDER_DEFAULTS.groq;
+  const groq = new ProviderInit({
+    provider: "groq",
+    apiKey: env.GROQ_API_KEY,
+    baseUrl: groqDefaults.baseUrl,
+    models: groqDefaults.models,
+    routes: [groqDefaults.defaultRoute],
+    defaultModel: groqDefaults.defaultModel,
     requestCall: (payload: ProviderPayload) =>
       standardAxiosCall(
-        `${apinexDefaults.baseUrl}${apinexDefaults.defaultRoute}`,
-        env.APINEX_API_KEY,
-        payload,
-      ),
-  });
-
-  const tokenrouterDefaults = PROVIDER_DEFAULTS.tokenrouter;
-  const tokenrouter = new ProviderInit({
-    provider: "tokenrouter",
-    apiKey: env.TOKEN_ROUTER_API,
-    baseUrl: tokenrouterDefaults.baseUrl,
-    models: tokenrouterDefaults.models,
-    routes: [tokenrouterDefaults.defaultRoute],
-    defaultModel: tokenrouterDefaults.defaultModel,
-    requestCall: (payload: ProviderPayload) =>
-      standardAxiosCall(
-        `${tokenrouterDefaults.baseUrl}${tokenrouterDefaults.defaultRoute}`,
-        env.TOKEN_ROUTER_API,
+        buildEndpoint(groqDefaults.baseUrl, groqDefaults.defaultRoute),
+        env.GROQ_API_KEY,
         payload,
       ),
   });
@@ -178,14 +176,17 @@ export const initProviders = () => {
     routes: [freellmDefaults.defaultRoute],
     defaultModel: freellmDefaults.defaultModel,
     requestCall: (payload: ProviderPayload) =>
-      standardAxiosCall(freellmDefaults.baseUrl, env.FREELLM_APIKEY, payload),
+      standardAxiosCall(
+        buildEndpoint(freellmDefaults.baseUrl, freellmDefaults.defaultRoute),
+        env.FREELLM_APIKEY,
+        payload,
+      ),
   });
 
   return {
-    gemini,
     gemini_live,
-    apinex,
-    tokenrouter,
+    groq,
+    gemini,
     freellm,
   };
 };

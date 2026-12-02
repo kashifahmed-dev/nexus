@@ -1,4 +1,4 @@
-import { ProvidersName } from "./Types/aiproviders.types.js";
+import { AllModelsNames } from "./Types/aiproviders.types.js";
 import { ChatMessageType } from "./Types/chat.types.js";
 import {
   AIResponse,
@@ -14,11 +14,11 @@ export interface CallAIOptions {
   messages: ChatMessageType[];
   role?: AgentRole;
   systemPrompt?: string;
-  models?: string[];
+  models?: AllModelsNames[];
   isJson?: boolean;
 }
 
-// 🎯 Find provider instance dynamically using includes (Zero hardcoding!)
+// Find provider instance dynamically using includes (Zero hardcoding!)
 export function getProviderByModel(
   modelName: string,
 ): ProviderInit<any> | undefined {
@@ -28,7 +28,7 @@ export function getProviderByModel(
 }
 
 // Helper: Safely parse JSON or fallback to text
-export function parseResponse(raw: any): AIResponse {
+export function parseResponse(raw: any, isJson: boolean): AIResponse {
   let text =
     raw?.data?.choices?.[0]?.message?.content ??
     raw?.choices?.[0]?.message?.content ??
@@ -43,7 +43,9 @@ export function parseResponse(raw: any): AIResponse {
     .replace(/^```(?:json)?\r?\n?/, "")
     .replace(/\r?\n?```$/, "")
     .trim();
-
+  if (!isJson) {
+    return { text: clean, isComplete: true, toolCalls: [], rawContent: raw };
+  }
   let data: AIResponseSchema;
   try {
     data = JSON.parse(clean);
@@ -113,13 +115,19 @@ export function parseResponse(raw: any): AIResponse {
 
 export async function callAI(options: CallAIOptions): Promise<AIResponse> {
   const role = options.role || "executor";
-  const isJson = options.isJson || role === "executor";
+  const isJson = options.isJson ?? role === "executor";
 
-  const defaultModels: Record<AgentRole, string[]> = {
-    executor: ["gemini-3.8-live", "auto:fast"],
-    summarizer: ["gemini-3.5-flash", "auto:balanced"],
-    planner: ["auto:smart", "gemini-3.5-flash"],
-    researcher: ["auto:balanced", "gemini-3.5-flash"],
+  const defaultModels: Record<AgentRole, AllModelsNames[]> = {
+    executor: [
+      "gemini-3.8-live",
+      "qwen/qwen3.8-27b",
+      "gemini-flash-lite-latest",
+      "auto:smart",
+      "auto:fast",
+    ],
+    summarizer: ["qwen/qwen3.8-27b", "gemini-flash-lite-latest", "auto:smart"],
+    planner: ["openai/gpt-oss-120b", "qwen/qwen3.8-27b", "auto:smart"],
+    researcher: ["qwen/qwen3.8-27b", "gemini-flash-lite-latest", "auto:smart"],
   };
 
   const modelChain =
@@ -139,8 +147,15 @@ export async function callAI(options: CallAIOptions): Promise<AIResponse> {
         isJson,
       });
 
+      if (res && (res as any).success === false) {
+        throw new Error(
+          (res as any).error ||
+            `Provider ${providerInstance.provider} returned failure`,
+        );
+      }
+
       if (res) {
-        return parseResponse(res);
+        return parseResponse(res, isJson);
       }
     } catch (err: any) {
       console.warn(
