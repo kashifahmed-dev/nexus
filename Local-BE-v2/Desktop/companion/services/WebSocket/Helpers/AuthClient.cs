@@ -27,7 +27,7 @@ public static class AuthClient
     public static async Task SendRevokeAsync()
     {
         string? token = TokenService.Load().data;
-        if (!DeviceStateManager.IsConnectedToBackend && !string.IsNullOrWhiteSpace(token))
+        if (DeviceStateManager.IsConnectedToBackend && !string.IsNullOrWhiteSpace(token))
         {
             await WebSocketClientService.BroadcastEventAsync(
                 new { type = "revoke-device", }
