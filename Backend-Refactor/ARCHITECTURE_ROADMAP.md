@@ -166,3 +166,12 @@ Nexus implements a **local-first, pointer-backed storage and on-demand streaming
 [UI Renders Packets / Visible Log Slice] <── [Chunked WS Packets] ┘
 ```
 
+---
+
+## 💡 7. Future Ideas Backlog (Parked for Later Design)
+
+### Idea: "Key has been store to the backend so that to unlock on the local backend"
+- **Status:** Parked Raw Concept *(Full design deferred until after Dec 2026 exams & v1 launch)*
+- **Core Note:** Cloud Backend stores an unlock key / key-share used to authorize and unlock protected local state or encrypted operations on the Local Windows Companion (`Local-BE-v2`) remotely.
+
+
