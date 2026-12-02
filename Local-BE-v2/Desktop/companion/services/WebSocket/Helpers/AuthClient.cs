@@ -7,6 +7,34 @@ namespace Nexus.Agent.Services.Websocket.Helpers;
 
 public static class AuthClient
 {
+
+    public static async Task SendPairingInitAsync(string? code = null)
+    {
+        if (!DeviceStateManager.IsConnectedToBackend)
+        {
+            DeviceStateManager.PairingError = "Not connected to cloud Backend";
+            return;
+        }
+        await WebSocketClientService.BroadcastEventAsync(new
+        {
+            type = "PairingInit",
+            code,
+            deviceName = Environment.MachineName
+        });
+        TokenService.Delete();
+        DeviceStateManager.ClearPairingCode();
+    }
+    public static async Task SendRevokeAsync()
+    {
+        string? token = TokenService.Load().data;
+        if (!DeviceStateManager.IsConnectedToBackend && !string.IsNullOrWhiteSpace(token))
+        {
+            await WebSocketClientService.BroadcastEventAsync(
+                new { type = "revoke-device", }
+            );
+        }
+    }
+
     public static async Task HandlePairingSuccessAsync(JsonNode? json, CancellationToken ct = default)
     {
         string token = json?["token"]?.GetValue<string>() ?? "";
@@ -33,6 +61,7 @@ public static class AuthClient
         }, ct);
         Console.WriteLine($"[WS] Broadcasted device_status after pairing (IP: {ip})");
     }
+
     public static void HandlePairingFailed(JsonNode? json)
     {
 
