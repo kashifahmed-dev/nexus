@@ -7,54 +7,37 @@ using System.IO.Pipes;
 using System.Security.AccessControl;
 using System.Security.Principal;
 using Nexus.Agent.Services.Websocket;
+using Nexus.Agent.Services.Websocket.Helpers;
 namespace Nexus.Agent.Services;
 
 public static class ProcessHandler
 {
-    private static readonly string ConfigDir = Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.ApplicationData), "Nexus");
-    private static readonly string TokenFilePath = Path.Combine(ConfigDir, "deviceToken.json");
-
-    public static bool CheckIsPaired()
-    {
-        try
-        {
-            if (!File.Exists(TokenFilePath)) return false;
-            string content = File.ReadAllText(TokenFilePath);
-            var node = JsonNode.Parse(content);
-            string? token = node?["token"]?.GetValue<string>();
-            return !string.IsNullOrWhiteSpace(token);
-        }
-        catch
-        {
-            return false;
-        }
-    }
 
     static Dictionary<string, Func<string, Task<string>>> handleFunctions = new();
     public static void SeedHandleFunctions()
     {
         handleFunctions["PING"] = async (_) => await Task.FromResult("PONG");
         handleFunctions["SEND_CODE"] = async (code) =>
-{
-    DeviceStateManager.PairingError = "";
-    await WebSocketClientService.SendPairingInitAsync(code);
-
-    // Wait up to 4 seconds for cloud to reply
-    for (int i = 0; i < 40; i++)
     {
-        await Task.Delay(100);
-        if (CheckIsPaired())
-        {
-            return JsonSerializer.Serialize(new { success = true, message = "Machine paired successfully!" });
-        }
-        if (!string.IsNullOrEmpty(DeviceStateManager.PairingError))
-        {
-            return JsonSerializer.Serialize(new { success = false, message = DeviceStateManager.PairingError });
-        }
-    }
+        DeviceStateManager.PairingError = "";
+        await AuthClient.SendPairingInitAsync(code);
 
-    return JsonSerializer.Serialize(new { success = false, message = "Pairing timed out. Please try again." });
-};
+        // Wait up to 4 seconds for cloud to reply
+        for (int i = 0; i < 40; i++)
+        {
+            await Task.Delay(100);
+            if (DeviceStateManager.IsPaired)
+            {
+                return JsonSerializer.Serialize(new { success = true, message = "Machine paired successfully!" });
+            }
+            if (!string.IsNullOrEmpty(DeviceStateManager.PairingError))
+            {
+                return JsonSerializer.Serialize(new { success = false, message = DeviceStateManager.PairingError });
+            }
+        }
+
+        return JsonSerializer.Serialize(new { success = false, message = "Pairing timed out. Please try again." });
+    };
 
         handleFunctions["STATUS"] = (_) => Task.FromResult(GetStatusJson());
         handleFunctions["TOGGLE_SERVICE"] = async (_) =>
@@ -81,7 +64,7 @@ public static class ProcessHandler
     }
     public static string GetStatusJson()
     {
-        bool isPaired = CheckIsPaired();
+        bool isPaired = DeviceStateManager.IsPaired;
         bool isCloud = DeviceStateManager.IsConnectedToBackend;
 
         return JsonSerializer.Serialize(new
@@ -99,8 +82,9 @@ public static class ProcessHandler
     {
         try
         {
-            await WebSocketClientService.SendRevokeAsync();
+            await AuthClient.SendRevokeAsync();
             DeviceStateManager.ClearPairingCode();
+            // Stringify Version of C Sharp
             return JsonSerializer.Serialize(new
             {
                 success = true,
@@ -115,7 +99,28 @@ public static class ProcessHandler
             return JsonSerializer.Serialize(new { success = false, error = ex.Message });
         }
     }
-
+    private static readonly IdentityReference? CurrentUser = WindowsIdentity.GetCurrent().User;
+    private static readonly List<PipeAccessRule> SecurityList =
+    [   
+        // Windows Administrator wrights while debugging through admin terminal or something like that
+        new PipeAccessRule(
+            new SecurityIdentifier(
+                WellKnownSidType.BuiltinAdministratorsSid,
+                null
+                ),
+            PipeAccessRights.FullControl,
+            AccessControlType.Allow
+            ),
+        // Winsows OS Pipe backup key if ever get locked
+        new PipeAccessRule(
+            new SecurityIdentifier(
+                WellKnownSidType.LocalSystemSid,
+                null
+                ),
+            PipeAccessRights.FullControl,
+            AccessControlType.Allow
+            )
+    ];
 
 
     public static async Task StartAsync()
@@ -124,22 +129,20 @@ public static class ProcessHandler
         Console.WriteLine("[Nexus Named Pipe] Server listening on \\\\.\\pipe\\NexusAgentPipe");
 
         var pipeSecurity = new PipeSecurity();
-        pipeSecurity.AddAccessRule(new PipeAccessRule(
-            new SecurityIdentifier(WellKnownSidType.WorldSid, null),
-            PipeAccessRights.ReadWrite,
-            AccessControlType.Allow));
-        pipeSecurity.AddAccessRule(new PipeAccessRule(
-            new SecurityIdentifier(WellKnownSidType.AuthenticatedUserSid, null),
-            PipeAccessRights.ReadWrite,
-            AccessControlType.Allow));
-        pipeSecurity.AddAccessRule(new PipeAccessRule(
-            new SecurityIdentifier(WellKnownSidType.BuiltinAdministratorsSid, null),
-            PipeAccessRights.FullControl,
-            AccessControlType.Allow));
-        pipeSecurity.AddAccessRule(new PipeAccessRule(
-            new SecurityIdentifier(WellKnownSidType.LocalSystemSid, null),
-            PipeAccessRights.FullControl,
-            AccessControlType.Allow));
+
+
+        if (CurrentUser != null)
+        {
+            pipeSecurity.AddAccessRule(new PipeAccessRule(
+                CurrentUser,
+                PipeAccessRights.ReadWrite,
+                AccessControlType.Allow));
+        }
+        // Adding security Parameters
+        foreach (var item in SecurityList)
+        {
+            pipeSecurity.AddAccessRule(item);
+        }
 
         while (true)
         {
