@@ -21,8 +21,6 @@ public static class AuthClient
             code,
             deviceName = Environment.MachineName
         });
-        TokenService.Delete();
-        DeviceStateManager.ClearPairingCode();
     }
     public static async Task SendRevokeAsync()
     {
@@ -33,6 +31,8 @@ public static class AuthClient
                 new { type = "revoke-device", }
             );
         }
+        TokenService.Delete();
+        DeviceStateManager.ClearPairingCode();
     }
 
     public static async Task HandlePairingSuccessAsync(JsonNode? json, CancellationToken ct = default)
