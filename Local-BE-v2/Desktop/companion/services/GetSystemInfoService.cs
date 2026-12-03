@@ -20,7 +20,7 @@ public static class SystemInfoService
         IsControllerEnabled = true
     };
 
-    private static readonly object _lock = new();
+    private static readonly Lock _lock = new();
     private static bool _isOpen = false;
     private static long _lastNetBytesRecv = 0;
     private static long _lastNetBytesSent = 0;
