@@ -126,7 +126,8 @@ public class WebSocketClientService : BackgroundService
             string raw = Encoding.UTF8.GetString(ms.ToArray());
             if (string.IsNullOrWhiteSpace(raw)) continue;
             string? requestId = null;
-            string rawCmd = "";
+
+            string rawCmd = ""; // To catch into the Catch Block
             try
             {
                 var json = JsonNode.Parse(raw);

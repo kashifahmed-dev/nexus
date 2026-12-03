@@ -122,7 +122,6 @@ public static class ProcessHandler
             )
     ];
 
-
     public static async Task StartAsync()
     {
         SeedHandleFunctions();
