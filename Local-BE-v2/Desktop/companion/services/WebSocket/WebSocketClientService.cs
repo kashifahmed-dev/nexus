@@ -225,33 +225,9 @@ public class WebSocketClientService : BackgroundService
                         await SendJsonAsync(ws, disabledPayload, ct);
                         continue;
                     }
-
+                    if (await CommandCenter.HandleRunCmdAsync(json, ct)) continue;
                     switch (action)
                     {
-                        case "system_info":
-                            string infoJson = SystemInfoService.GetSystemInfoJson();
-                            response = new CommandResponse
-                            {
-                                Cmd = rawCmd,
-                                Msg = "System info retrieved",
-                                TerminalOutput = infoJson,
-                                IsSuccess = true,
-                                ExitCode = 0
-                            };
-                            break;
-                        case "capture_screen":
-                            var (success, base64, msg) = CaptureScreenShots.CaptureScreen();
-                            response = new CommandResponse
-                            {
-                                Cmd = rawCmd,
-                                Msg = success ? "Screenshot Captured" : msg,
-                                TerminalOutput = success ? "ScreenShot Captured" : "",
-                                TerminalError = success ? "" : msg,
-                                IsSuccess = success,
-                                ExitCode = success ? 0 : 1,
-                                ImageBase64 = success ? base64 : null
-                            };
-                            break;
                         case "search":
                             var searchParam = cmdNode["param"];
                             bool isDeepSearch = searchParam?["isDeepSearch"]?.GetValue<bool>() ?? false;
