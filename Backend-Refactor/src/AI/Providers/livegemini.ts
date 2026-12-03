@@ -69,7 +69,7 @@ export const liveGeminiCall = async (
               ? { parts: [{ text: options.systemPrompt }] }
               : undefined,
             // Gemini 3.8 Live requires Modality.AUDIO with outputAudioTranscription
-            responseModalities: [Modality.AUDIO],
+            responseModalities: [Modality.TEXT],
             outputAudioTranscription: {},
             speechConfig: {
               voiceConfig: {
@@ -84,7 +84,8 @@ export const liveGeminiCall = async (
             onmessage: (message: any) => {
               // 1. Collect real-time audio transcription text
               if (message.serverContent?.outputTranscription?.text) {
-                transcriptionText += message.serverContent.outputTranscription.text;
+                transcriptionText +=
+                  message.serverContent.outputTranscription.text;
               }
 
               // 2. Collect any direct model turn text parts
@@ -98,7 +99,8 @@ export const liveGeminiCall = async (
 
               // 3. When model completes turn, resolve immediately
               if (message.serverContent?.turnComplete) {
-                const finalResult = transcriptionText.trim() || modelTurnText.trim();
+                const finalResult =
+                  transcriptionText.trim() || modelTurnText.trim();
                 safeResolve(finalResult, Boolean(finalResult));
                 try {
                   session.close();
@@ -116,11 +118,14 @@ export const liveGeminiCall = async (
               );
             },
             onclose: (closeEvent: any) => {
-              const finalResult = transcriptionText.trim() || modelTurnText.trim();
+              const finalResult =
+                transcriptionText.trim() || modelTurnText.trim();
               safeResolve(
                 finalResult,
                 Boolean(finalResult),
-                finalResult ? undefined : (closeEvent?.reason || "Connection closed without output"),
+                finalResult
+                  ? undefined
+                  : closeEvent?.reason || "Connection closed without output",
               );
             },
           },
@@ -154,7 +159,10 @@ export const liveGeminiCall = async (
           turnComplete: true,
         });
       } catch (error: any) {
-        console.error("[GEMINI LIVE] Connection Failed:", error?.message || error);
+        console.error(
+          "[GEMINI LIVE] Connection Failed:",
+          error?.message || error,
+        );
         safeResolve(
           "",
           false,
