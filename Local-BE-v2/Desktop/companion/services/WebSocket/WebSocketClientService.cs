@@ -8,6 +8,7 @@ using System.Text.Json;
 using Microsoft.Extensions.Hosting;
 using System.Text.Json.Nodes;
 using Nexus.Agent.Services.Websocket.Helpers;
+using Nexus.Agent.Services.Tools.Tasks;
 
 public class WebSocketClientService : BackgroundService
 {
@@ -156,7 +157,7 @@ public class WebSocketClientService : BackgroundService
                     bool killed = false;
                     if (!string.IsNullOrEmpty(targetTaskId))
                     {
-                        killed = ExecuteServices.KillTask(targetTaskId);
+                        killed = TaskService.KillTask(targetTaskId);
                         if (killed)
                         {
                             Console.WriteLine($"[WS]  Killed background task by TaskId: {targetTaskId}");
@@ -230,18 +231,18 @@ public class WebSocketClientService : BackgroundService
                     {
                         case "get_running_tasks":
                         case "list_tasks":
-                            var liveTasks = ExecuteServices.ActiveTasks.Select(kvp => new
+                            var liveTasks = TaskService.ActiveTasks.Select(kvp => new
                             {
                                 taskId = kvp.Key,
                                 pid = kvp.Value.Pid,
-                                cmd = ExecuteServices.TaskMetadata.TryGetValue(kvp.Key, out var meta) ? meta.Cmd : "",
-                                goal = ExecuteServices.TaskMetadata.TryGetValue(kvp.Key, out var meta2) ? meta2.Goal : "No Goal Defined",
+                                cmd = TaskService.TaskMetadata.TryGetValue(kvp.Key, out var meta) ? meta.Cmd : "",
+                                goal = TaskService.TaskMetadata.TryGetValue(kvp.Key, out var meta2) ? meta2.Goal : "No Goal Defined",
                                 isRunning = true,
                                 status = "running",
                                 exitCode = (int?)null
                             }).ToList();
 
-                            var recentTasks = ExecuteServices.FinishedTasks.Values.Select(f => new
+                            var recentTasks = TaskService.FinishedTasks.Values.Select(f => new
                             {
                                 taskId = f.TaskId,
                                 pid = f.Pid,
@@ -268,7 +269,7 @@ public class WebSocketClientService : BackgroundService
                             var peekParam = cmdNode["param"];
                             string targetTaskId = peekParam?["taskId"]?.GetValue<string>() ?? peekParam?["task_id"]?.GetValue<string>() ?? "";
                             int limit = peekParam?["last_lines"]?.GetValue<int>() ?? 50;
-                            response = ExecuteServices.PeekTask(targetTaskId, limit);
+                            response = TaskService.PeekTask(targetTaskId, limit);
                             break;
 
                         case "task_input":
@@ -279,7 +280,7 @@ public class WebSocketClientService : BackgroundService
                             bool isRaw = inputParam?["isRaw"]?.GetValue<bool>() ?? false;
                             try
                             {
-                                await ExecuteServices.SendTaskInput(inTaskId, inText, isRaw);
+                                await TaskService.SendTaskInput(inTaskId, inText, isRaw);
                                 response = new CommandResponse
                                 {
                                     Cmd = rawCmd,
