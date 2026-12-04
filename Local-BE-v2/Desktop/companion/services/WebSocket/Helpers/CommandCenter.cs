@@ -15,6 +15,7 @@ public static class CommandCenter
         ["launch_app"] = HandleLaunchAppAsync,
         ["start_app"] = HandleLaunchAppAsync,
         ["search_app"] = HandleSearchAppAsync,
+        ["search"] = HandleSearchAsync,
     };
     //Return the string from json node
     private static string? ReadString(JsonNode? node) =>
@@ -153,6 +154,42 @@ public static class CommandCenter
             TerminalOutput = JsonSerializer.Serialize(appResults, WebSocketClientService._jsonOptions),
             IsSuccess = appResults.Count > 0,
             ExitCode = 0,
+        };
+    }
+    private static async Task<CommandResponse?> HandleSearchAsync(JsonNode? cmdNode, string rawCmd)
+    {
+        var paramNode = (cmdNode as JsonObject)?["param"];
+        var p = paramNode is JsonObject ? paramNode.Deserialize<SearchParams>(WebSocketClientService._jsonOptions) : null;
+        string query = p?.ExpectedName ?? p?.Name ?? ReadString(paramNode) ?? "";
+        int maxDepth = p?.IsDeepSearch == true ? 8 : 4;
+        SearchType sType = p?.Type?.ToLowerInvariant() switch
+        {
+            "folder" => SearchType.Folder,
+            "file" => SearchType.File,
+            _ => SearchType.Both,
+        };
+        HashSet<string>? exts = p?.Extensions is { Length: > 0 }
+            ? new(p.Extensions.Where(e => !string.IsNullOrWhiteSpace(e)), StringComparer.OrdinalIgnoreCase)
+            : (!string.IsNullOrWhiteSpace(p?.Extension)
+                ? new(StringComparer.OrdinalIgnoreCase) { p.Extension }
+                : null);
+
+        var searchResults = await SearchServices.Search(
+            sType,
+            query,
+            customPath: string.IsNullOrWhiteSpace(p?.Path) ? null : p.Path,
+            maxResult: 10,
+            maxLimit: maxDepth,
+            extensions: exts
+        );
+
+        return new CommandResponse
+        {
+            Cmd = rawCmd,
+            Msg = $"Found {searchResults.Count} items",
+            TerminalOutput = JsonSerializer.Serialize(searchResults, WebSocketClientService._jsonOptions),
+            IsSuccess = searchResults.Count > 0,
+            ExitCode = 0
         };
     }
 }

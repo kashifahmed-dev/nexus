@@ -228,54 +228,6 @@ public class WebSocketClientService : BackgroundService
                     if (await CommandCenter.HandleRunCmdAsync(json, ct)) continue;
                     switch (action)
                     {
-                        case "search":
-                            var searchParam = cmdNode["param"];
-                            bool isDeepSearch = searchParam?["isDeepSearch"]?.GetValue<bool>() ?? false;
-                            int maxDepth = isDeepSearch ? 8 : 4;
-
-                            string query = searchParam?["expected_name"]?.GetValue<string>() ?? searchParam?["name"]?.GetValue<string>() ?? "";
-                            string customPath = searchParam?["path"]?.GetValue<string>() ?? "";
-                            string typeStr = searchParam?["type"]?.GetValue<string>()?.ToLowerInvariant() ?? "both";
-                            SearchType sType = typeStr switch
-                            {
-                                "folder" => SearchType.Folder,
-                                "file" => SearchType.File,
-                                _ => SearchType.Both
-                            };
-
-                            HashSet<string>? exts = null;
-                            if (searchParam?["extensions"] is JsonArray extArr)
-                            {
-                                exts = new HashSet<string>(
-                                    extArr.Select(e => e?.ToString() ?? "").Where(e => !string.IsNullOrWhiteSpace(e)),
-                                    StringComparer.OrdinalIgnoreCase
-                                );
-                            }
-                            else if (searchParam?["extension"]?.GetValue<string>() is string singleExt && !string.IsNullOrWhiteSpace(singleExt))
-                            {
-                                exts = new HashSet<string>(StringComparer.OrdinalIgnoreCase) { singleExt };
-                            }
-
-                            var searchResults = await SearchServices.Search(
-                                sType,
-                                query,
-                                string.IsNullOrWhiteSpace(customPath) ? null : customPath,
-                                maxResult: 10,
-                                maxLimit: maxDepth,
-                                null,
-                                null,
-                                exts
-                            );
-                            response = new CommandResponse
-                            {
-                                Cmd = rawCmd,
-                                Msg = $"Found {searchResults.Count} items",
-                                TerminalOutput = JsonSerializer.Serialize(searchResults, _jsonOptions),
-                                IsSuccess = searchResults.Count > 0,
-                                ExitCode = 0
-                            };
-
-                            break;
                         case "get_running_tasks":
                         case "list_tasks":
                             var liveTasks = ExecuteServices.ActiveTasks.Select(kvp => new
