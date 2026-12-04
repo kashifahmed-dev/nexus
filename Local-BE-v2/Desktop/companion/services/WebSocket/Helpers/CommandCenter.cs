@@ -16,6 +16,8 @@ public static class CommandCenter
         ["start_app"] = HandleLaunchAppAsync,
         ["search_app"] = HandleSearchAppAsync,
         ["search"] = HandleSearchAsync,
+        ["terminal"] = HandleTerminalAsync,
+        ["in_built"] = HandleTerminalAsync, // Alias for older param.
     };
     //Return the string from json node
     private static string? ReadString(JsonNode? node) =>
@@ -191,5 +193,22 @@ public static class CommandCenter
             IsSuccess = searchResults.Count > 0,
             ExitCode = 0
         };
+    }
+    private static async Task<CommandResponse?> HandleTerminalAsync(JsonNode? cmdNode, string rawCmd)
+    {
+        var paramNode = (cmdNode as JsonObject)?["param"];
+        var cmdDto = ReadString(paramNode) is string cmdStr
+            ? new RunCommandDto { Command = cmdStr }
+            : paramNode is JsonObject
+                ? paramNode.Deserialize<RunCommandDto>(WebSocketClientService._jsonOptions)
+                : null;
+
+        if (cmdDto == null || string.IsNullOrWhiteSpace(cmdDto.Command))
+            cmdDto = cmdNode is JsonObject ? cmdNode.Deserialize<RunCommandDto>(WebSocketClientService._jsonOptions) : null;
+
+        if (cmdDto == null || string.IsNullOrWhiteSpace(cmdDto.Command))
+            return new CommandResponse { Cmd = rawCmd, Msg = "Command is required", TerminalError = "Command is required", IsSuccess = false, ExitCode = 1 };
+
+        return await ExecuteServices.RunAsync(cmdDto);
     }
 }
