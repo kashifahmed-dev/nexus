@@ -11,7 +11,12 @@ public static class CommandCenter
     {
         ["system_info"] = (cmd, raw) => Task.FromResult<CommandResponse?>(HandleSystemInfo(raw)),
         ["capture_screen"] = (cmd, raw) => Task.FromResult<CommandResponse?>(HandleCaptureScreen(raw)),
+        ["launch_app"] = HandleLaunchAppAsync,
+        ["start_app"] = HandleLaunchAppAsync,
     };
+
+    private static string? ReadString(JsonNode? node) =>
+        node is JsonValue val ? (val.TryGetValue(out string? str) ? str : val.ToString()) : null;
     private static async Task SendResponseAsync(CommandResponse cmdResponse, string requestId, CancellationToken ct)
     {
         await WebSocketClientService.BroadcastEventAsync(new { type = "cmd_response", requestId, cmdResponse }, ct);
@@ -93,6 +98,41 @@ public static class CommandCenter
             ImageBase64 = success ? base64 : null
         };
     }
+    private static async Task<CommandResponse?> HandleLaunchAppAsync(JsonNode? cmdNode, string rawCmd)
+    {
+        var cmdObj = cmdNode as JsonObject;
+        var paramNode = cmdObj?["param"];
+        var paramObj = paramNode as JsonObject;
 
+        string? targetApp = (
+            ReadString(paramObj?["application"])
+            ?? ReadString(paramObj?["path"])
+            ?? ReadString(cmdObj?["application"])
+            ?? ReadString(paramNode)
+        )?.Trim();
 
+        string? targetArgs =
+            ReadString(paramObj?["arguments"])
+            ?? ReadString(paramObj?["args"])
+            ?? ReadString(cmdObj?["arguments"])
+            ?? ReadString(cmdObj?["args"]);
+
+        if (string.IsNullOrWhiteSpace(targetApp))
+        {
+            return new CommandResponse
+            {
+                Cmd = rawCmd,
+                Msg = "Application name is required",
+                TerminalOutput = "Application name is required",
+                IsSuccess = false,
+                ExitCode = 1
+            };
+        }
+
+        return await ExecuteServices.StartApplication(new StartAppDto
+        {
+            Application = targetApp,
+            Arguments = targetArgs
+        });
+    }
 }

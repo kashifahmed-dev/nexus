@@ -292,18 +292,6 @@ public class WebSocketClientService : BackgroundService
                                 ExitCode = 0
                             };
                             break;
-                        case "launch_app":
-                        case "start_app":
-                            var targetApp = cmdNode?["param"]?["application"] ?? cmdNode?["param"]?["path"] ?? cmdNode?["application"] ?? cmdNode?["param"];
-                            var targetArgs = cmdNode?["param"]?["arguments"]?.ToString() ?? cmdNode?["param"]?["args"]?.ToString() ?? cmdNode?["arguments"]?.ToString() ?? cmdNode?["args"]?.ToString();
-                            if (string.IsNullOrWhiteSpace(targetApp?.ToString()))
-                            {
-                                response = new CommandResponse { Cmd = rawCmd, Msg = "Application name is required", TerminalOutput = "Application name is required", IsSuccess = false, ExitCode = 1 };
-                                break;
-                            }
-                            var app = targetApp.ToString().Trim();
-                            response = await ExecuteServices.StartApplication(new StartAppDto { Application = app, Arguments = targetArgs });
-                            break;
                         case "get_running_tasks":
                         case "list_tasks":
                             var liveTasks = ExecuteServices.ActiveTasks.Select(kvp => new
