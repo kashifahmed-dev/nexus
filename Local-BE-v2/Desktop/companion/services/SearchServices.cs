@@ -194,18 +194,10 @@ public static class SearchServices
             // Ignore inaccessible or locked directories
         }
     }
-
     public static async Task<List<SearchResults>> Search(
         SearchType type,
         string searchToken,
-        int maxResult = 10,
-        int maxLimit = 5,
-        HashSet<string>? extensions = null) => await Search(type, searchToken, null, maxResult, maxLimit, null, null, extensions);
-
-    public static async Task<List<SearchResults>> Search(
-        SearchType type,
-        string searchToken,
-        string? customPath,
+        string? customPath = null,
         int maxResult = 10,
         int maxLimit = 5,
         HashSet<string>? directories = null,
