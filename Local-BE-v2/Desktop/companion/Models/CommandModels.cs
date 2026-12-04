@@ -1,6 +1,6 @@
 using System.Collections.Concurrent;
 using Porta.Pty;
-
+using System.Text.Json.Serialization;
 namespace Nexus.Agent.Models;
 
 public class RunCommandDto
@@ -73,3 +73,13 @@ public class TaskHistoryRecord
     public DateTime? FinishedAt { get; set; } = DateTime.UtcNow;
 }
 public record SearchAppParams(string? Name, string? AppName, string? Extension);
+public record SearchParams(
+    // Why: CaseInsensitive matches "Name"->"name", NOT underscore "expected_name"
+    [property: JsonPropertyName("expected_name")] string? ExpectedName,
+    string? Name,
+    string? Path,
+    string? Type,
+    bool IsDeepSearch = false,
+    string[]? Extensions = null,
+    string? Extension = null
+);
