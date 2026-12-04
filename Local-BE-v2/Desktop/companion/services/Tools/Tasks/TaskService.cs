@@ -8,7 +8,7 @@ using Nexus.Agent.Services.Websocket;
 using Porta.Pty;
 
 namespace Nexus.Agent.Services.Tools.Tasks;
-public class TaskService
+public static class TaskService
 {
     private static readonly ConcurrentQueue<string> FinishedTasksQueue = new();
     public static readonly ConcurrentDictionary<string, TaskHistoryRecord> FinishedTasks = new();
@@ -18,11 +18,11 @@ public class TaskService
         "task_logs"
     );
     private static readonly Lock _evictionLock = new();
+    private static readonly JsonSerializerOptions _diskJsonOptions = new() { WriteIndented = true };
     public const int MaxFinishedTasksInRam = 20;
 
     public static readonly ConcurrentDictionary<string, (string Cmd, string Goal)> TaskMetadata = new();
     public static readonly ConcurrentDictionary<string, ConcurrentQueue<string>> TaskLogBuffers = new();
-    public static readonly ConcurrentDictionary<string, int> TaskExitCodes = new();
     public static readonly ConcurrentDictionary<string, IPtyConnection> ActiveTasks = new();
 
 
@@ -68,7 +68,7 @@ public class TaskService
         {
             Directory.CreateDirectory(TaskLogsDir);
             string filePath = Path.Combine(TaskLogsDir, $"{record.TaskId}.json");
-            string json = JsonSerializer.Serialize(record, new JsonSerializerOptions { WriteIndented = true });
+            string json = JsonSerializer.Serialize(record, _diskJsonOptions);
             File.WriteAllText(filePath, json);
         }
         catch (Exception ex)
@@ -76,11 +76,11 @@ public class TaskService
             Console.WriteLine($"[Tasks] Error saving task {record.TaskId} to disk: {ex.Message}");
         }
     }
-    public static void RecordFinishedTask(TaskHistoryRecord record)
+    private static void RecordFinishedTask(TaskHistoryRecord record)
     {
         FinishedTasks[record.TaskId] = record;
         FinishedTasksQueue.Enqueue(record.TaskId);
-
+        List<TaskHistoryRecord>? evicted = null;
         // FIFO eviction to Tier 3 (Disk) if RAM capacity > 20
         lock (_evictionLock)
         {
@@ -88,16 +88,21 @@ public class TaskService
             {
                 if (FinishedTasksQueue.TryDequeue(out var oldestTaskId))
                 {
-                    if (FinishedTasks.TryRemove(oldestTaskId, out var evicted))
+                    if (FinishedTasks.TryRemove(oldestTaskId, out var removed))
                     {
                         // Spill to disk archive
-                        SaveTaskToDisk(evicted);
+                        evicted ??= [];
+                        evicted.Add(removed);
                     }
                     TaskLogBuffers.TryRemove(oldestTaskId, out _);
-                    TaskExitCodes.TryRemove(oldestTaskId, out _);
+
                     TaskMetadata.TryRemove(oldestTaskId, out _);
                 }
             }
+        }
+        if (evicted != null)
+        {
+            foreach (var item in evicted) SaveTaskToDisk(item);
         }
     }
     private static TaskHistoryRecord? LoadTaskFromDisk(string taskId)
@@ -130,7 +135,6 @@ public class TaskService
         {
             int finalExit = await exitTcs.Task;
             await Task.Delay(100);
-            TaskExitCodes[currentTaskId] = finalExit;
             ActiveTasks.TryRemove(currentTaskId, out _);
             exitCode = finalExit;
             crashed = finalExit != 0;
