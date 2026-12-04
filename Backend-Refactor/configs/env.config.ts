@@ -23,6 +23,9 @@ if (resolvedEnvPath) {
 export const PORT = Number(process.env.PORT) || 8000;
 const NODE_ENV = process.env.NODE_ENV || "development";
 const isDev = (process.env.NODE_ENV || "development") === "development";
+// URLs for Cors
+const FE_URL = process.env.FE_URL;
+const LOCAL_IP = process.env.LOCAL_IP;
 
 //  Database & Auth
 const MONGO_URI = process.env.MONGO_URI || "";
@@ -65,8 +68,6 @@ const PIN_LOCK_SECONDS = Number(process.env.PIN_LOCK_SECONDS);
 const MAX_PIN_ATTEMPTS = Number(process.env.MAX_PIN_ATTEMPTS);
 const SUDO_REFRESH_THRESHOLD = Number(process.env.SUDO_REFRESH_THRESHOLD);
 
-const FE_URL = process.env.FE_URL;
-const LOCAL_IP = process.env.LOCAL_IP;
 export const env = {
   PORT,
   NODE_ENV,
