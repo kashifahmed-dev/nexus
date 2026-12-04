@@ -487,17 +487,39 @@ const taskInputTool = async (
   userId: string,
   deviceId: string,
   taskId: string,
-  input: string,
+  input?: string,
+  key?: string,
   isRaw: boolean = false,
 ) => {
   if (!verifyDeviceOnline(userId, deviceId)) {
     return offlineDeviceError(deviceId);
   }
 
+  if (input === undefined && !key) {
+    return {
+      content: [
+        {
+          type: "text" as const,
+          text: JSON.stringify(
+            {
+              isSuccess: false,
+              msg: "Provide either 'input' text or a 'key' (e.g. 'enter', 'down', 'up', 'ctrl_c').",
+              taskId,
+              deviceId,
+            },
+            null,
+            2,
+          ),
+        },
+      ],
+      isError: true,
+    };
+  }
+
   try {
     const res = await WebSocketService.sendCmdRequest(userId, deviceId, {
       action: "task_input",
-      param: { taskId, input, isRaw },
+      param: { taskId, input, key, isRaw },
     });
     return formatToolResponse(res, `Input sent to task "${taskId}".`);
   } catch (err: any) {
@@ -958,13 +980,12 @@ export const getMcpTools = (userId: string) => {
     {
       name: "task_input",
       body: {
-        description: `Send keyboard input (stdin) to an active background terminal task on the user's Windows PC.
+        description: `Send keyboard input (text or special key presses) to an active background terminal task on the user's Windows PC, then return the latest terminal output snapshot.
 
 ### When to Use:
-- Use when a running background command or CLI is waiting for user input: '[Y/N]' prompts, 'Read-Host' prompts, interactive installers, or git prompts.
-- Send empty string "" with isRaw=false to press Enter, or set isRaw=true for control characters like '\\x03' (Ctrl+C).
-- Retrieve 'taskId' from 'get_running_tasks' or 'terminal'.
-- Requires an online 'deviceId'.`,
+- For **interactive arrow menus / raw TUIs** (e.g. '↑/↓ Navigate · enter Confirm'): pass \`key: "enter"\`, \`"down"\`, \`"up"\`, \`"tab"\`, \`"space"\`, \`"esc"\`, or \`"ctrl_c"\` (do NOT type text like "y" or literal "Enter").
+- For **text prompts** ('Read-Host', '[Y/N]', passwords, git input): pass \`input: "your answer"\` (auto-presses Enter; optionally combine with \`key\`).
+- Retrieve 'taskId' from 'get_running_tasks' or 'terminal'.`,
         inputSchema: {
           deviceId: z
             .string()
@@ -974,14 +995,34 @@ export const getMcpTools = (userId: string) => {
             .describe("The task ID of the running background task"),
           input: z
             .string()
+            .optional()
             .describe(
-              "Text or answer to send to stdin (newline appended automatically unless isRaw=true)",
+              "Text to type into stdin (if 'key' is omitted, submits with Enter unless isRaw=true)",
+            ),
+          key: z
+            .enum([
+              "enter",
+              "up",
+              "down",
+              "left",
+              "right",
+              "tab",
+              "shift_tab",
+              "space",
+              "esc",
+              "backspace",
+              "ctrl_c",
+              "ctrl_d",
+            ])
+            .optional()
+            .describe(
+              "Special keyboard key to press (use 'enter' to confirm highlighted menu options, 'up'/'down' to navigate, 'ctrl_c' to interrupt)",
             ),
           isRaw: z
             .boolean()
             .optional()
             .describe(
-              "Optional. Set true to send exact bytes without auto-appending Enter (\\r\\n), e.g. for Ctrl+C (\\x03).",
+              "Optional. Set true to send exact bytes/escapes without appending Enter (\\r) when 'key' is omitted.",
             ),
         },
       },
@@ -989,14 +1030,16 @@ export const getMcpTools = (userId: string) => {
         deviceId,
         taskId,
         input,
+        key,
         isRaw,
       }: {
         deviceId: string;
         taskId: string;
-        input: string;
+        input?: string;
+        key?: string;
         isRaw?: boolean;
       }) => {
-        return await taskInputTool(userId, deviceId, taskId, input, isRaw);
+        return await taskInputTool(userId, deviceId, taskId, input, key, isRaw);
       },
     },
   ];

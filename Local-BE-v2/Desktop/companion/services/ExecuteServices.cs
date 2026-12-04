@@ -456,31 +456,77 @@ function Read-Host {{ param([Parameter(Position=0)][string]$Prompt) if ($Prompt)
         };
     }
 
-    public static async Task SendTaskInput(string taskId, string input, bool isRaw = false)
+    private static readonly Dictionary<string, string> NamedKeys = new(StringComparer.OrdinalIgnoreCase)
     {
-        if (ActiveTasks.TryGetValue(taskId, out var pty))
-        {
-            try
-            {
-                string payload = isRaw
-                    ? (input ?? string.Empty)
-                    : ((input != null && input.StartsWith("\x1b"))
-                        ? input
-                        : (input ?? "").TrimEnd('\r', '\n') + "\r\n");
+        ["enter"] = "\r",
+        ["return"] = "\r",
+        ["up"] = "\x1b[A",
+        ["arrowup"] = "\x1b[A",
+        ["down"] = "\x1b[B",
+        ["arrowdown"] = "\x1b[B",
+        ["right"] = "\x1b[C",
+        ["arrowright"] = "\x1b[C",
+        ["left"] = "\x1b[D",
+        ["arrowleft"] = "\x1b[D",
+        ["tab"] = "\t",
+        ["shifttab"] = "\x1b[Z",
+        ["backtab"] = "\x1b[Z",
+        ["esc"] = "\x1b",
+        ["escape"] = "\x1b",
+        ["space"] = " ",
+        ["backspace"] = "\x7f",
+        ["ctrlc"] = "\x03",
+        ["ctrld"] = "\x04",
+        ["ctrlz"] = "\x1a",
+    };
 
-                byte[] bytes = Encoding.UTF8.GetBytes(payload);
-                await pty.WriterStream.WriteAsync(bytes, 0, bytes.Length);
-                await pty.WriterStream.FlushAsync();
-            }
-            catch (Exception ex)
-            {
-                Console.WriteLine($"Error sending input to task {taskId}: {ex.Message}");
-            }
-        }
-        else
+    private static string DecodeRawEscapes(string raw) => raw
+        .Replace("\\r", "\r")
+        .Replace("\\n", "\n")
+        .Replace("\\t", "\t")
+        .Replace("\\x1b", "\x1b", StringComparison.OrdinalIgnoreCase)
+        .Replace("\\u001b", "\x1b", StringComparison.OrdinalIgnoreCase)
+        .Replace("\\x03", "\x03", StringComparison.OrdinalIgnoreCase)
+        .Replace("\\x04", "\x04", StringComparison.OrdinalIgnoreCase);
+
+    public static async Task SendTaskInput(string taskId, string? input, bool isRaw = false, string? key = null)
+    {
+        if (!ActiveTasks.TryGetValue(taskId, out var pty))
         {
             throw new InvalidOperationException($"Task {taskId} is not running.");
         }
+
+        if (input == null && string.IsNullOrWhiteSpace(key))
+        {
+            throw new ArgumentException("Either 'input' or 'key' must be provided.");
+        }
+
+        string payload;
+        if (!string.IsNullOrWhiteSpace(key))
+        {
+            string normalizedKey = key.Trim().Replace("_", "").Replace("-", "").Replace("+", "").Replace(" ", "");
+            if (!NamedKeys.TryGetValue(normalizedKey, out string? keySeq))
+            {
+                throw new ArgumentException($"Unsupported key '{key}'. Supported: enter, up, down, left, right, tab, shift_tab, space, esc, backspace, ctrl_c, ctrl_d.");
+            }
+            payload = string.IsNullOrEmpty(input) ? keySeq : input + keySeq;
+        }
+        else if (isRaw)
+        {
+            payload = DecodeRawEscapes(input ?? string.Empty);
+        }
+        else if (input != null && input.StartsWith("\x1b", StringComparison.Ordinal))
+        {
+            payload = input;
+        }
+        else
+        {
+            payload = (input ?? string.Empty).TrimEnd('\r', '\n') + "\r";
+        }
+
+        byte[] bytes = Encoding.UTF8.GetBytes(payload);
+        await pty.WriterStream.WriteAsync(bytes, 0, bytes.Length);
+        await pty.WriterStream.FlushAsync();
     }
     public static bool KillTask(string taskIdOrPid)
     {

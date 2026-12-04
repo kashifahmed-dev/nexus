@@ -384,20 +384,36 @@ public class WebSocketClientService : BackgroundService
                             break;
                         case "task_input":
                         case "send_task_input":
-                            var inputParam = cmdNode?["param"];
-                            string inTaskId = inputParam?["taskId"]?.GetValue<string>() ?? inputParam?["task_id"]?.GetValue<string>() ?? "";
-                            string inText = inputParam?["input"]?.GetValue<string>() ?? inputParam?["inputText"]?.GetValue<string>() ?? "";
-                            bool isRaw = inputParam?["isRaw"]?.GetValue<bool>() ?? false;
+                            var inputParam = cmdNode?["param"] as JsonObject;
+                            string inTaskId = inputParam?["taskId"] is JsonValue tidVal && tidVal.TryGetValue(out string? sTid) ? sTid
+                                            : inputParam?["task_id"] is JsonValue tidVal2 && tidVal2.TryGetValue(out string? sTid2) ? sTid2
+                                            : "";
+                            string? inText = inputParam?["input"] is JsonValue inVal && inVal.TryGetValue(out string? sIn) ? sIn
+                                           : inputParam?["inputText"] is JsonValue inVal2 && inVal2.TryGetValue(out string? sIn2) ? sIn2
+                                           : null;
+                            string? inKey = inputParam?["key"] is JsonValue keyVal && keyVal.TryGetValue(out string? sKey) ? sKey : null;
+                            bool isRaw = inputParam?["isRaw"] is JsonValue rawVal && rawVal.TryGetValue(out bool bRaw) && bRaw;
                             try
                             {
-                                await ExecuteServices.SendTaskInput(inTaskId, inText, isRaw);
+                                if (string.IsNullOrWhiteSpace(inTaskId))
+                                {
+                                    throw new ArgumentException("taskId is required.");
+                                }
+                                await ExecuteServices.SendTaskInput(inTaskId, inText, isRaw, inKey);
+                                await Task.Delay(350);
+                                var afterPeek = ExecuteServices.PeekTask(inTaskId, 50);
                                 response = new CommandResponse
                                 {
                                     Cmd = rawCmd,
-                                    Msg = $"Input sent to task '{inTaskId}'",
-                                    TerminalOutput = $"Input sent to task '{inTaskId}'",
+                                    TaskId = inTaskId,
+                                    Msg = !string.IsNullOrWhiteSpace(inKey)
+                                        ? $"Sent key '{inKey}' to task '{inTaskId}'. ({afterPeek.Msg})"
+                                        : $"Sent input to task '{inTaskId}'. ({afterPeek.Msg})",
+                                    TerminalOutput = afterPeek.TerminalOutput,
+                                    TerminalError = afterPeek.TerminalError,
                                     IsSuccess = true,
-                                    ExitCode = 0
+                                    ExitCode = 0,
+                                    Pid = afterPeek.Pid
                                 };
                             }
                             catch (Exception ex)
@@ -405,6 +421,7 @@ public class WebSocketClientService : BackgroundService
                                 response = new CommandResponse
                                 {
                                     Cmd = rawCmd,
+                                    TaskId = inTaskId,
                                     Msg = $"Failed to send input: {ex.Message}",
                                     TerminalError = ex.Message,
                                     IsSuccess = false,
