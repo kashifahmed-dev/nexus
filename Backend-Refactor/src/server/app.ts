@@ -3,7 +3,6 @@ import dotenv from "dotenv";
 import cors from "cors";
 import authRoutes from "./routes/auth.route.js";
 import deviceRoutes from "./routes/device.routes.js";
-import { normalResponse } from "./helpers/response.helper.js";
 import { logFail, logInfo } from "../../Tests/helper.logs.js";
 import globalErrorHandler from "./handlers/error.handler.js";
 import { env } from "../../configs/env.config.js";
@@ -19,8 +18,8 @@ app.use(
       if (
         !origin ||
         origin.includes("localhost") ||
-        origin.includes("192.168.") ||
-        origin.includes("nexuspcai.vercel.app")
+        origin.includes(env.LOCAL_IP || "192.168") ||
+        origin.includes(env.FE_URL || "nexuspcai.vercel.app")
       ) {
         callback(null, true);
       } else {

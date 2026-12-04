@@ -58,11 +58,15 @@ const BREVO_MCP_API_KEY = process.env.BREVO_MCP_API_KEY;
 const BREVO_OTP_TEMPLATE_ID = Number(process.env.BREVO_OTP_TEMPLATE_ID) || 1;
 const BREVO_SENDER_EMAIL = process.env.BREVO_SENDER_EMAIL;
 
-let PEPPER_SECRET = process.env.PEPPER_SECRET;
+const PEPPER_SECRET = process.env.PEPPER_SECRET;
+
 const SUDO_TTL_SECONDS = Number(process.env.SUDO_TTL_SECONDS);
 const PIN_LOCK_SECONDS = Number(process.env.PIN_LOCK_SECONDS);
 const MAX_PIN_ATTEMPTS = Number(process.env.MAX_PIN_ATTEMPTS);
 const SUDO_REFRESH_THRESHOLD = Number(process.env.SUDO_REFRESH_THRESHOLD);
+
+const FE_URL = process.env.FE_URL;
+const LOCAL_IP = process.env.LOCAL_IP;
 export const env = {
   PORT,
   NODE_ENV,
@@ -95,6 +99,8 @@ export const env = {
   PIN_LOCK_SECONDS,
   MAX_PIN_ATTEMPTS,
   SUDO_REFRESH_THRESHOLD,
+  FE_URL,
+  LOCAL_IP,
 };
 
 // Line 6 wala `import ... from "../Tests/main.test.js"` DELETE kar do!
