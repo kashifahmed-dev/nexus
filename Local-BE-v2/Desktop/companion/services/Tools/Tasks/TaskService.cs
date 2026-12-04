@@ -24,7 +24,22 @@ public static class TaskService
     public static readonly ConcurrentDictionary<string, (string Cmd, string Goal)> TaskMetadata = new();
     public static readonly ConcurrentDictionary<string, ConcurrentQueue<string>> TaskLogBuffers = new();
     public static readonly ConcurrentDictionary<string, IPtyConnection> ActiveTasks = new();
-
+    public static void RegisterTask(string taskId, IPtyConnection pty)
+    {
+        ActiveTasks.TryAdd(taskId, pty);
+        TaskLogBuffers.TryAdd(taskId, new ConcurrentQueue<string>());
+    }
+    public static void AppendLogChunk(string taskId, string chunk)
+    {
+        var queue = TaskLogBuffers.GetOrAdd(taskId, _ => new ConcurrentQueue<string>());
+        queue.Enqueue(chunk);
+        while (queue.Count > 200) queue.TryDequeue(out _);
+    }
+    public static void CleanupTask(string taskId)
+    {
+        ActiveTasks.TryRemove(taskId, out _);
+        TaskLogBuffers.TryRemove(taskId, out _);
+    }
 
     public static CommandResponse TaskManager(string Work, string command, IPtyConnection pty, string taskId, StringBuilder outputBuilder, TaskCompletionSource<int> exitTcs, string? taskGoal = null)
     {
