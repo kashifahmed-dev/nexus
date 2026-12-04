@@ -382,7 +382,36 @@ public class WebSocketClientService : BackgroundService
                             int limit = peekParam?["last_lines"]?.GetValue<int>() ?? 50;
                             response = ExecuteServices.PeekTask(targetTaskId, limit);
                             break;
-
+                        case "task_input":
+                        case "send_task_input":
+                            var inputParam = cmdNode?["param"];
+                            string inTaskId = inputParam?["taskId"]?.GetValue<string>() ?? inputParam?["task_id"]?.GetValue<string>() ?? "";
+                            string inText = inputParam?["input"]?.GetValue<string>() ?? inputParam?["inputText"]?.GetValue<string>() ?? "";
+                            bool isRaw = inputParam?["isRaw"]?.GetValue<bool>() ?? false;
+                            try
+                            {
+                                await ExecuteServices.SendTaskInput(inTaskId, inText, isRaw);
+                                response = new CommandResponse
+                                {
+                                    Cmd = rawCmd,
+                                    Msg = $"Input sent to task '{inTaskId}'",
+                                    TerminalOutput = $"Input sent to task '{inTaskId}'",
+                                    IsSuccess = true,
+                                    ExitCode = 0
+                                };
+                            }
+                            catch (Exception ex)
+                            {
+                                response = new CommandResponse
+                                {
+                                    Cmd = rawCmd,
+                                    Msg = $"Failed to send input: {ex.Message}",
+                                    TerminalError = ex.Message,
+                                    IsSuccess = false,
+                                    ExitCode = 1
+                                };
+                            }
+                            break;
                         case "terminal":
                         case "in_built":
                         default:

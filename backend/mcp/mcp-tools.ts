@@ -108,7 +108,13 @@ function formatToolResponse(
 // In-memory registry for tracking daemon tasks spawned through MCP
 const trackedDaemonTasks = new Map<
   string,
-  { taskId: string; command: string; startedAt: string; deviceId: string; goal?: string }
+  {
+    taskId: string;
+    command: string;
+    startedAt: string;
+    deviceId: string;
+    goal?: string;
+  }
 >();
 
 export const untrackDaemonTask = (taskId: string) => {
@@ -141,7 +147,11 @@ const terminalTool = async (
 
   const res = await commandParser(
     userId,
-    { action: "terminal", param: { command: cmd, task_goal: taskGoal }, isDaemon },
+    {
+      action: "terminal",
+      param: { command: cmd, task_goal: taskGoal },
+      isDaemon,
+    },
     [],
     deviceId,
   );
@@ -473,12 +483,47 @@ const getRunningTasksTool = async (userId: string, deviceId: string) => {
     };
   }
 };
+const taskInputTool = async (
+  userId: string,
+  deviceId: string,
+  taskId: string,
+  input: string,
+  isRaw: boolean = false,
+) => {
+  if (!verifyDeviceOnline(userId, deviceId)) {
+    return offlineDeviceError(deviceId);
+  }
+
+  try {
+    const res = await WebSocketService.sendCmdRequest(userId, deviceId, {
+      action: "task_input",
+      param: { taskId, input, isRaw },
+    });
+    return formatToolResponse(res, `Input sent to task "${taskId}".`);
+  } catch (err: any) {
+    return {
+      content: [
+        {
+          type: "text" as const,
+          text: JSON.stringify(
+            {
+              isSuccess: false,
+              msg: `Failed to send input to task "${taskId}": ${err?.message || err}`,
+              taskId,
+              deviceId,
+            },
+            null,
+            2,
+          ),
+        },
+      ],
+      isError: true,
+    };
+  }
+};
 
 export const getMcpTools = (userId: string) => {
   return [
-    // ------------------------------------------------------------------------
-    // 1. GET DEVICES STATUS (PRIMARY DISCOVERY TOOL)
-    // ------------------------------------------------------------------------
     {
       name: "get_devices_status",
       body: {
@@ -509,9 +554,6 @@ export const getMcpTools = (userId: string) => {
       },
     },
 
-    // ------------------------------------------------------------------------
-    // 2. TERMINAL (EXECUTE POWERSHELL COMMAND)
-    // ------------------------------------------------------------------------
     {
       name: "terminal",
       body: {
@@ -566,13 +608,16 @@ export const getMcpTools = (userId: string) => {
         isDaemon?: boolean;
         task_goal?: string;
       }) => {
-        return await terminalTool(userId, deviceId, command, isDaemon, task_goal);
+        return await terminalTool(
+          userId,
+          deviceId,
+          command,
+          isDaemon,
+          task_goal,
+        );
       },
     },
 
-    // ------------------------------------------------------------------------
-    // 3. CAPTURE SCREEN (VISUAL INSPECTION)
-    // ------------------------------------------------------------------------
     {
       name: "capture_screen",
       body: {
@@ -613,9 +658,6 @@ export const getMcpTools = (userId: string) => {
       },
     },
 
-    // ------------------------------------------------------------------------
-    // 4. LAUNCH APP (OPEN DESKTOP APPLICATION)
-    // ------------------------------------------------------------------------
     {
       name: "launch_app",
       body: {
@@ -670,9 +712,6 @@ export const getMcpTools = (userId: string) => {
       },
     },
 
-    // ------------------------------------------------------------------------
-    // 5. SEARCH APP (INSTALLED SOFTWARE DISCOVERY)
-    // ------------------------------------------------------------------------
     {
       name: "search_app",
       body: {
@@ -755,9 +794,6 @@ export const getMcpTools = (userId: string) => {
       },
     },
 
-    // ------------------------------------------------------------------------
-    // 7. SYSTEM INFO (HARDWARE & SYSTEM TELEMETRY)
-    // ------------------------------------------------------------------------
     {
       name: "system_info",
       body: {
@@ -788,9 +824,6 @@ export const getMcpTools = (userId: string) => {
       },
     },
 
-    // ------------------------------------------------------------------------
-    // 8. GET RUNNING TASKS (INSPECT BACKGROUND DAEMONS)
-    // ------------------------------------------------------------------------
     {
       name: "get_running_tasks",
       body: {
@@ -830,9 +863,6 @@ export const getMcpTools = (userId: string) => {
       },
     },
 
-    // ------------------------------------------------------------------------
-    // 9. TASK PEEK (INSPECT LIVE LOGS OF BACKGROUND TASK)
-    // ------------------------------------------------------------------------
     {
       name: "task_peek",
       body: {
@@ -883,9 +913,6 @@ export const getMcpTools = (userId: string) => {
       },
     },
 
-    // ------------------------------------------------------------------------
-    // 10. TASK KILL (TERMINATE BACKGROUND PROCESS TREE)
-    // ------------------------------------------------------------------------
     {
       name: "task_kill",
       body: {
@@ -926,6 +953,50 @@ export const getMcpTools = (userId: string) => {
         taskId: string;
       }) => {
         return await taskKillTool(userId, deviceId, taskId);
+      },
+    },
+    {
+      name: "task_input",
+      body: {
+        description: `Send keyboard input (stdin) to an active background terminal task on the user's Windows PC.
+
+### When to Use:
+- Use when a running background command or CLI is waiting for user input: '[Y/N]' prompts, 'Read-Host' prompts, interactive installers, or git prompts.
+- Send empty string "" with isRaw=false to press Enter, or set isRaw=true for control characters like '\\x03' (Ctrl+C).
+- Retrieve 'taskId' from 'get_running_tasks' or 'terminal'.
+- Requires an online 'deviceId'.`,
+        inputSchema: {
+          deviceId: z
+            .string()
+            .describe("Target device ID (retrieve from 'get_devices_status')"),
+          taskId: z
+            .string()
+            .describe("The task ID of the running background task"),
+          input: z
+            .string()
+            .describe(
+              "Text or answer to send to stdin (newline appended automatically unless isRaw=true)",
+            ),
+          isRaw: z
+            .boolean()
+            .optional()
+            .describe(
+              "Optional. Set true to send exact bytes without auto-appending Enter (\\r\\n), e.g. for Ctrl+C (\\x03).",
+            ),
+        },
+      },
+      handler: async ({
+        deviceId,
+        taskId,
+        input,
+        isRaw,
+      }: {
+        deviceId: string;
+        taskId: string;
+        input: string;
+        isRaw?: boolean;
+      }) => {
+        return await taskInputTool(userId, deviceId, taskId, input, isRaw);
       },
     },
   ];
