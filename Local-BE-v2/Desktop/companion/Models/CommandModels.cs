@@ -72,3 +72,4 @@ public class TaskHistoryRecord
     public DateTime StartedAt { get; set; } = DateTime.UtcNow;
     public DateTime? FinishedAt { get; set; } = DateTime.UtcNow;
 }
+public record SearchAppParams(string? Name, string? AppName, string? Extension);

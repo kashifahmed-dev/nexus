@@ -1,4 +1,5 @@
 // ALl the Comamnd or incoming payload type goes in this file ...
+using System.Text.Json;
 using System.Text.Json.Nodes;
 using Nexus.Agent.Models;
 using Nexus.Agent.Services.Websocket;
@@ -13,8 +14,9 @@ public static class CommandCenter
         ["capture_screen"] = (cmd, raw) => Task.FromResult<CommandResponse?>(HandleCaptureScreen(raw)),
         ["launch_app"] = HandleLaunchAppAsync,
         ["start_app"] = HandleLaunchAppAsync,
+        ["search_app"] = HandleSearchAppAsync,
     };
-
+    //Return the string from json node
     private static string? ReadString(JsonNode? node) =>
         node is JsonValue val ? (val.TryGetValue(out string? str) ? str : val.ToString()) : null;
     private static async Task SendResponseAsync(CommandResponse cmdResponse, string requestId, CancellationToken ct)
@@ -134,5 +136,23 @@ public static class CommandCenter
             Application = targetApp,
             Arguments = targetArgs
         });
+    }
+
+    private static async Task<CommandResponse?> HandleSearchAppAsync(JsonNode? cmdNode, string rawCmd)
+    {
+        var paramNode = (cmdNode as JsonObject)?["param"];
+        var p = paramNode is JsonObject ? paramNode.Deserialize<SearchAppParams>(WebSocketClientService._jsonOptions) : null;
+
+        string appName = p?.Name ?? p?.AppName ?? ReadString(paramNode) ?? "";
+
+        var appResults = await SearchServices.SearchApp(appName, 15, p?.Extension);
+        return new CommandResponse
+        {
+            Cmd = rawCmd,
+            Msg = $"Found {appResults.Count} apps",
+            TerminalOutput = JsonSerializer.Serialize(appResults, WebSocketClientService._jsonOptions),
+            IsSuccess = appResults.Count > 0,
+            ExitCode = 0,
+        };
     }
 }

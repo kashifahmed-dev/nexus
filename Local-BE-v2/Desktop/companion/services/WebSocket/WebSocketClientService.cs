@@ -14,12 +14,12 @@ public class WebSocketClientService : BackgroundService
     private readonly string _backendurl = Environment.GetEnvironmentVariable("NEXUS_BACKEND_URL")
         ?? (Environment.GetEnvironmentVariable("NEXUS_ENV") == "local" ||
 #if DEBUG
-            true
+    true
 #else
-            false
+    false
 #endif
-            ? "ws://localhost:3100" : "wss://nexuspcai-backend.onrender.com");
-    private static readonly JsonSerializerOptions _jsonOptions = new() { PropertyNameCaseInsensitive = true, PropertyNamingPolicy = JsonNamingPolicy.CamelCase };
+    ? "ws://localhost:3100" : "wss://nexuspcai-backend.onrender.com");
+    internal static readonly JsonSerializerOptions _jsonOptions = new() { PropertyNameCaseInsensitive = true, PropertyNamingPolicy = JsonNamingPolicy.CamelCase };
     private static ClientWebSocket? _activeWs;
 
     protected override async Task ExecuteAsync(CancellationToken stoppingToken)
@@ -275,22 +275,6 @@ public class WebSocketClientService : BackgroundService
                                 ExitCode = 0
                             };
 
-                            break;
-                        case "search_app":
-                            var appParam = cmdNode?["param"];
-                            string appName = appParam?["name"]?.GetValue<string>()
-                                          ?? appParam?["appName"]?.GetValue<string>()
-                                          ?? "";
-                            string? appExt = appParam?["extension"]?.GetValue<string>();
-                            var appResults = await SearchServices.SearchApp(appName, 15, appExt);
-                            response = new CommandResponse
-                            {
-                                Cmd = rawCmd,
-                                Msg = $"Found {appResults.Count} apps",
-                                TerminalOutput = JsonSerializer.Serialize(appResults, _jsonOptions),
-                                IsSuccess = appResults.Count > 0,
-                                ExitCode = 0
-                            };
                             break;
                         case "get_running_tasks":
                         case "list_tasks":
