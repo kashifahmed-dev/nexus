@@ -1,4 +1,5 @@
 // All Authentication Request goes here like paring,revoke, etc..
+using System.Net.Http.Headers;
 using System.Text.Json.Nodes;
 using Nexus.Agent.Services;
 using Nexus.Agent.Services.Websocket;
@@ -7,7 +8,38 @@ namespace Nexus.Agent.Services.Websocket.Helpers;
 
 public static class AuthClient
 {
+    public static async Task<bool> UnpairOnUninstallAsync()
+    {
+        string? token = TokenService.Load().data;
+        if (string.IsNullOrWhiteSpace(token))
+        {
+            TokenService.Delete();
+            return true;
+        }
 
+        bool cloudConfirmed = false;
+        try
+        {
+            string httpBase = WebSocketClientService.GetBackendWsUrl()
+                .Replace("wss://", "https://", StringComparison.OrdinalIgnoreCase)
+                .Replace("ws://", "http://", StringComparison.OrdinalIgnoreCase)
+                .TrimEnd('/');
+
+            using var http = new HttpClient { Timeout = TimeSpan.FromSeconds(5) };
+            using var req = new HttpRequestMessage(HttpMethod.Post, $"{httpBase}/api/devices/revoke-self");
+            req.Headers.Authorization = new AuthenticationHeaderValue("Bearer", token);
+
+            var res = await http.SendAsync(req);
+            if (res.IsSuccessStatusCode || res.StatusCode == System.Net.HttpStatusCode.Unauthorized)
+            {
+                cloudConfirmed = true;
+            }
+        }
+        catch { } // Offline or 5s timeout -> keep going and let uninstaller remind user at Finish
+
+        TokenService.Delete();
+        return cloudConfirmed;
+    }
     public static async Task SendPairingInitAsync(string? code = null)
     {
         if (!DeviceStateManager.IsConnectedToBackend)

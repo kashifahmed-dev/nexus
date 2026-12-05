@@ -66,6 +66,13 @@ public static class ProcessHandler
     {
         bool isPaired = DeviceStateManager.IsPaired;
         bool isCloud = DeviceStateManager.IsConnectedToBackend;
+        bool isAdmin = false;
+        try
+        {
+            using var identity = WindowsIdentity.GetCurrent();
+            isAdmin = new WindowsPrincipal(identity).IsInRole(WindowsBuiltInRole.Administrator);
+        }
+        catch { }
 
         return JsonSerializer.Serialize(new
         {
@@ -74,7 +81,8 @@ public static class ProcessHandler
             isPaired,
             isCloudConnected = isCloud,
             ipAddress = DeviceStateManager.GetLocalIpAddress(),
-            isServiceEnabled = DeviceStateManager.IsServiceEnabled
+            isServiceEnabled = DeviceStateManager.IsServiceEnabled,
+            isAdmin
         });
     }
 

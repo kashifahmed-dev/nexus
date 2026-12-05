@@ -9,6 +9,7 @@ interface NexusState {
   ipAddress: string;
   isServiceEnabled: boolean;
   isPaired: boolean;
+  isAdmin: boolean;
   setIsPaired: (val: boolean) => void;
   remainingSeconds: number;
   cooldown: number;
@@ -33,6 +34,7 @@ export const useNexusStore = create<NexusState>((set, get) => ({
   ipAddress: "127.0.0.1",
   isServiceEnabled: true,
   isPaired: false,
+  isAdmin: false,
   setIsPaired: (val: boolean) => {
     set({ isPaired: val });
   },
@@ -70,10 +72,11 @@ export const useNexusStore = create<NexusState>((set, get) => ({
         isCloudConnected: Boolean(json.isCloudConnected),
         ipAddress: json.ipAddress || "127.0.0.1",
         isServiceEnabled: json.isServiceEnabled ?? true,
+        isAdmin: Boolean(json.isAdmin),
       });
     } catch (error) {
       console.error("Failed to fetch status:", error);
-      set({ isConnected: false, isCloudConnected: false });
+      set({ isConnected: false, isCloudConnected: false, isAdmin: false });
     }
   },
 

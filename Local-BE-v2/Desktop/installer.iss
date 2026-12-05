@@ -21,6 +21,7 @@ DisableProgramGroupPage=yes
 ; Strictly require Administrator upfront via standard Windows UAC dialog
 PrivilegesRequired=admin
 UsedUserAreasWarning=no
+ChangesEnvironment=yes
 
 ; Output file setup
 OutputDir=production
@@ -52,66 +53,309 @@ Name: "{group}\{#MyAppName}"; Filename: "{app}\{#MyAppExeName}"
 Name: "{group}\{cm:UninstallProgram,{#MyAppName}}"; Filename: "{uninstallexe}"
 Name: "{autodesktop}\{#MyAppName}"; Filename: "{app}\{#MyAppExeName}"; Tasks: desktopicon
 
+[Registry]
+; Register Electron tray UI on startup for the current user (managed cleanly via Settings -> Launch on startup)
+Root: HKCU; Subkey: "Software\Microsoft\Windows\CurrentVersion\Run"; ValueType: string; ValueName: "NexusDesktopApp"; ValueData: """{app}\{#MyAppExeName}"" --hidden"; Flags: uninsdeletevalue
+
 [Code]
-// Before installing files: kill existing processes and stop kernel driver to avoid "file in use" locks
-function PrepareToInstall(var NeedsRestart: Boolean): String;
+var
+  ShouldWipeUserData: Boolean;
+  UnpairFailed: Boolean;
+
+function XmlEscape(const S: string): string;
+begin
+  Result := S;
+  StringChangeEx(Result, '&', '&amp;', True);
+  StringChangeEx(Result, '<', '&lt;', True);
+  StringChangeEx(Result, '>', '&gt;', True);
+  StringChangeEx(Result, '"', '&quot;', True);
+  StringChangeEx(Result, '''', '&apos;', True);
+end;
+
+procedure KillNexusProcessesAndDrivers();
 var
   ResultCode: Integer;
 begin
   Exec('taskkill.exe', '/F /IM nexus-agent.exe /IM nexus.exe', '', SW_HIDE, ewWaitUntilTerminated, ResultCode);
   Exec('cmd.exe', '/c sc.exe stop R0nexus-agent & sc.exe delete R0nexus-agent & sc.exe stop R0nexus & sc.exe delete R0nexus', '', SW_HIDE, ewWaitUntilTerminated, ResultCode);
   Sleep(600);
+end;
+
+procedure DeleteScheduledTask(const TaskName: string);
+var
+  TaskService, TaskFolder: Variant;
+  ResultCode: Integer;
+begin
+  try
+    TaskService := CreateOleObject('Schedule.Service');
+    TaskService.Connect();
+    TaskFolder := TaskService.GetFolder('\');
+    TaskFolder.DeleteTask(TaskName, 0);
+  except
+    Exec('schtasks.exe', '/delete /tn "' + TaskName + '" /f', '', SW_HIDE, ewWaitUntilTerminated, ResultCode);
+  end;
+end;
+
+procedure RegisterNexusAgentTask();
+var
+  TaskService, TaskFolder, SddlVar: Variant;
+  DomainName, UserName, UserId, AgentExe, XmlText: string;
+begin
+  DomainName := GetEnv('USERDOMAIN');
+  UserName := GetUserNameString();
+  if (DomainName <> '') and (CompareText(DomainName, UserName) <> 0) then
+    UserId := DomainName + '\' + UserName
+  else
+    UserId := UserName;
+
+  AgentExe := ExpandConstant('{app}\resources\nexus-agent.exe');
+
+  XmlText :=
+    '<?xml version="1.0" encoding="UTF-16"?>' + #13#10 +
+    '<Task version="1.2" xmlns="http://schemas.microsoft.com/windows/2004/02/mit/task">' + #13#10 +
+    '  <RegistrationInfo>' + #13#10 +
+    '    <Description>Nexus Desktop Companion Background Agent</Description>' + #13#10 +
+    '  </RegistrationInfo>' + #13#10 +
+    '  <Triggers>' + #13#10 +
+    '    <LogonTrigger>' + #13#10 +
+    '      <Enabled>true</Enabled>' + #13#10 +
+    '      <UserId>' + XmlEscape(UserId) + '</UserId>' + #13#10 +
+    '    </LogonTrigger>' + #13#10 +
+    '  </Triggers>' + #13#10 +
+    '  <Principals>' + #13#10 +
+    '    <Principal id="Author">' + #13#10 +
+    '      <UserId>' + XmlEscape(UserId) + '</UserId>' + #13#10 +
+    '      <LogonType>InteractiveToken</LogonType>' + #13#10 +
+    '      <RunLevel>HighestAvailable</RunLevel>' + #13#10 +
+    '    </Principal>' + #13#10 +
+    '  </Principals>' + #13#10 +
+    '  <Settings>' + #13#10 +
+    '    <MultipleInstancesPolicy>IgnoreNew</MultipleInstancesPolicy>' + #13#10 +
+    '    <DisallowStartIfOnBatteries>false</DisallowStartIfOnBatteries>' + #13#10 +
+    '    <StopIfGoingOnBatteries>false</StopIfGoingOnBatteries>' + #13#10 +
+    '    <AllowHardTerminate>true</AllowHardTerminate>' + #13#10 +
+    '    <StartWhenAvailable>true</StartWhenAvailable>' + #13#10 +
+    '    <RunOnlyIfNetworkAvailable>false</RunOnlyIfNetworkAvailable>' + #13#10 +
+    '    <AllowStartOnDemand>true</AllowStartOnDemand>' + #13#10 +
+    '    <Enabled>true</Enabled>' + #13#10 +
+    '    <Hidden>false</Hidden>' + #13#10 +
+    '    <ExecutionTimeLimit>PT0S</ExecutionTimeLimit>' + #13#10 +
+    '    <RestartOnFailure>' + #13#10 +
+    '      <Interval>PT1M</Interval>' + #13#10 +
+    '      <Count>3</Count>' + #13#10 +
+    '    </RestartOnFailure>' + #13#10 +
+    '  </Settings>' + #13#10 +
+    '  <Actions Context="Author">' + #13#10 +
+    '    <Exec>' + #13#10 +
+    '      <Command>' + XmlEscape(AgentExe) + '</Command>' + #13#10 +
+    '      <Arguments>--service</Arguments>' + #13#10 +
+    '    </Exec>' + #13#10 +
+    '  </Actions>' + #13#10 +
+    '</Task>';
+
+  // Grant SYSTEM + Administrators full control, and Interactive Users Read+Execute (GRGX)
+  // so the standard Electron tray app can wake NexusAgent cleanly without UAC prompts.
+  SddlVar := 'D:(A;;FA;;;BA)(A;;FA;;;SY)(A;;GRGX;;;IU)';
+
+  try
+    TaskService := CreateOleObject('Schedule.Service');
+    TaskService.Connect();
+    TaskFolder := TaskService.GetFolder('\');
+    TaskFolder.RegisterTask('NexusAgent', XmlText, 6, '', '', 3, SddlVar);
+  except
+    RaiseException('Failed to register NexusAgent background task: ' + GetExceptionMessage);
+  end;
+end;
+
+procedure RemoveNexusFromPathHive(RootKey: Integer; const SubKey: string);
+var
+  OrigPath, Remaining, Entry, LowerEntry, NewPath: string;
+  SemiPos: Integer;
+  Changed: Boolean;
+begin
+  if not RegQueryStringValue(RootKey, SubKey, 'Path', OrigPath) then
+    Exit;
+
+  Remaining := OrigPath;
+  NewPath := '';
+  Changed := False;
+
+  while Remaining <> '' do
+  begin
+    SemiPos := Pos(';', Remaining);
+    if SemiPos > 0 then
+    begin
+      Entry := Trim(Copy(Remaining, 1, SemiPos - 1));
+      Delete(Remaining, 1, SemiPos);
+    end
+    else
+    begin
+      Entry := Trim(Remaining);
+      Remaining := '';
+    end;
+
+    if Entry = '' then
+      Continue;
+
+    LowerEntry := LowerCase(Entry);
+    if (Pos('\nexus', LowerEntry) > 0) or (Pos('/nexus', LowerEntry) > 0) or (LowerEntry = 'nexus') then
+    begin
+      Changed := True;
+      Continue;
+    end;
+
+    if NewPath <> '' then
+      NewPath := NewPath + ';' + Entry
+    else
+      NewPath := Entry;
+  end;
+
+  if Changed then
+    RegWriteExpandStringValue(RootKey, SubKey, 'Path', NewPath);
+end;
+
+procedure CleanNexusPath();
+begin
+  RemoveNexusFromPathHive(HKEY_CURRENT_USER, 'Environment');
+  RemoveNexusFromPathHive(HKEY_LOCAL_MACHINE, 'SYSTEM\CurrentControlSet\Control\Session Manager\Environment');
+end;
+
+procedure WipeUserDataDir(const BaseDir: string);
+begin
+  if DirExists(BaseDir) then
+    DelTree(BaseDir, True, True, True);
+end;
+
+procedure CleanUserDataProfiles();
+var
+  UsersRoot, ProfileDir: string;
+  FindRec: TFindRec;
+begin
+  WipeUserDataDir(ExpandConstant('{localappdata}\Nexus'));
+  WipeUserDataDir(ExpandConstant('{userappdata}\Nexus'));
+  WipeUserDataDir(ExpandConstant('{localappdata}\NexusDesktopApp'));
+  WipeUserDataDir(ExpandConstant('{userappdata}\NexusDesktopApp'));
+  WipeUserDataDir(ExpandConstant('{localappdata}\Programs\Nexus'));
+
+  UsersRoot := GetEnv('SystemDrive') + '\Users';
+  if UsersRoot = '\Users' then
+    UsersRoot := 'C:\Users';
+
+  if FindFirst(UsersRoot + '\*', FindRec) then
+  begin
+    try
+      repeat
+        if ((FindRec.Attributes and FILE_ATTRIBUTE_DIRECTORY) <> 0) and
+           (FindRec.Name <> '.') and (FindRec.Name <> '..') and
+           (LowerCase(FindRec.Name) <> 'public') and
+           (LowerCase(FindRec.Name) <> 'default') and
+           (LowerCase(FindRec.Name) <> 'all users') then
+        begin
+          ProfileDir := UsersRoot + '\' + FindRec.Name;
+          WipeUserDataDir(ProfileDir + '\AppData\Local\Nexus');
+          WipeUserDataDir(ProfileDir + '\AppData\Roaming\Nexus');
+          WipeUserDataDir(ProfileDir + '\AppData\Local\NexusDesktopApp');
+          WipeUserDataDir(ProfileDir + '\AppData\Roaming\NexusDesktopApp');
+          WipeUserDataDir(ProfileDir + '\AppData\Local\Programs\Nexus');
+        end;
+      until not FindNext(FindRec);
+    finally
+      FindClose(FindRec);
+    end;
+  end;
+end;
+
+// Before installing files: stop existing processes and kernel drivers to avoid file locks
+function PrepareToInstall(var NeedsRestart: Boolean): String;
+begin
+  KillNexusProcessesAndDrivers();
   Result := '';
 end;
 
-// Before uninstalling files: kill existing processes and stop kernel driver so nexus-agent.sys is released
+procedure CurStepChanged(CurStep: TSetupStep);
+begin
+  if CurStep = ssPostInstall then
+  begin
+    // Remove legacy startup scheduled tasks replaced by HKCU\Run and NexusAgent
+    DeleteScheduledTask('NexusDesktopApp');
+    DeleteScheduledTask('NexusBackgroundService');
+
+    // Clear any stale Windows StartupApproved disable flags on fresh install
+    RegDeleteValue(HKEY_CURRENT_USER, 'Software\Microsoft\Windows\CurrentVersion\Explorer\StartupApproved\Run', 'NexusDesktopApp');
+
+    // Register elevated interactive NexusAgent logon task natively (no PowerShell)
+    RegisterNexusAgentTask();
+  end;
+end;
+
 procedure CurUninstallStepChanged(CurUninstallStep: TUninstallStep);
 var
+  AgentExe: string;
   ResultCode: Integer;
+  ExecOk: Boolean;
 begin
   if CurUninstallStep = usUninstall then
   begin
-    Exec('taskkill.exe', '/F /IM nexus-agent.exe /IM nexus.exe', '', SW_HIDE, ewWaitUntilTerminated, ResultCode);
-    Exec('cmd.exe', '/c sc.exe stop R0nexus-agent & sc.exe delete R0nexus-agent & sc.exe stop R0nexus & sc.exe delete R0nexus', '', SW_HIDE, ewWaitUntilTerminated, ResultCode);
-    Sleep(600);
+    ShouldWipeUserData := True;
+    UnpairFailed := False;
+
+    if not UninstallSilent then
+    begin
+      ShouldWipeUserData := (MsgBox(
+        'Do you want to unpair this PC from your Nexus account and remove all local data (pairing token & logs)?' + #13#10 + #13#10 +
+        '• Click YES for a complete uninstall (unpairs device from web dashboard).' + #13#10 +
+        '• Click NO to keep your pairing data so reinstalling reconnects automatically.',
+        mbConfirmation, MB_YESNO or MB_DEFBUTTON1) = IDYES);
+    end;
+
+    // 1. Revoke pairing with Nexus Cloud BEFORE stopping processes or wiping DeviceToken.dat
+    if ShouldWipeUserData then
+    begin
+      AgentExe := ExpandConstant('{app}\resources\nexus-agent.exe');
+      if FileExists(AgentExe) then
+      begin
+        ExecOk := Exec(AgentExe, '--unpair', '', SW_HIDE, ewWaitUntilTerminated, ResultCode);
+        if (not ExecOk) or (ResultCode <> 0) then
+          UnpairFailed := True;
+      end;
+    end;
+
+    // 2. Remove scheduled tasks first so Task Scheduler cannot respawn processes during teardown
+    DeleteScheduledTask('NexusAgent');
+    DeleteScheduledTask('NexusDesktopApp');
+    DeleteScheduledTask('NexusBackgroundService');
+
+    // 3. Kill running processes and stop/delete kernel drivers
+    KillNexusProcessesAndDrivers();
+
+    // 4. Remove Run registry entries (both explicit key and default AppUserModelId fallback)
+    RegDeleteValue(HKEY_CURRENT_USER, 'Software\Microsoft\Windows\CurrentVersion\Run', 'NexusDesktopApp');
+    RegDeleteValue(HKEY_CURRENT_USER, 'Software\Microsoft\Windows\CurrentVersion\Run', 'com.nexus.desktop');
+
+    // 5. Clean Nexus directories from User and System PATH
+    CleanNexusPath();
+  end
+  else if CurUninstallStep = usPostUninstall then
+  begin
+    if ShouldWipeUserData then
+      CleanUserDataProfiles();
+
+    if UnpairFailed and (not UninstallSilent) then
+    begin
+      MsgBox(
+        'Nexus has been uninstalled from this PC, but we could not reach the cloud server to unpair it (offline or server timeout).' + #13#10 + #13#10 +
+        'Please remove this device manually from your Nexus Web Dashboard: https://nexuspcai.vercel.app',
+        mbInformation, MB_OK);
+    end;
   end;
 end;
 
 [Run]
-; 1. Register Elevated Background Daemon Task (Runs with HIGHEST Admin privileges silently)
-Filename: "powershell.exe"; Parameters: "-NoProfile -ExecutionPolicy Bypass -Command ""$a = New-ScheduledTaskAction -Execute '{app}\resources\nexus-agent.exe' -Argument '--service'; $t = New-ScheduledTaskTrigger -AtLogOn; $p = New-ScheduledTaskPrincipal -UserId $env:USERNAME -RunLevel Highest; $s = New-ScheduledTaskSettingsSet -AllowStartIfOnBatteries -DontStopIfGoingOnBatteries -ExecutionTimeLimit (New-TimeSpan -Days 365); Register-ScheduledTask -TaskName 'NexusAgent' -Action $a -Trigger $t -Principal $p -Settings $s -Force"""; Flags: runhidden waituntilterminated; StatusMsg: "Configuring Background Agent with Highest Privileges..."
+; 1. Start elevated Background Agent immediately after installation so Named Pipe is ready before UI launches
+Filename: "schtasks.exe"; Parameters: "/run /tn ""NexusAgent"""; Flags: runhidden waituntilterminated; StatusMsg: "Starting Background Agent..."
 
-; 2. Start Background Agent immediately after installation
-Filename: "schtasks.exe"; Parameters: "/run /tn ""NexusAgent"""; Flags: runhidden; StatusMsg: "Starting Background Agent..."
-
-; 3. Register Desktop GUI Tray App Task (Runs in user desktop session on login)
-Filename: "powershell.exe"; Parameters: "-NoProfile -ExecutionPolicy Bypass -Command ""$a = New-ScheduledTaskAction -Execute '{app}\{#MyAppExeName}' -Argument '--hidden'; $t = New-ScheduledTaskTrigger -AtLogOn; $p = New-ScheduledTaskPrincipal -UserId $env:USERNAME; Register-ScheduledTask -TaskName 'NexusDesktopApp' -Action $a -Trigger $t -Principal $p -Force"""; Flags: runhidden waituntilterminated; StatusMsg: "Configuring Desktop App startup..."
-
-; 4. Launch the Nexus Desktop App on the final screen
+; 2. Launch the Nexus Desktop App on the final screen
 Filename: "{app}\{#MyAppExeName}"; Description: "{cm:LaunchProgram,{#StringChange(MyAppName, '&', '&&')}}"; Flags: nowait postinstall skipifsilent
 
-[UninstallRun]
-; 1. Force kill any running nexus processes first
-Filename: "taskkill.exe"; Parameters: "/F /IM nexus-agent.exe /IM nexus.exe"; Flags: runhidden; RunOnceId: "KillNexusProcesses"
-
-; 2. Stop and delete kernel driver services to release file locks on nexus-agent.sys
-Filename: "cmd.exe"; Parameters: "/c sc.exe stop R0nexus-agent & sc.exe delete R0nexus-agent & sc.exe stop R0nexus & sc.exe delete R0nexus"; Flags: runhidden; RunOnceId: "StopKernelDrivers"
-
-; 3. Clean up scheduled tasks
-Filename: "schtasks.exe"; Parameters: "/delete /tn ""NexusAgent"" /f"; Flags: runhidden; RunOnceId: "DelAgentTask"
-Filename: "schtasks.exe"; Parameters: "/delete /tn ""NexusDesktopApp"" /f"; Flags: runhidden; RunOnceId: "DelDesktopTask"
-Filename: "schtasks.exe"; Parameters: "/delete /tn ""NexusBackgroundService"" /f"; Flags: runhidden; RunOnceId: "DelOldServiceTask"
-
-; 4. Clean Nexus from Windows User and System PATH environment variables
-Filename: "powershell.exe"; Parameters: "-NoProfile -ExecutionPolicy Bypass -Command ""$u = [Environment]::GetEnvironmentVariable('Path', 'User'); if ($u) {{ $c = ($u -split ';' | Where-Object {{ $_ -and $_ -notlike '*Nexus*' }}) -join ';'; [Environment]::SetEnvironmentVariable('Path', $c, 'User') }}; $m = [Environment]::GetEnvironmentVariable('Path', 'Machine'); if ($m) {{ $cm = ($m -split ';' | Where-Object {{ $_ -and $_ -notlike '*Nexus*' }}) -join ';'; [Environment]::SetEnvironmentVariable('Path', $cm, 'Machine') }}"""; Flags: runhidden; RunOnceId: "CleanNexusPath"
-
-; 5. Wipe user AppData pairing tokens and caches across all user profiles
-Filename: "powershell.exe"; Parameters: "-NoProfile -ExecutionPolicy Bypass -Command ""Get-ChildItem -Path 'C:\Users' -Directory | ForEach-Object {{ $u = $_.FullName; Remove-Item -Path """"$u\AppData\Roaming\Nexus"""", """"$u\AppData\Roaming\NexusDesktopApp"""", """"$u\AppData\Local\NexusDesktopApp"""", """"$u\AppData\Local\Programs\Nexus"""" , """"$u\AppData\Local\Nexus"""" -Recurse -Force -ErrorAction SilentlyContinue }}"""; Flags: runhidden; RunOnceId: "CleanUserDataProfiles"
-
 [UninstallDelete]
-Type: filesandordirs; Name: "{userappdata}\Nexus"
-Type: filesandordirs; Name: "{localappdata}\Nexus"
-Type: filesandordirs; Name: "{userappdata}\NexusDesktopApp"
-Type: filesandordirs; Name: "{localappdata}\NexusDesktopApp"
-Type: filesandordirs; Name: "{localappdata}\Programs\Nexus"
 Type: filesandordirs; Name: "{app}"

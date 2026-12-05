@@ -12,14 +12,17 @@ using Nexus.Agent.Services.Tools.Tasks;
 
 public class WebSocketClientService : BackgroundService
 {
-    private readonly string _backendurl = Environment.GetEnvironmentVariable("NEXUS_BACKEND_URL")
-        ?? (Environment.GetEnvironmentVariable("NEXUS_ENV") == "local" ||
+    internal static string GetBackendWsUrl() =>
+       Environment.GetEnvironmentVariable("NEXUS_BACKEND_URL")
+       ?? (Environment.GetEnvironmentVariable("NEXUS_ENV") == "local" ||
 #if DEBUG
-    true
+   true
 #else
     false
 #endif
-    ? "ws://localhost:3100" : "wss://nexuspcai-backend.onrender.com");
+   ? "ws://localhost:3100" : "wss://nexuspcai-backend.onrender.com");
+
+    private readonly string _backendurl = GetBackendWsUrl();
     internal static readonly JsonSerializerOptions _jsonOptions = new() { PropertyNameCaseInsensitive = true, PropertyNamingPolicy = JsonNamingPolicy.CamelCase };
     private static ClientWebSocket? _activeWs;
 
