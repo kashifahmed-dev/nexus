@@ -14,21 +14,18 @@ const App = () => {
   const isPaired = useNexusStore((state) => state.isPaired);
 
   const fetchCode = useNexusStore((state) => state.fetchCode);
-  const tick = useNexusStore((state) => state.tick);
 
   useEffect(() => {
     void fetchCode();
 
-    const tickInterval = setInterval(tick, 1000);
     const statusInterval = setInterval(() => {
       void fetchCode();
     }, 3000);
 
     return () => {
-      clearInterval(tickInterval);
       clearInterval(statusInterval);
     };
-  }, [fetchCode, tick]);
+  }, [fetchCode]);
 
   return (
     <div className="flex h-screen w-screen overflow-hidden bg-brand-base text-zinc-100">

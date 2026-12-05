@@ -10,7 +10,6 @@ export interface NexusAPI {
   onLog: (callback: (log: string) => void) => () => void;
   pairWithCode: (code: string) => Promise<string>;
   getNexusStatus: () => Promise<string>;
-  getNewCode?: () => Promise<string>;
   unpair: () => Promise<string>;
   toggleService: () => Promise<string>;
   startAgent: () => Promise<boolean>;
