@@ -10,7 +10,13 @@ import {
 import path from "node:path";
 import started from "electron-squirrel-startup";
 import fs from "fs";
-import { initPipeClient, sendPipeRequest, stopCompanionAgent } from "./helpers";
+import {
+  initPipeClient,
+  sendPipeRequest,
+  startCompanionAgent,
+  stopCompanionAgent,
+} from "./helpers";
+import { NexusSettings } from "./Types";
 if (started) {
   app.quit();
 }
@@ -24,7 +30,7 @@ let isQuitting = false;
 
 const gotTheLock = app.requestSingleInstanceLock();
 if (!gotTheLock) {
-  app.quit();
+  app.exit(0);
 } else {
   app.on("second-instance", () => {
     // If user clicked desktop icon while app was hidden in tray, pop it up!
@@ -71,7 +77,7 @@ const createWindow = () => {
 
   // Handle window close -> hide to system tray instead of quitting
   win.on("close", (event) => {
-    if (!isQuitting) {
+    if (!isQuitting && currentSettings.minimizeToTray) {
       event.preventDefault();
       win.hide();
       return false;
@@ -149,37 +155,128 @@ const createWindow = () => {
     }
     return { action: "allow" };
   });
-  //background node handlers//
-  initPipeClient();
-
-  ipcMain.handle("nexus-ping", async () => {
-    return await sendPipeRequest("PING");
-  });
-
-  ipcMain.handle("nexus-unpair", async () => {
-    return await sendPipeRequest("UNPAIR");
-  });
-  ipcMain.handle("nexus-toggle-service", async () => {
-    return await sendPipeRequest("TOGGLE_SERVICE");
-  });
-  ipcMain.handle("nexus-pair", async (_event, code: string) => {
-    return await sendPipeRequest(`SEND_CODE ${code}`, 6000);
-  });
-  ipcMain.handle("nexus-status", async () => {
-    return await sendPipeRequest("STATUS");
-  });
 };
 
 // This method will be called when Electron has finished
 // initialization and is ready to create browser windows.
 // Some APIs can only be used after this event occurs.
 app.setPath("userData", path.join(app.getPath("appData"), "NexusDesktopApp"));
+const DEFAULT_SETTINGS: NexusSettings = {
+  autoStart: true,
+  startMinimized: true,
+  minimizeToTray: true,
+  autoUpdate: false,
+};
 
+let currentSettings: NexusSettings = { ...DEFAULT_SETTINGS };
+const getSettingsPath = () =>
+  path.join(app.getPath("userData"), "settings.json");
+
+export const loadSettings = (): NexusSettings => {
+  const settingsPath = getSettingsPath();
+  let merged: NexusSettings = { ...DEFAULT_SETTINGS };
+  const hasSavedFile = fs.existsSync(settingsPath);
+
+  if (hasSavedFile) {
+    try {
+      const parsed = JSON.parse(
+        fs.readFileSync(settingsPath, "utf8"),
+      ) as Partial<NexusSettings>;
+      merged = { ...DEFAULT_SETTINGS, ...parsed };
+    } catch {}
+  }
+
+  // Reflect external changes if user disabled NexusDesktopApp in Task Manager -> Startup Apps
+  if (
+    app.isPackaged &&
+    process.platform === "win32" &&
+    hasSavedFile &&
+    merged.autoStart
+  ) {
+    try {
+      const loginInfo = app.getLoginItemSettings({
+        path: process.execPath,
+        args: merged.startMinimized ? ["--hidden"] : [],
+      });
+      if (!loginInfo.executableWillLaunchAtLogin) merged.autoStart = false;
+    } catch {}
+  }
+
+  return merged;
+};
+
+const applyLoginItemSettings = (settings: NexusSettings) => {
+  // Never modify HKCU\Run during local development (npm run start / dev)
+  if (!app.isPackaged || process.platform !== "win32") return;
+
+  if (settings.autoStart) {
+    app.setLoginItemSettings({
+      openAtLogin: true,
+      enabled: true,
+      name: "NexusDesktopApp", // Matches the Registry value name written by installer.iss
+      path: process.execPath,
+      args: settings.startMinimized ? ["--hidden"] : [],
+    });
+  } else {
+    // Clear both --hidden and normal entries so Windows removes HKCU\Run\NexusDesktopApp reliably
+    app.setLoginItemSettings({
+      openAtLogin: false,
+      name: "NexusDesktopApp",
+      path: process.execPath,
+      args: ["--hidden"],
+    });
+    app.setLoginItemSettings({
+      openAtLogin: false,
+      name: "NexusDesktopApp",
+      path: process.execPath,
+      args: [],
+    });
+  }
+};
+
+const saveSettings = (partial: Partial<NexusSettings>): NexusSettings => {
+  currentSettings = { ...currentSettings, ...partial };
+  try {
+    fs.mkdirSync(path.dirname(getSettingsPath()), { recursive: true });
+    fs.writeFileSync(
+      getSettingsPath(),
+      JSON.stringify(currentSettings, null, 2),
+      "utf8",
+    );
+  } catch (err) {
+    console.error("[SETTINGS] Failed to save settings:", err);
+  }
+  applyLoginItemSettings(currentSettings);
+  return currentSettings;
+};
+const registerIPCHandler = () => {
+  ipcMain.handle("nexus-ping", () => sendPipeRequest("PING"));
+  ipcMain.handle("nexus-unpair", () => sendPipeRequest("UNPAIR"));
+  ipcMain.handle("nexus-toggle-service", () =>
+    sendPipeRequest("TOGGLE_SERVICE"),
+  );
+  ipcMain.handle("nexus-pair", (_event, code: string) =>
+    sendPipeRequest(`SEND_CODE ${code}`, 6000),
+  );
+  ipcMain.handle("nexus-status", () => sendPipeRequest("STATUS"));
+  ipcMain.handle("nexus-start-agent", () => {
+    // force=true bypasses 10s cooldown when the user manually clicks Start Agent
+    startCompanionAgent(true);
+    return true;
+  });
+  ipcMain.handle("nexus-get-settings", () => currentSettings);
+  ipcMain.handle(
+    "nexus-update-settings",
+    (_event, partial: Partial<NexusSettings>) => saveSettings(partial),
+  );
+};
 app.whenReady().then(() => {
+  currentSettings = loadSettings();
   if (app.isPackaged) {
     Menu.setApplicationMenu(null);
   }
-
+  registerIPCHandler();
+  initPipeClient();
   createWindow();
 
   // On OS X it's common to re-create a window in the app when the
@@ -198,7 +295,8 @@ app.on("before-quit", () => {
 
 // Do not quit when windows are closed if tray is running
 app.on("window-all-closed", () => {
-  if (isQuitting) {
+  if (isQuitting || !currentSettings.minimizeToTray) {
+    isQuitting = true;
     app.quit();
   }
 });

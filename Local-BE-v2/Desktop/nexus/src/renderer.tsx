@@ -19,7 +19,11 @@ const App = () => {
 
   useEffect(() => {
     // Initial fetch
-    fetchCode();
+    try {
+      fetchCode();
+    } catch (error) {
+      console.error("PIPE IS NOT READY YET CAN'T FETCH CODE");
+    }
 
     // 1-second countdown tick
     const tickInterval = setInterval(tick, 1000);

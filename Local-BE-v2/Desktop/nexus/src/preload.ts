@@ -1,4 +1,5 @@
 import { contextBridge, ipcRenderer } from "electron";
+import { NexusSettings } from "./Types";
 
 contextBridge.exposeInMainWorld("nexusAPI", {
   onLog: (callback: (log: string) => void) => {
@@ -11,7 +12,11 @@ contextBridge.exposeInMainWorld("nexusAPI", {
   },
   pairWithCode: (code: string) => ipcRenderer.invoke("nexus-pair", code),
   getNexusStatus: () => ipcRenderer.invoke("nexus-status"),
-  getNewCode: () => ipcRenderer.invoke("nexus-new_code"),
+  getNewCode: () => ipcRenderer.invoke("nexus-new_code"), // No use but lagecy dead code
   unpair: () => ipcRenderer.invoke("nexus-unpair"),
   toggleService: () => ipcRenderer.invoke("nexus-toggle-service"),
+  startAgent: () => ipcRenderer.invoke("nexus-start-agent"),
+  getSettings: () => ipcRenderer.invoke("nexus-get-settings"),
+  updateSettings: (partial: Partial<NexusSettings>) =>
+    ipcRenderer.invoke("nexus-update-settings", partial),
 });

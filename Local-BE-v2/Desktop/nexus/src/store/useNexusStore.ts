@@ -1,7 +1,11 @@
 import { create } from "zustand";
 
+import { NexusSettings } from "../Types";
+
 interface NexusState {
   code: string;
+  fetchSettings: () => Promise<NexusSettings>;
+  setSettings: (updatedsettings: NexusSettings) => Promise<void>;
   setCode: (val: string) => void;
   deviceName: string;
   isConnected: boolean;
@@ -19,12 +23,17 @@ interface NexusState {
   generateNewCode: () => Promise<void>;
   copyCode: () => void;
   toggleService: () => Promise<void>;
+  startAgent: () => Promise<void>;
   tick: () => void;
-  unpair: () => Promise<void>;
+  unpair: () => Promise<{ success: boolean; error?: string }>;
 }
 
 export const useNexusStore = create<NexusState>((set, get) => ({
   code: "------",
+  fetchSettings: async () =>
+    (await (window as any).nexusAPI.getSettings()) as NexusSettings,
+  setSettings: async (updatedSettings: NexusSettings) =>
+    await (window as any).nexusAPI.updateSettings(updatedSettings),
   setCode: (val: string) => {
     set(() => ({ code: val }));
   },
@@ -57,6 +66,16 @@ export const useNexusStore = create<NexusState>((set, get) => ({
       console.error("Failed to toggle service:", e);
     }
   },
+  startAgent: async () => {
+    try {
+      await window.nexusAPI?.startAgent?.();
+      setTimeout(() => {
+        void get().fetchCode();
+      }, 1000);
+    } catch (e) {
+      console.error("Failed to start agent:", e);
+    }
+  },
   fetchCode: async () => {
     try {
       const api = (window as any).nexusAPI;
@@ -74,8 +93,7 @@ export const useNexusStore = create<NexusState>((set, get) => ({
         isServiceEnabled: json.isServiceEnabled ?? true,
         isAdmin: Boolean(json.isAdmin),
       });
-    } catch (error) {
-      console.error("Failed to fetch status:", error);
+    } catch {
       set({ isConnected: false, isCloudConnected: false, isAdmin: false });
     }
   },
@@ -146,13 +164,25 @@ export const useNexusStore = create<NexusState>((set, get) => ({
   },
   unpair: async () => {
     try {
-      if ((window as any).nexusAPI?.unpair) {
-        await (window as any).nexusAPI.unpair();
+      const api = window.nexusAPI;
+      if (!api?.unpair) {
+        return { success: false, error: "IPC bridge unavailable" };
       }
-    } catch (e) {
+      const raw = await api.unpair();
+      const json = typeof raw === "string" ? JSON.parse(raw) : raw;
+      if (json?.success === false) {
+        return {
+          success: false,
+          error: json.error || "Failed to unpair device",
+        };
+      }
+      set({ isPaired: false, remainingSeconds: 300 });
+      await get().fetchCode();
+      return { success: true };
+    } catch (e: unknown) {
+      const msg = e instanceof Error ? e.message : "Failed to unpair device";
       console.warn("Unpair API call failed:", e);
+      return { success: false, error: msg };
     }
-    set({ isPaired: false, remainingSeconds: 300 });
-    await get().fetchCode();
   },
 }));

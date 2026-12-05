@@ -3,6 +3,7 @@ export interface NexusSettings {
   autoStart: boolean; // Register HKCU\...\Run\NexusDesktopApp
   startMinimized: boolean; // Pass --hidden when auto-starting at Windows logon
   minimizeToTray: boolean; // Hide window instead of quitting when clicking X
+  autoUpdate: boolean;
 }
 
 export interface NexusAPI {

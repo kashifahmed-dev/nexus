@@ -62,7 +62,7 @@ export const sendPipeRequest = (
 ): Promise<string> => {
   return new Promise((resolve, reject) => {
     if (!isConnected || !pipeSocket || pipeSocket.destroyed) {
-      return reject(new Error("Nexus Agent Offline"));
+      return reject("Nexus Pipe Offline");
     }
 
     const timer = setTimeout(() => {
