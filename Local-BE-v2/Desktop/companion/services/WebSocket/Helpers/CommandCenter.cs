@@ -2,6 +2,7 @@
 using System.Text.Json;
 using System.Text.Json.Nodes;
 using Nexus.Agent.Models;
+using Nexus.Agent.Services.Tools.Tasks;
 using Nexus.Agent.Services.Websocket;
 namespace Nexus.Agent.Services.Websocket.Helpers;
 public static class CommandCenter
@@ -58,8 +59,24 @@ public static class CommandCenter
         }
         try
         {
-            if (!_handlers.TryGetValue(action, out var handler)) return false;
-            var response = await handler(cmdNode, rawCmd);
+            var response = await TaskService.TryHandleTaskAsync(action, cmdNode, rawCmd);
+            if (response == null)
+            {
+                if (!_handlers.TryGetValue(action, out var handler))
+                {
+                    // WHY: Reply with an error instead of returning silently so the cloud caller doesn't wait for timeout.
+                    await SendResponseAsync(new CommandResponse
+                    {
+                        Cmd = rawCmd,
+                        Msg = $"Unknown command action '{action}'.",
+                        TerminalError = $"Unsupported action: {action}",
+                        IsSuccess = false,
+                        ExitCode = 1
+                    }, requestId, ct);
+                    return true;
+                }
+                response = await handler(cmdNode, rawCmd);
+            }
             if (response != null)
             {
                 await SendResponseAsync(response, requestId, ct);

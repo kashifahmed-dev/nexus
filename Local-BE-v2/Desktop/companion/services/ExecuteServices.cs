@@ -146,8 +146,8 @@ function Read-Host {{ param([Parameter(Position=0)][string]$Prompt) if ($Prompt)
             {
                 int exitCode = await exitTcs.Task;
                 await Task.Delay(150);
-                TaskService.CleanupTask(currentTaskId);
                 pty.Dispose();
+                TaskService.CleanupTask(currentTaskId);
 
                 return new CommandResponse
                 {

@@ -3,13 +3,140 @@
 using System.Collections.Concurrent;
 using System.Text;
 using System.Text.Json;
+using System.Text.Json.Nodes;
 using Nexus.Agent.Models;
 using Nexus.Agent.Services.Websocket;
 using Porta.Pty;
 
 namespace Nexus.Agent.Services.Tools.Tasks;
 public static class TaskService
+
 {
+
+    private delegate Task<CommandResponse?> TaskHandler(JsonNode? cmdNode, string rawCmd);
+    private static readonly Dictionary<string, TaskHandler> _taskHandlers = new(StringComparer.OrdinalIgnoreCase)
+    {
+        ["get_running_tasks"] = (_, raw) => Task.FromResult<CommandResponse?>(GetTasksResponse(raw)),
+        ["list_tasks"] = (_, raw) => Task.FromResult<CommandResponse?>(GetTasksResponse(raw)),
+        ["peek_task"] = (cmd, _) => Task.FromResult<CommandResponse?>(HandlePeekTask(cmd)),
+        ["task_logs"] = (cmd, _) => Task.FromResult<CommandResponse?>(HandlePeekTask(cmd)),
+        ["task_input"] = HandleTaskInputAsync,
+        ["send_task_input"] = HandleTaskInputAsync,
+        ["kill_task"] = (cmd, raw) => Task.FromResult<CommandResponse?>(HandleKillTask(cmd, raw)),
+        ["task_kill"] = (cmd, raw) => Task.FromResult<CommandResponse?>(HandleKillTask(cmd, raw)),
+    };
+    public static Task<CommandResponse?> TryHandleTaskAsync(string action, JsonNode? cmdNode, string rawCmd) =>
+        _taskHandlers.TryGetValue(action, out var handler)
+            ? handler(cmdNode, rawCmd)
+            : Task.FromResult<CommandResponse?>(null);
+    //Handlers...
+    private static CommandResponse HandlePeekTask(JsonNode? cmdNode)
+    {
+        var peekParam = (cmdNode as JsonObject)?["param"] as JsonObject;
+        string targetTaskId = peekParam?["taskId"] is JsonValue t1 && t1.TryGetValue(out string? s1) ? s1
+                            : peekParam?["task_id"] is JsonValue t2 && t2.TryGetValue(out string? s2) ? s2
+                            : "";
+        int limit = peekParam?["last_lines"] is JsonValue lVal && lVal.TryGetValue(out int n) ? n : 50;
+        return PeekTask(targetTaskId, limit);
+    }
+    public static CommandResponse HandleKillTask(JsonNode? node, string rawCmd = "")
+    {
+        var obj = node as JsonObject;
+        var paramObj = obj?["param"] as JsonObject;
+
+        string? targetId = paramObj?["taskId"] is JsonValue t1 && t1.TryGetValue(out string? s1) ? s1
+                         : paramObj?["task_id"] is JsonValue t2 && t2.TryGetValue(out string? s2) ? s2
+                         : obj?["taskId"] is JsonValue t3 && t3.TryGetValue(out string? s3) ? s3
+                         : obj?["task_id"] is JsonValue t4 && t4.TryGetValue(out string? s4) ? s4
+                         : null;
+
+        int? targetPid = paramObj?["pid"] is JsonValue p1 && p1.TryGetValue(out int pid1) ? pid1
+                       : obj?["pid"] is JsonValue p2 && p2.TryGetValue(out int pid2) ? pid2
+                       : null;
+
+        if (string.IsNullOrWhiteSpace(targetId) && !targetPid.HasValue)
+        {
+            return new CommandResponse { Cmd = rawCmd, Msg = "taskId or pid is required.", TerminalError = "taskId or pid is required.", IsSuccess = false, ExitCode = 1 };
+        }
+
+        bool killed = !string.IsNullOrWhiteSpace(targetId) && KillTask(targetId);
+        if (targetPid.HasValue && ProcessLauncher.ActiveProcess.TryRemove(targetPid.Value, out var pProc))
+        {
+            try { pProc.Kill(entireProcessTree: true); } catch { }
+            pProc.Dispose();
+            killed = true;
+            Console.WriteLine($"[Tasks] Killed background task by PID: {targetPid.Value}");
+        }
+        if (targetPid.HasValue && !killed)
+        {
+            killed = KillTask(targetPid.Value.ToString());
+        }
+
+        string label = !string.IsNullOrWhiteSpace(targetId) ? targetId : $"PID {targetPid}";
+        return new CommandResponse
+        {
+            Cmd = rawCmd,
+            TaskId = targetId,
+            Msg = killed ? $"Killed task '{label}'." : $"Task '{label}' was not found running.",
+            TerminalOutput = killed ? $"Killed task '{label}'." : "",
+            IsSuccess = killed,
+            ExitCode = killed ? 0 : 1
+        };
+    }
+    private static async Task<CommandResponse?> HandleTaskInputAsync(JsonNode? cmdNode, string rawCmd)
+    {
+        var inputParam = (cmdNode as JsonObject)?["param"] as JsonObject;
+        string inTaskId = inputParam?["taskId"] is JsonValue tid1 && tid1.TryGetValue(out string? sTid1) ? sTid1
+                        : inputParam?["task_id"] is JsonValue tid2 && tid2.TryGetValue(out string? sTid2) ? sTid2
+                        : "";
+        string? inText = inputParam?["input"] is JsonValue in1 && in1.TryGetValue(out string? sIn1) ? sIn1
+                       : inputParam?["inputText"] is JsonValue in2 && in2.TryGetValue(out string? sIn2) ? sIn2
+                       : null;
+        string? inKey = inputParam?["key"] is JsonValue keyVal && keyVal.TryGetValue(out string? sKey) ? sKey : null;
+        bool isRaw = inputParam?["isRaw"] is JsonValue rawVal && rawVal.TryGetValue(out bool bRaw) && bRaw;
+
+        try
+        {
+            if (string.IsNullOrWhiteSpace(inTaskId))
+                throw new ArgumentException("taskId is required.");
+
+            await SendTaskInput(inTaskId, inText, isRaw, inKey);
+            await Task.Delay(350); // WHY: Give terminal app a brief window to react & flush stdout before peeking
+            var afterPeek = PeekTask(inTaskId, 50);
+
+            return new CommandResponse
+            {
+                Cmd = rawCmd,
+                TaskId = inTaskId,
+                Msg = !string.IsNullOrWhiteSpace(inKey)
+                    ? $"Sent key '{inKey}' to task '{inTaskId}'. ({afterPeek.Msg})"
+                    : $"Sent input to task '{inTaskId}'. ({afterPeek.Msg})",
+                TerminalOutput = afterPeek.TerminalOutput,
+                TerminalError = afterPeek.TerminalError,
+                IsSuccess = true,
+                ExitCode = 0, // WHY: Keep tool call non-error even if ctrl_c caused the target process to exit non-zero
+                Pid = afterPeek.Pid
+            };
+        }
+        catch (Exception ex)
+        {
+            return new CommandResponse
+            {
+                Cmd = rawCmd,
+                TaskId = inTaskId,
+                Msg = $"Failed to send input: {ex.Message}",
+                TerminalError = ex.Message,
+                IsSuccess = false,
+                ExitCode = 1
+            };
+        }
+    }
+
+
+
+    // Mainworking...
+
+
     private static readonly ConcurrentQueue<string> FinishedTasksQueue = new();
     public static readonly ConcurrentDictionary<string, TaskHistoryRecord> FinishedTasks = new();
     private static readonly string TaskLogsDir = Path.Combine(
@@ -31,7 +158,7 @@ public static class TaskService
     }
     public static void AppendLogChunk(string taskId, string chunk)
     {
-        var queue = TaskLogBuffers.GetOrAdd(taskId, _ => new ConcurrentQueue<string>());
+        if (!TaskLogBuffers.TryGetValue(taskId, out var queue)) return;
         queue.Enqueue(chunk);
         while (queue.Count > 200) queue.TryDequeue(out _);
     }
