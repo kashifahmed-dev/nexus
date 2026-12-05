@@ -20,4 +20,4 @@ if (-not (Test-Path $iscc)) {
 }
 & $iscc ".\installer.iss"
 
-Write-Host "🚀 DONE! Production installer ready:" -ForegroundColor Green
+Write-Host "🚀 DONE! Production installer ready" -ForegroundColor Green

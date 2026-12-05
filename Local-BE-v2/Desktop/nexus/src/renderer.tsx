@@ -12,47 +12,40 @@ import { useNexusStore } from "./store/useNexusStore";
 const App = () => {
   const [activeTab, setActiveTab] = useState<Tab>("device");
   const isPaired = useNexusStore((state) => state.isPaired);
-  // const isPaired = true;
 
   const fetchCode = useNexusStore((state) => state.fetchCode);
   const tick = useNexusStore((state) => state.tick);
 
   useEffect(() => {
-    // Initial fetch
-    try {
-      fetchCode();
-    } catch (error) {
-      console.error("PIPE IS NOT READY YET CAN'T FETCH CODE");
-    }
+    void fetchCode();
 
-    // 1-second countdown tick
     const tickInterval = setInterval(tick, 1000);
-
-    // 3-second live cloud sync poll
-    const statusInterval = setInterval(fetchCode, 3000);
+    const statusInterval = setInterval(() => {
+      void fetchCode();
+    }, 3000);
 
     return () => {
       clearInterval(tickInterval);
       clearInterval(statusInterval);
     };
-  }, []);
+  }, [fetchCode, tick]);
 
   return (
-    <div className="flex h-screen w-screen overflow-hidden bg-brand-base">
+    <div className="flex h-screen w-screen overflow-hidden bg-brand-base text-zinc-100">
       {/* ── Left Sidebar ── */}
       <Sidebar activeTab={activeTab} onTabChange={setActiveTab} />
 
-      {/* ── Main Area with Orbital Purple Ambient Lighting ── */}
-      <div className="relative flex flex-col flex-1 overflow-hidden bg-[radial-gradient(ellipse_at_top,_var(--tw-gradient-stops))] from-brand/12 via-brand-base to-brand-base">
-        {/* Content Panel */}
-        <main className="flex-1 overflow-y-auto p-6 flex flex-col justify-center">
-          {activeTab === "device" &&
-            (isPaired ? <Paired /> : <DeviceUnpaired />)}
+      {/* ── Main Content + Atmospheric Ambient Surface ── */}
+      <div
+        className="relative flex flex-col flex-1 overflow-hidden bg-brand-base
+          bg-[radial-gradient(ellipse_80%_50%_at_20%_-10%,rgba(168,85,247,0.14),transparent),radial-gradient(ellipse_60%_50%_at_90%_100%,rgba(91,33,182,0.10),transparent)]"
+      >
+        <main className="flex-1 overflow-y-auto px-7 py-6">
+          {activeTab === "device" && (isPaired ? <Paired /> : <DeviceUnpaired />)}
           {activeTab === "activity" && <ActivityPanel />}
           {activeTab === "settings" && <SettingsPanel />}
         </main>
 
-        {/* Status Bar */}
         <StatusBar />
       </div>
     </div>

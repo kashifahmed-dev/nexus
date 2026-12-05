@@ -3,27 +3,36 @@ import { ClipboardList } from "lucide-react";
 
 const ActivityPanel = () => {
   return (
-    <div className="flex flex-col w-full h-full">
-
+    <div className="flex flex-col w-full h-full max-w-xl mx-auto select-none">
       {/* ── Panel Header ── */}
-      <div className="mb-6">
-        <h1 className="text-sm font-bold text-white uppercase tracking-wider">Activity</h1>
-        <p className="text-xs text-zinc-500 mt-0.5">Recent agent actions on this machine</p>
-      </div>
-
-      {/* ── Empty State ── */}
-      <div className="flex-1 flex flex-col items-center justify-center rounded-2xl
-        bg-brand-base/40 border border-brand-border/30 py-10 px-4 text-center space-y-3">
-        <div className="w-10 h-10 rounded-xl bg-brand-surface border border-brand-border/40
-          flex items-center justify-center mx-auto">
-          <ClipboardList className="w-5 h-5 text-zinc-500 shrink-0" />
-        </div>
-        <p className="text-sm font-semibold text-zinc-400">No activity yet</p>
-        <p className="text-xs text-zinc-600 font-mono max-w-[180px]">
-          AI actions on your PC will appear here
+      <div className="mb-5">
+        <h1 className="text-base font-semibold text-white tracking-tight">
+          Activity
+        </h1>
+        <p className="text-xs text-zinc-400 mt-0.5">
+          Recent agent actions executed on this machine
         </p>
       </div>
 
+      {/* ── Empty State ── */}
+      <div
+        className="flex-1 flex flex-col items-center justify-center rounded-2xl
+          bg-brand-surface/50 border border-dashed border-white/[0.1]
+          shadow-[inset_0_1px_0_rgba(255,255,255,0.04)] py-12 px-6 text-center space-y-3"
+      >
+        <div
+          className="w-11 h-11 rounded-2xl bg-white/[0.04] border border-white/[0.08]
+            flex items-center justify-center mx-auto"
+        >
+          <ClipboardList className="w-5 h-5 text-brand-glow/70 shrink-0" />
+        </div>
+        <div className="space-y-1">
+          <p className="text-sm font-semibold text-zinc-200">No activity yet</p>
+          <p className="text-xs text-zinc-500 max-w-xs leading-relaxed">
+            Commands, system checks, and remote tasks triggered from your dashboard will stream here.
+          </p>
+        </div>
+      </div>
     </div>
   );
 };

@@ -104,8 +104,8 @@ export const sendPipeRequest = (
 
   const queued: Promise<string> = pipeQueue.then(execute, execute);
   pipeQueue = queued.then(
-    () => undefined,
-    () => undefined,
+    (): void => undefined,
+    (): void => undefined,
   );
   return queued;
 };

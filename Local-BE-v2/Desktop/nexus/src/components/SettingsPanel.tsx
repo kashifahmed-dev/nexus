@@ -1,5 +1,5 @@
 import React, { useEffect, useState } from "react";
-import { Settings } from "lucide-react";
+import { Info } from "lucide-react";
 import { NexusSettings } from "../Types";
 import { useNexusStore } from "../store/useNexusStore";
 
@@ -16,6 +16,8 @@ type SettingsType = {
 const SettingsPanel = () => {
   const fetchSettings = useNexusStore((s) => s.fetchSettings);
   const updateSettings = useNexusStore((s) => s.setSettings);
+  const isConnected = useNexusStore((s) => s.isConnected);
+  const isAdmin = useNexusStore((s) => s.isAdmin);
 
   const [autoStart, setAutoStart] = useState(true);
   const [startMinimized, setStartMinimized] = useState(true);
@@ -62,7 +64,7 @@ const SettingsPanel = () => {
     {
       id: "autoStart",
       label: "Launch on startup",
-      description: "Start Nexus Desktop automatically when you sign in to Windows",
+      description: "Start Nexus Desktop automatically when signing in to Windows",
       value: autoStart,
       toggle: () => toggleSetting("autoStart"),
     },
@@ -70,7 +72,7 @@ const SettingsPanel = () => {
       id: "startMinimized",
       label: "Start Minimized",
       description: autoStart
-        ? "Keep Nexus minimized in the system tray on Windows login"
+        ? "Keep window tucked into the system tray on Windows login"
         : "Enable Launch on startup to configure login tray mode",
       value: startMinimized,
       disabled: !autoStart,
@@ -80,90 +82,99 @@ const SettingsPanel = () => {
     {
       id: "minimizeToTray",
       label: "Minimize to tray",
-      description: "Keep agent running in the system tray",
+      description: "Keep Nexus running in the tray instead of quitting on close",
       value: minimizeToTray,
       toggle: () => toggleSetting("minimizeToTray"),
     },
     {
       id: "autoUpdate",
       label: "Auto Update",
-      description: "Update the Nexus Companion as soon as update is available",
+      description: "Automatically download companion updates when available",
       value: autoUpdate,
       toggle: () => toggleSetting("autoUpdate"),
     },
   ];
 
+  const privilegeLabel = !isConnected
+    ? "Agent Offline"
+    : isAdmin
+      ? "Administrator"
+      : "Standard User";
+
   return (
-    <div className="flex flex-col w-full h-full select-none">
+    <div className="flex flex-col w-full max-w-xl mx-auto select-none">
       {/* ── Panel Header ── */}
-      <div className="mb-6">
-        <h1 className="text-sm font-bold text-white uppercase tracking-wider">
+      <div className="mb-5">
+        <h1 className="text-base font-semibold text-white tracking-tight">
           Settings
         </h1>
-        <p className="text-xs text-zinc-500 mt-0.5">
-          Configure agent behaviour
+        <p className="text-xs text-zinc-400 mt-0.5">
+          Configure startup, tray, and companion behaviour
         </p>
       </div>
 
       {/* ── Settings Card ── */}
       <div
-        className="rounded-2xl bg-brand-surface/70 border border-brand-border/40
-        shadow-[0_8px_30px_rgba(0,0,0,0.5)] backdrop-blur-xl p-5 space-y-1"
+        className="rounded-2xl bg-brand-surface/70 border border-white/[0.08]
+          shadow-[inset_0_1px_0_rgba(255,255,255,0.06),0_16px_40px_rgba(0,0,0,0.45)]
+          backdrop-blur-xl px-5 py-1 divide-y divide-white/[0.06]"
       >
-        {settings.map((s, i) => (
-          <React.Fragment key={s.id}>
-            <div
-              className={`flex items-center justify-between py-3 gap-4 transition-opacity duration-200 ${
-                s.nested ? "pl-4 ml-1 border-l-2 border-brand-border/30" : ""
-              } ${s.disabled ? "opacity-45" : ""}`}
+        {settings.map((s) => (
+          <div
+            key={s.id}
+            className={`flex items-center justify-between py-3.5 gap-4 transition-opacity duration-200 ${
+              s.nested ? "pl-4 ml-1 border-l-2 border-brand/30" : ""
+            } ${s.disabled ? "opacity-45" : ""}`}
+          >
+            <div className="min-w-0">
+              <p className="text-sm font-medium text-zinc-100">{s.label}</p>
+              <p className="text-xs text-zinc-400 mt-0.5">{s.description}</p>
+            </div>
+            <button
+              type="button"
+              role="switch"
+              aria-checked={s.value}
+              aria-label={s.label}
+              disabled={s.disabled}
+              title={s.value ? `Disable ${s.label}` : `Enable ${s.label}`}
+              onClick={s.toggle}
+              className={`relative inline-flex h-6 w-11 shrink-0 rounded-full
+                transition-colors duration-200
+                focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand-hover ${
+                  s.disabled ? "opacity-50 cursor-not-allowed" : "cursor-pointer"
+                } ${
+                  s.value ? "bg-brand shadow-[0_0_12px_rgba(168,85,247,0.35)]" : "bg-zinc-700/80"
+                }`}
             >
-              <div>
-                <p className="text-sm font-semibold text-white">{s.label}</p>
-                <p className="text-xs text-zinc-500 mt-0.5">{s.description}</p>
-              </div>
-              <button
-                type="button"
-                disabled={s.disabled}
-                title={s.value ? `Disable ${s.label}` : `Enable ${s.label}`}
-                onClick={s.toggle}
-                className={`relative inline-flex h-6 w-11 shrink-0 rounded-full
-                  transition-colors duration-200
-                  focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand-hover ${
-                    s.disabled ? "opacity-50 cursor-not-allowed" : "cursor-pointer"
-                  } ${
-                    s.value ? "bg-brand" : "bg-zinc-700"
-                  }`}
-              >
-                <span
-                  className={`inline-block h-5 w-5 mt-0.5 rounded-full bg-white
+              <span
+                className={`inline-block h-5 w-5 mt-0.5 rounded-full bg-white
                   shadow-sm transition-transform duration-200 ${
                     s.value ? "translate-x-5" : "translate-x-0.5"
                   }`}
-                />
-              </button>
-            </div>
-            {i < settings.length - 1 && (
-              <div className="border-t border-brand-border/20" />
-            )}
-          </React.Fragment>
+              />
+            </button>
+          </div>
         ))}
       </div>
 
-      {/* ── App Info ── */}
-      <div className="mt-3 rounded-xl bg-brand-base/60 border border-brand-border/30 p-4">
-        <div className="flex items-center gap-1.5 text-xs font-semibold uppercase tracking-wider text-zinc-400 mb-3">
-          <Settings className="w-4 h-4 text-brand-hover shrink-0" />
-          About
+      {/* ── App Info Card ── */}
+      <div
+        className="mt-4 rounded-2xl bg-[#0b0816]/80 border border-white/[0.07]
+          shadow-[inset_0_1px_0_rgba(255,255,255,0.04)] p-4"
+      >
+        <div className="flex items-center gap-2 text-[11px] font-semibold uppercase tracking-wider text-zinc-400 mb-3">
+          <Info className="w-3.5 h-3.5 text-brand-hover shrink-0" />
+          System Info
         </div>
-        <div className="space-y-1">
+        <div className="space-y-2">
           {[
             { label: "Version", value: "v3.1.0" },
-            { label: "Agent", value: "Windows x64" },
-            { label: "Build", value: "Production" },
+            { label: "Target", value: "Windows x64" },
+            { label: "Privilege", value: privilegeLabel },
           ].map(({ label, value }) => (
-            <div key={label} className="flex items-center justify-between">
-              <span className="text-xs text-zinc-500">{label}</span>
-              <span className="text-xs font-mono text-brand-glow">{value}</span>
+            <div key={label} className="flex items-center justify-between text-xs">
+              <span className="text-zinc-500">{label}</span>
+              <span className="font-mono text-zinc-200">{value}</span>
             </div>
           ))}
         </div>
