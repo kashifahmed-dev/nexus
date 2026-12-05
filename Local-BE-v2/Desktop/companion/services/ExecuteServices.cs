@@ -1,12 +1,9 @@
 namespace Nexus.Agent.Services;
 
-using System.Collections.Concurrent;
 using System.Diagnostics;
 using System.Text;
-using System.Text.Json;
 using System.Text.RegularExpressions;
 using System.Threading.Tasks;
-using Microsoft.VisualBasic;
 using Nexus.Agent.Models;
 using Nexus.Agent.Services.Tools.Tasks;
 using Nexus.Agent.Services.Websocket;
@@ -15,8 +12,6 @@ using Porta.Pty;
 public static class ExecuteServices
 {
     public const int threshold = 5000;
-
-
     private static readonly Regex OscTitleRegex = new(@"(?:\x1b\]|\u001b\]|\])0;[^\x07\x1b\r\n]*(?:\x07|\x1b\\)?", RegexOptions.Compiled);
     private static readonly Regex CursorPositionRegex = new(@"[\u001b\x1b]\[\d+;\d+[Hhf]", RegexOptions.Compiled);
     private static readonly Regex AnsiCsiRegex = new(@"[\u001b\x1b]\[[0-9;?]*[a-zA-Z]", RegexOptions.Compiled);
@@ -103,8 +98,7 @@ function Read-Host {{ param([Parameter(Position=0)][string]$Prompt) if ($Prompt)
             pty = await PtyProvider.SpawnAsync(options, CancellationToken.None);
             int pid = pty.Pid;
             currentTaskId = body.TaskId ?? $"task-{pid}";
-            TaskService.ActiveTasks.TryAdd(currentTaskId, pty);
-            TaskService.TaskLogBuffers.TryAdd(currentTaskId, new ConcurrentQueue<string>());
+            TaskService.RegisterTask(currentTaskId, pty);
 
             var exitTcs = new TaskCompletionSource<int>(TaskCreationOptions.RunContinuationsAsynchronously);
             pty.ProcessExited += (s, e) => exitTcs.TrySetResult(e.ExitCode);
@@ -127,10 +121,7 @@ function Read-Host {{ param([Parameter(Position=0)][string]$Prompt) if ($Prompt)
                         // Console.Write(chunk);
                         outputBuilder.Append(chunk);
 
-                        var queue = TaskService.TaskLogBuffers.GetOrAdd(currentTaskId, _ => new ConcurrentQueue<string>());
-                        queue.Enqueue(chunk);
-                        while (queue.Count > 200) queue.TryDequeue(out _);
-
+                        TaskService.AppendLogChunk(currentTaskId, chunk);
                         _ = WebSocketClientService.BroadcastEventAsync(new
                         {
                             type = "cmd_chunk",
@@ -155,7 +146,7 @@ function Read-Host {{ param([Parameter(Position=0)][string]$Prompt) if ($Prompt)
             {
                 int exitCode = await exitTcs.Task;
                 await Task.Delay(150);
-                TaskService.ActiveTasks.TryRemove(currentTaskId, out _);
+                TaskService.CleanupTask(currentTaskId);
                 pty.Dispose();
 
                 return new CommandResponse
@@ -178,7 +169,7 @@ function Read-Host {{ param([Parameter(Position=0)][string]$Prompt) if ($Prompt)
         {
             try { pty?.Kill(); } catch { }
             pty?.Dispose();
-            TaskService.ActiveTasks.TryRemove(currentTaskId, out _);
+            TaskService.CleanupTask(currentTaskId);
 
             return new CommandResponse
             {
