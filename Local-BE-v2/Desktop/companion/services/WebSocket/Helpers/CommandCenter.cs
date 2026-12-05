@@ -151,7 +151,7 @@ public static class CommandCenter
             };
         }
 
-        return await ExecuteServices.StartApplication(new StartAppDto
+        return await ProcessLauncher.StartApplication(new StartAppDto
         {
             Application = targetApp,
             Arguments = targetArgs
