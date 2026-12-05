@@ -10,7 +10,11 @@ interface SidebarProps {
   onTabChange: (tab: Tab) => void;
 }
 
-const NAV_ITEMS: { tab: Tab; icon: React.ComponentType<{ className?: string }>; label: string }[] = [
+const NAV_ITEMS: {
+  tab: Tab;
+  icon: React.ComponentType<{ className?: string }>;
+  label: string;
+}[] = [
   { tab: "device", icon: Monitor, label: "Device" },
   { tab: "activity", icon: ClipboardList, label: "Activity" },
 ];
@@ -29,11 +33,11 @@ const Sidebar = ({ activeTab, onTabChange }: SidebarProps) => {
         : "bg-amber-400";
 
   return (
-    <aside className="flex flex-col w-52 h-full bg-[#0b0917]/95 border-r border-white/[0.07] p-3.5 shrink-0 select-none">
+    <aside className="flex flex-col w-52 h-full           bg-[radial-gradient(ellipse_80%_50%_at_20%_-10%,rgba(168,85,247,0.14),transparent),radial-gradient(ellipse_60%_50%_at_90%_100%,rgba(91,33,182,0.10),transparent)] border-r border-white/[0.07] p-3.5 shrink-0 select-none">
       {/* ── Brand Header ── */}
       <div className="flex items-center justify-between gap-2 pb-4 mb-4 border-b border-white/[0.06]">
         <div className="flex items-center gap-2.5 min-w-0">
-          <div className="w-9 h-9 rounded-xl bg-brand/10 border border-white/[0.08] flex items-center justify-center shrink-0">
+          <div className="w-9 h-9  border-white/[0.08] flex items-center justify-center shrink-0">
             <img
               src={nexusLogo}
               alt="Nexus Logo"
@@ -76,13 +80,17 @@ const Sidebar = ({ activeTab, onTabChange }: SidebarProps) => {
               <span className="flex items-center gap-2.5">
                 <Icon
                   className={`w-4 h-4 shrink-0 transition-colors ${
-                    isActive ? "text-brand-glow" : "text-zinc-500 group-hover:text-zinc-300"
+                    isActive
+                      ? "text-brand-glow"
+                      : "text-zinc-500 group-hover:text-zinc-300"
                   }`}
                 />
                 <span>{label}</span>
               </span>
               {tab === "device" && (
-                <span className={`w-1.5 h-1.5 rounded-full shrink-0 ${statusDotClass}`} />
+                <span
+                  className={`w-1.5 h-1.5 rounded-full shrink-0 ${statusDotClass}`}
+                />
               )}
             </button>
           );
@@ -106,7 +114,9 @@ const Sidebar = ({ activeTab, onTabChange }: SidebarProps) => {
         >
           <Settings
             className={`w-4 h-4 shrink-0 transition-colors ${
-              activeTab === "settings" ? "text-brand-glow" : "text-zinc-500 group-hover:text-zinc-300"
+              activeTab === "settings"
+                ? "text-brand-glow"
+                : "text-zinc-500 group-hover:text-zinc-300"
             }`}
           />
           <span>Settings</span>

@@ -24,7 +24,8 @@ const Paired = () => {
   const unpair = useNexusStore((state) => state.unpair);
   const startAgent = useNexusStore((state) => state.startAgent);
 
-  const isToggleDisabled = !isConnected || isTogglingService || isServiceCooldown;
+  const isToggleDisabled =
+    !isConnected || isTogglingService || isServiceCooldown;
 
   const handleUnpair = async () => {
     setIsUnpairing(true);
@@ -105,7 +106,9 @@ const Paired = () => {
           <span
             className={`flex items-center gap-1.5 px-2.5 py-1 rounded-full text-[11px] font-semibold tracking-wide border shrink-0 ${statusBadge.pill}`}
           >
-            <span className={`w-1.5 h-1.5 rounded-full shrink-0 ${statusBadge.dot}`} />
+            <span
+              className={`w-1.5 h-1.5 rounded-full shrink-0 ${statusBadge.dot}`}
+            />
             {statusBadge.label}
           </span>
         </div>
@@ -116,7 +119,7 @@ const Paired = () => {
         <div className="grid grid-cols-2 gap-3">
           <div className="rounded-xl bg-[#0b0816]/85 border border-white/[0.06] p-3.5 space-y-1.5">
             <p className="text-[10px] uppercase tracking-wider text-zinc-500 font-semibold">
-              Local Pipe
+              Backgrund Service
             </p>
             <div className="flex items-center justify-between gap-2">
               <div className="flex items-center gap-2">
@@ -126,7 +129,7 @@ const Paired = () => {
                   }`}
                 />
                 <p className="text-xs font-mono text-zinc-200 font-medium">
-                  {isConnected ? "Connected (IPC)" : "Offline"}
+                  {isConnected ? "Online" : "Offline"}
                 </p>
               </div>
               {!isConnected && (
@@ -167,7 +170,7 @@ const Paired = () => {
                 <>
                   <Wifi className="w-3.5 h-3.5 text-emerald-400 shrink-0" />
                   <p className="text-xs font-mono text-zinc-200 font-medium">
-                    WebSocket Live
+                    Connected to Cloud
                   </p>
                 </>
               ) : (
@@ -187,7 +190,9 @@ const Paired = () => {
         {/* Service Toggle Row */}
         <div className="flex items-center justify-between gap-4 py-0.5">
           <div className="space-y-0.5">
-            <p className="text-sm font-medium text-zinc-100">Background Service</p>
+            <p className="text-sm font-medium text-zinc-100">
+              Background Service
+            </p>
             <p className="text-xs text-zinc-400">
               {!isConnected
                 ? "Start the companion agent to manage service status"
@@ -227,8 +232,8 @@ const Paired = () => {
             <span
               className={`inline-block h-5 w-5 mt-0.5 rounded-full bg-white
                 shadow-sm transition-transform duration-200 ${
-                isServiceEnabled ? "translate-x-5" : "translate-x-0.5"
-              }`}
+                  isServiceEnabled ? "translate-x-5" : "translate-x-0.5"
+                }`}
             />
           </button>
         </div>

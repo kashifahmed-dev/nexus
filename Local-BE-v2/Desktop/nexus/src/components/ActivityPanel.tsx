@@ -27,9 +27,12 @@ const ActivityPanel = () => {
           <ClipboardList className="w-5 h-5 text-brand-glow/70 shrink-0" />
         </div>
         <div className="space-y-1">
-          <p className="text-sm font-semibold text-zinc-200">No activity yet</p>
+          <p className="text-sm font-semibold text-zinc-200">
+            Live Activity Panel Coming soon ...
+          </p>
           <p className="text-xs text-zinc-500 max-w-xs leading-relaxed">
-            Commands, system checks, and remote tasks triggered from your dashboard will stream here.
+            Commands, system checks, and remote tasks triggered from your
+            dashboard will stream here.
           </p>
         </div>
       </div>
