@@ -10,11 +10,9 @@ let pipeSocket: net.Socket | null = null;
 let isConnected = false;
 let retryTimeout: NodeJS.Timeout | null = null;
 let pendingResolver: ((value: string) => void) | null = null;
-
+const AGENT_LAUNCH_COOLDOWN_MS = 10000; // 10 seconds
+let lastAgentLaunchAt = 0;
 export const initPipeClient = () => {
-  if (app.isPackaged) {
-    startCompanionAgent();
-  }
   if (pipeSocket) {
     pipeSocket.destroy();
     pipeSocket = null;
@@ -51,6 +49,9 @@ export const initPipeClient = () => {
   };
   socket.on("error", (err) => {
     console.warn("[PIPE] Socket:", err?.message);
+    if (app.isPackaged) {
+      startCompanionAgent(false);
+    }
     onDisconnection();
   });
   socket.on("close", () => onDisconnection());
@@ -82,11 +83,14 @@ export const sendPipeRequest = (
   });
 };
 
-export const startCompanionAgent = () => {
-  // 1. In production, trigger the elevated Scheduled Task (ZERO UAC prompt)
+export const startCompanionAgent = (force: boolean = false) => {
+  // Elevated Sheduale task to run nexus agent service...
+  const now = Date.now();
+  if (!force && now - lastAgentLaunchAt < AGENT_LAUNCH_COOLDOWN_MS) return;
+  lastAgentLaunchAt = now;
   exec('schtasks /run /tn "NexusAgent"', (taskErr) => {
     if (taskErr) {
-      // 2. Fallback to direct spawn if scheduled task does not exist (e.g. during development)
+      // Fallback to direct spawn if scheduled task does not exist (e.g. during development)
       const possiblePaths = [
         path.join(process.resourcesPath, "nexus-agent.exe"),
         path.join(process.resourcesPath, "resources", "nexus-agent.exe"),
