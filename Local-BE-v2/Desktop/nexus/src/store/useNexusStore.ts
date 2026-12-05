@@ -2,6 +2,8 @@ import { create } from "zustand";
 
 import { NexusSettings } from "../Types";
 
+const TOGGLE_SERVICE_COOLDOWN_MS = 2000;
+
 interface NexusState {
   code: string;
   fetchSettings: () => Promise<NexusSettings>;
@@ -12,6 +14,8 @@ interface NexusState {
   isCloudConnected: boolean;
   ipAddress: string;
   isServiceEnabled: boolean;
+  isTogglingService: boolean;
+  isServiceCooldown: boolean;
   isPaired: boolean;
   isAdmin: boolean;
   setIsPaired: (val: boolean) => void;
@@ -42,6 +46,8 @@ export const useNexusStore = create<NexusState>((set, get) => ({
   isCloudConnected: false,
   ipAddress: "127.0.0.1",
   isServiceEnabled: true,
+  isTogglingService: false,
+  isServiceCooldown: false,
   isPaired: false,
   isAdmin: false,
   setIsPaired: (val: boolean) => {
@@ -54,16 +60,26 @@ export const useNexusStore = create<NexusState>((set, get) => ({
     set(() => ({ copied: val }));
   },
   toggleService: async () => {
+    const { isConnected, isTogglingService, isServiceCooldown } = get();
+    if (!isConnected || isTogglingService || isServiceCooldown) return;
+
+    const api = window.nexusAPI;
+    if (!api?.toggleService) return;
+
+    set({ isTogglingService: true });
     try {
-      if ((window as any).nexusAPI?.toggleService) {
-        const data = await (window as any).nexusAPI.toggleService();
-        const json = JSON.parse(data);
-        if (json.success) {
-          set({ isServiceEnabled: json.isServiceEnabled });
-        }
+      const data = await api.toggleService();
+      const json = JSON.parse(data);
+      if (json.success) {
+        set({ isServiceEnabled: Boolean(json.isServiceEnabled) });
       }
     } catch (e) {
       console.error("Failed to toggle service:", e);
+    } finally {
+      set({ isTogglingService: false, isServiceCooldown: true });
+      setTimeout(() => {
+        set({ isServiceCooldown: false });
+      }, TOGGLE_SERVICE_COOLDOWN_MS);
     }
   },
   startAgent: async () => {

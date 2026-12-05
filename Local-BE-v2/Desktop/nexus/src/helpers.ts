@@ -10,6 +10,8 @@ let pipeSocket: net.Socket | null = null;
 let isConnected = false;
 let retryTimeout: NodeJS.Timeout | null = null;
 let pendingResolver: ((value: string) => void) | null = null;
+let pendingRejecter: ((err: Error) => void) | null = null;
+let pipeQueue: Promise<void> = Promise.resolve();
 const AGENT_LAUNCH_COOLDOWN_MS = 10000; // 10 seconds
 let lastAgentLaunchAt = 0;
 export const initPipeClient = () => {
@@ -32,6 +34,7 @@ export const initPipeClient = () => {
     if (pendingResolver) {
       const resolve = pendingResolver;
       pendingResolver = null;
+      pendingRejecter = null;
       resolve(text);
     }
   });
@@ -39,6 +42,11 @@ export const initPipeClient = () => {
   const onDisconnection = () => {
     isConnected = false;
     pendingResolver = null;
+    if (pendingRejecter) {
+      const reject = pendingRejecter;
+      pendingRejecter = null;
+      reject(new Error("Nexus Pipe Disconnected"));
+    }
     if (!retryTimeout) {
       retryTimeout = setTimeout(() => {
         retryTimeout = null;
@@ -60,30 +68,49 @@ export const sendPipeRequest = (
   cmd: string,
   timeoutMs: number = 2000,
 ): Promise<string> => {
-  return new Promise((resolve, reject) => {
-    if (!isConnected || !pipeSocket || pipeSocket.destroyed) {
-      return reject("Nexus Pipe Offline");
-    }
+  // Serialize requests so concurrent polls (e.g. STATUS) never overwrite pendingResolver
+  const execute = (): Promise<string> =>
+    new Promise<string>((resolve, reject) => {
+      if (!isConnected || !pipeSocket || pipeSocket.destroyed) {
+        return reject(new Error("Nexus Pipe Offline"));
+      }
 
-    const timer = setTimeout(() => {
-      pendingResolver = null;
-      reject(new Error("Pipe request timed out"));
-    }, timeoutMs);
-    pendingResolver = (val: string) => {
-      clearTimeout(timer);
-      resolve(val);
-    };
-    pipeSocket.write(cmd + "\n", (err) => {
-      if (err) {
+      const timer = setTimeout(() => {
+        pendingResolver = null;
+        pendingRejecter = null;
+        reject(new Error("Pipe request timed out"));
+      }, timeoutMs);
+
+      pendingResolver = (val: string) => {
+        clearTimeout(timer);
+        pendingRejecter = null;
+        resolve(val);
+      };
+      pendingRejecter = (err: Error) => {
         clearTimeout(timer);
         pendingResolver = null;
         reject(err);
-      }
+      };
+
+      pipeSocket.write(cmd + "\n", (err) => {
+        if (err) {
+          clearTimeout(timer);
+          pendingResolver = null;
+          pendingRejecter = null;
+          reject(err);
+        }
+      });
     });
-  });
+
+  const queued: Promise<string> = pipeQueue.then(execute, execute);
+  pipeQueue = queued.then(
+    () => undefined,
+    () => undefined,
+  );
+  return queued;
 };
 
-export const startCompanionAgent = (force: boolean = false) => {
+export const startCompanionAgent = (force: boolean = false): void => {
   // Elevated Sheduale task to run nexus agent service...
   const now = Date.now();
   if (!force && now - lastAgentLaunchAt < AGENT_LAUNCH_COOLDOWN_MS) return;

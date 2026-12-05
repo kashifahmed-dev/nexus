@@ -1,10 +1,11 @@
 import React from "react";
-import { Wifi, WifiOff, ShieldCheck, ShieldAlert, Loader2 } from "lucide-react";
+import { Wifi, ShieldCheck, ShieldAlert } from "lucide-react";
 import { useNexusStore } from "../store/useNexusStore";
 
 const StatusBar = () => {
   const isConnected = useNexusStore((state) => state.isConnected);
   const isCloudConnected = useNexusStore((state) => state.isCloudConnected);
+  const isServiceEnabled = useNexusStore((state) => state.isServiceEnabled);
   const ipAddress = useNexusStore((state) => state.ipAddress);
   const isAdmin = useNexusStore((state) => state.isAdmin);
   const version = "v3.1.0";
@@ -18,6 +19,13 @@ const StatusBar = () => {
             <span className="w-2 h-2 rounded-full bg-rose-500 shrink-0" />
             <span className="text-[10px] font-medium text-rose-400">
               Agent Offline
+            </span>
+          </>
+        ) : !isServiceEnabled ? (
+          <>
+            <span className="w-2 h-2 rounded-full bg-zinc-500 shrink-0" />
+            <span className="text-[10px] font-medium text-zinc-400">
+              Service Paused
             </span>
           </>
         ) : !isCloudConnected ? (
