@@ -151,6 +151,7 @@ public static class TaskService
     public static readonly ConcurrentDictionary<string, (string Cmd, string Goal)> TaskMetadata = new();
     public static readonly ConcurrentDictionary<string, ConcurrentQueue<string>> TaskLogBuffers = new();
     public static readonly ConcurrentDictionary<string, IPtyConnection> ActiveTasks = new();
+    private static readonly ConcurrentDictionary<string, byte> KilledTasks = new();
     public static void RegisterTask(string taskId, IPtyConnection pty)
     {
         ActiveTasks.TryAdd(taskId, pty);
@@ -269,44 +270,52 @@ public static class TaskService
     {
         string type = isDaemon ? "daemon_stopped" : "task_finished";
         string taskId = currentTaskId;
-        int exitCode = 0;
-        bool crashed = false;
+        int exitCode;
+        bool crashed;
+        string status = "completed";
         string terminalOutput = "";
         string terminalError = "";
         try
         {
+
             int finalExit = await exitTcs.Task;
             await Task.Delay(100);
-            ActiveTasks.TryRemove(currentTaskId, out _);
-            exitCode = finalExit;
-            crashed = finalExit != 0;
 
+            ActiveTasks.TryRemove(currentTaskId, out _);
+
+            bool wasKilled = KilledTasks.TryRemove(currentTaskId, out _);
+            exitCode = wasKilled ? -1 : finalExit;
+            crashed = !wasKilled && finalExit != 0;
+            status = wasKilled ? "killed" : (crashed ? "failed" : "completed");
             // Take the last ~40 lines so we don't flood the AI with thousands of progress bar lines
             string fullSanitized = ExecuteServices.SanitizeTerminalOutput(outputBuilder.ToString());
-            var lines = fullSanitized.Split(new[] { "\r\n", "\n" }, StringSplitOptions.None);
+            var lines = fullSanitized.Split(["\r\n", "\n"], StringSplitOptions.None);
             terminalOutput = string.Join("\n", lines.TakeLast(40));
 
             // Tier 2: Record in FinishedTasks RAM Ring Buffer
-            string cmd = TaskMetadata.TryGetValue(currentTaskId, out var meta) ? meta.Cmd : "";
-            string goal = TaskMetadata.TryGetValue(currentTaskId, out var meta2) ? meta2.Goal : "No Goal Defined";
-
-            RecordFinishedTask(new TaskHistoryRecord
+            if (!wasKilled)
             {
-                TaskId = currentTaskId,
-                Pid = pid,
-                Cmd = cmd,
-                Goal = goal,
-                Status = crashed ? "failed" : "completed",
-                ExitCode = finalExit,
-                TerminalOutput = fullSanitized,
-                TerminalError = "",
-                FinishedAt = DateTime.UtcNow
-            });
+                string cmd = TaskMetadata.TryGetValue(currentTaskId, out var meta) ? meta.Cmd : "";
+                string goal = TaskMetadata.TryGetValue(currentTaskId, out var meta2) ? meta2.Goal : "No Goal Defined";
+                RecordFinishedTask(new TaskHistoryRecord
+                {
+                    TaskId = currentTaskId,
+                    Pid = pid,
+                    Cmd = cmd,
+                    Goal = goal,
+                    Status = status,
+                    ExitCode = finalExit,
+                    TerminalOutput = fullSanitized,
+                    TerminalError = "",
+                    FinishedAt = DateTime.UtcNow
+                });
+            }
         }
         catch (Exception ex)
         {
             exitCode = 1;
             crashed = true;
+            status = "failed";
             terminalError = ex.Message;
 
             string cmd = TaskMetadata.TryGetValue(currentTaskId, out var meta) ? meta.Cmd : "";
@@ -333,6 +342,7 @@ public static class TaskService
             pid,
             exitCode,
             crashed,
+            status,
             terminalOutput,
             terminalError
         });
@@ -533,6 +543,7 @@ public static class TaskService
         {
             matchedTaskId = taskIdOrPid;
             matchedPid = pty.Pid;
+            KilledTasks[matchedTaskId] = 1;
             try { pty.Kill(); } catch { }
             try
             {
@@ -552,6 +563,7 @@ public static class TaskService
                 {
                     matchedTaskId = kvp.Key;
                     matchedPid = targetPid;
+                    KilledTasks[matchedTaskId] = 1;
                     ActiveTasks.TryRemove(kvp.Key, out _);
                     try { kvp.Value.Kill(); } catch { }
                     kvp.Value.Dispose();
