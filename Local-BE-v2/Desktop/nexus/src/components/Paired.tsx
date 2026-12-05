@@ -119,7 +119,7 @@ const Paired = () => {
         <div className="grid grid-cols-2 gap-3">
           <div className="rounded-xl bg-[#0b0816]/85 border border-white/[0.06] p-3.5 space-y-1.5">
             <p className="text-[10px] uppercase tracking-wider text-zinc-500 font-semibold">
-              Backgrund Service
+              Background Service
             </p>
             <div className="flex items-center justify-between gap-2">
               <div className="flex items-center gap-2">
@@ -265,9 +265,7 @@ const Paired = () => {
           title="Unpair this device"
           disabled={isUnpairing || !isConnected}
           onClick={handleUnpair}
-          className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg
-            bg-rose-500/[0.08] border border-rose-500/25 text-rose-300 text-xs font-medium
-            hover:bg-rose-500/15 hover:border-rose-500/45 hover:text-rose-200
+          className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg bg-red-950 text-red-200 hover:bg-red-900
             transition-colors cursor-pointer disabled:opacity-40 disabled:cursor-not-allowed"
         >
           <LogOut className="w-3.5 h-3.5 shrink-0" />
