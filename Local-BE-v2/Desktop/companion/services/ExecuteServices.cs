@@ -1,4 +1,5 @@
 namespace Nexus.Agent.Services;
+
 using System.Text;
 using System.Text.RegularExpressions;
 using System.Threading.Tasks;
@@ -73,7 +74,7 @@ function Read-Host {{ param([Parameter(Position=0)][string]$Prompt) if ($Prompt)
         {
             App = "powershell.exe",
             CommandLine = ["-NoProfile", "-EncodedCommand", encodedCmd],
-            Cwd = Directory.GetCurrentDirectory(),
+            Cwd = Environment.GetFolderPath(Environment.SpecialFolder.UserProfile),
             Cols = 120,
             Rows = 30,
             Environment = new Dictionary<string, string>
