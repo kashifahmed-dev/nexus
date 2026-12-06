@@ -8,16 +8,8 @@ namespace Nexus.Agent.Services.Websocket.Helpers;
 
 public static class AuthClient
 {
-    public static async Task<bool> UnpairOnUninstallAsync()
+    private static async Task<bool> RevokeTokenHttpAsync(string token)
     {
-        string? token = TokenService.Load().data;
-        if (string.IsNullOrWhiteSpace(token))
-        {
-            TokenService.Delete();
-            return true;
-        }
-
-        bool cloudConfirmed = false;
         try
         {
             string httpBase = WebSocketClientService.GetBackendWsUrl()
@@ -30,18 +22,51 @@ public static class AuthClient
             req.Headers.Authorization = new AuthenticationHeaderValue("Bearer", token);
 
             var res = await http.SendAsync(req);
-            if (res.IsSuccessStatusCode || res.StatusCode == System.Net.HttpStatusCode.Unauthorized)
-            {
-                cloudConfirmed = true;
-            }
+            return res.IsSuccessStatusCode || res.StatusCode == System.Net.HttpStatusCode.Unauthorized;
         }
-        catch { } // Offline or 5s timeout -> keep going and let uninstaller remind user at Finish
+        catch
+        {
+            return false;
+        }
+    }
 
+    public static async Task<bool> UnpairOnUninstallAsync()
+    {
+        var state = TokenService.LoadState();
+        if (state == null)
+        {
+            TokenService.Delete();
+            return true;
+        }
+
+        // Works for both active pairings and pending offline revokes
+        bool cloudConfirmed = await RevokeTokenHttpAsync(state.Token);
         TokenService.Delete();
         return cloudConfirmed;
     }
+
+    public static async Task<bool> FlushPendingUnpairAsync()
+    {
+        var state = TokenService.LoadState();
+        if (state == null || state.IsPaired) return true;
+
+        bool confirmed = await RevokeTokenHttpAsync(state.Token);
+        if (confirmed)
+        {
+            TokenService.DeleteIfTokenMatches(state.Token);
+            DeviceStateManager.ClearPairingCode();
+            Console.WriteLine("[WS] Pending offline unpair synced and cleared.");
+        }
+        return confirmed;
+    }
+
     public static async Task SendPairingInitAsync(string? code = null)
     {
+        if (DeviceStateManager.IsPendingUnpair)
+        {
+            DeviceStateManager.PairingError = "Finish pending unpair before pairing again.";
+            return;
+        }
         if (!DeviceStateManager.IsConnectedToBackend)
         {
             DeviceStateManager.PairingError = "Not connected to cloud Backend";
@@ -54,16 +79,32 @@ public static class AuthClient
             deviceName = Environment.MachineName
         });
     }
+
     public static async Task SendRevokeAsync()
     {
-        string? token = TokenService.Load().data;
-        if (DeviceStateManager.IsConnectedToBackend && !string.IsNullOrWhiteSpace(token))
+        var state = TokenService.LoadState();
+        if (state == null)
         {
-            await WebSocketClientService.BroadcastEventAsync(
-                new { type = "revoke-device", }
-            );
+            TokenService.Delete();
+            DeviceStateManager.ClearPairingCode();
+            return;
         }
-        TokenService.Delete();
+
+        if (DeviceStateManager.IsConnectedToBackend)
+        {
+            bool sent = await WebSocketClientService.BroadcastEventAsync(
+                new { type = "revoke-device" }
+            );
+            if (sent)
+            {
+                TokenService.DeleteIfTokenMatches(state.Token);
+                DeviceStateManager.ClearPairingCode();
+                return;
+            }
+        }
+
+        // Offline: keep token encrypted with IsPaired=false so cloud revoke completes on reconnect
+        TokenService.MarkPendingUnpair();
         DeviceStateManager.ClearPairingCode();
     }
 
@@ -73,9 +114,9 @@ public static class AuthClient
         if (string.IsNullOrWhiteSpace(token))
         {
             DeviceStateManager.PairingError = "Pairing token was missing from server.";
-            return; // Return Early if the token is missing later we set error response to the cloud.
+            return;
         }
-        var saveRes = TokenService.Save(token);
+        var saveRes = TokenService.Save(token, isPaired: true);
         if (!saveRes.success)
         {
             DeviceStateManager.PairingError = saveRes.msg;
@@ -96,12 +137,11 @@ public static class AuthClient
 
     public static void HandlePairingFailed(JsonNode? json)
     {
-
         string errMsg = json?["message"]?.GetValue<string>() ?? "Pairing failed";
         Console.WriteLine($"[WS] Pairing failed: {errMsg}");
         DeviceStateManager.PairingError = errMsg;
         if (errMsg.Contains("Token", StringComparison.OrdinalIgnoreCase) ||
-        errMsg.Contains("Revoked", StringComparison.OrdinalIgnoreCase))
+            errMsg.Contains("Revoked", StringComparison.OrdinalIgnoreCase))
         {
             TokenService.Delete();
         }

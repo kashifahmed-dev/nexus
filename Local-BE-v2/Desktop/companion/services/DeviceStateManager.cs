@@ -10,6 +10,7 @@ public static class DeviceStateManager
     public static bool IsServiceEnabled { get; set; } = true;
     public static bool IsConnectedToBackend { get; set; } = false;
     public static bool IsPaired => TokenService.Load().success;
+    public static bool IsPendingUnpair => TokenService.LoadState() is { IsPaired: false };
     public static string PairingError { get; set; } = "";
 
     public static void ClearPairingCode()

@@ -31,52 +31,68 @@ public class WebSocketClientService : BackgroundService
         Console.WriteLine("Websocket client service started");
         while (!stoppingToken.IsCancellationRequested)
         {
+            CancellationTokenSource? connCts = null;
             try
             {
                 using var ws = new ClientWebSocket();
+                connCts = CancellationTokenSource.CreateLinkedTokenSource(stoppingToken);
+                var connToken = connCts.Token;
+
                 ws.Options.KeepAliveInterval = TimeSpan.FromSeconds(15);
                 _activeWs = ws;
+
                 Console.WriteLine("[WS] Connecting to Cloud Backend...");
-                await ws.ConnectAsync(new Uri(_backendurl), stoppingToken);
+                await ws.ConnectAsync(new Uri(_backendurl), connToken);
                 DeviceStateManager.IsConnectedToBackend = true;
+
                 var heartBeatTask = Task.Run(async () =>
                 {
-                    while (!stoppingToken.IsCancellationRequested && ws.State == WebSocketState.Open)
+                    while (!connToken.IsCancellationRequested)
                     {
                         try
                         {
-                            await Task.Delay(10000, stoppingToken);
+                            if (ws.State != WebSocketState.Open) break;
+                            await Task.Delay(10000, connToken);
                             if (ws.State == WebSocketState.Open)
                             {
-                                await SendJsonAsync(ws, new { type = "ping", service = DeviceStateManager.IsServiceEnabled }, stoppingToken);
+                                await SendJsonAsync(ws, new { type = "ping", service = DeviceStateManager.IsServiceEnabled }, connToken);
                             }
                         }
                         catch { break; }
                     }
-                }, stoppingToken);
+                }, connToken);
 
-                string? token = TokenService.Load().data;
-                if (!string.IsNullOrEmpty(token))
+                var tokenState = TokenService.LoadState();
+                if (tokenState is { IsPaired: false })
+                {
+                    Console.WriteLine("[WS] Found pending offline unpair. Syncing with Cloud...");
+                    bool flushed = await AuthClient.FlushPendingUnpairAsync();
+                    if (!flushed)
+                    {
+                        await Task.Delay(5000, connToken);
+                        continue;
+                    }
+                }
+                else if (tokenState is { IsPaired: true } && !string.IsNullOrEmpty(tokenState.Token))
                 {
                     Console.WriteLine("[WS] Found saved device token. Authenticating...");
                     await SendJsonAsync(ws, new
                     {
                         type = "auth",
-                        token,
+                        token = tokenState.Token,
                         ipAddress = DeviceStateManager.GetLocalIpAddress(),
                         service = DeviceStateManager.IsServiceEnabled
-                    }, stoppingToken);
+                    }, connToken);
                     await SendJsonAsync(ws, new
                     {
                         type = "device_status",
                         service = DeviceStateManager.IsServiceEnabled,
                         ipAddress = DeviceStateManager.GetLocalIpAddress()
-                    }, stoppingToken);
+                    }, connToken);
                     Console.WriteLine($"[WS] Broadcasted device_status (IP: {DeviceStateManager.GetLocalIpAddress()})");
                 }
                 Console.WriteLine("[WS] Connected to Cloud Backend!");
-                await ReceiveLoopAsync(ws, stoppingToken);
-
+                await ReceiveLoopAsync(ws, connToken);
             }
             catch (Exception ex) when (!stoppingToken.IsCancellationRequested)
             {
@@ -89,13 +105,16 @@ public class WebSocketClientService : BackgroundService
             {
                 DeviceStateManager.IsConnectedToBackend = false;
                 _activeWs = null;
+                connCts?.Cancel();
+                connCts?.Dispose();
             }
         }
     }
+
     private static readonly SemaphoreSlim _sendLock = new(1, 1);
-    private static async Task SendJsonAsync(ClientWebSocket ws, object payload, CancellationToken ct)
+    private static async Task<bool> SendJsonAsync(ClientWebSocket ws, object payload, CancellationToken ct)
     {
-        if (ws.State != WebSocketState.Open) return;
+        if (ws.State != WebSocketState.Open) return false;
         string jsonStr = JsonSerializer.Serialize(payload, _jsonOptions);
         byte[] bytes = Encoding.UTF8.GetBytes(jsonStr);
         try
@@ -104,14 +123,20 @@ public class WebSocketClientService : BackgroundService
             if (ws.State == WebSocketState.Open)
             {
                 await ws.SendAsync(new ArraySegment<byte>(bytes), WebSocketMessageType.Text, true, ct);
+                return true;
             }
+            return false;
         }
-        catch { }
+        catch
+        {
+            return false;
+        }
         finally
         {
             try { _sendLock.Release(); } catch { }
         }
     }
+
     private static async Task ReceiveLoopAsync(ClientWebSocket ws, CancellationToken ct)
     {
         var buffer = new byte[1024 * 32];
@@ -130,12 +155,15 @@ public class WebSocketClientService : BackgroundService
             string raw = Encoding.UTF8.GetString(ms.ToArray());
             if (string.IsNullOrWhiteSpace(raw)) continue;
             string? requestId = null;
+            string rawCmd = raw;
 
-            string rawCmd = ""; // To catch into the Catch Block
             try
             {
                 var json = JsonNode.Parse(raw);
+                requestId = json?["requestId"]?.GetValue<string>();
+                rawCmd = json?["cmd"]?.ToJsonString() ?? raw;
                 string? type = json?["type"]?.GetValue<string>();
+
                 if (type == "PairingSuccess")
                 {
                     await AuthClient.HandlePairingSuccessAsync(json, ct);
@@ -146,7 +174,6 @@ public class WebSocketClientService : BackgroundService
                     AuthClient.HandlePairingFailed(json);
                     continue;
                 }
-
                 else if (type == "RevokeResponse")
                 {
                     AuthClient.HandleRevokeResponse();
@@ -159,9 +186,8 @@ public class WebSocketClientService : BackgroundService
                 }
                 else if (type == "RunCMD")
                 {
-                    _ = Task.Run(() => CommandCenter.HandleRunCmdAsync(json, ct));
+                    _ = Task.Run(() => CommandCenter.HandleRunCmdAsync(json));
                 }
-
             }
             catch (Exception ex)
             {
@@ -185,14 +211,15 @@ public class WebSocketClientService : BackgroundService
             }
         }
     }
-    public static async Task BroadcastEventAsync(object payload, CancellationToken ct = default)
+
+    public static async Task<bool> BroadcastEventAsync(object payload, CancellationToken ct = default)
     {
         if (_activeWs != null && _activeWs.State == WebSocketState.Open)
         {
-            await SendJsonAsync(_activeWs, payload, ct);
+            return await SendJsonAsync(_activeWs, payload, ct);
         }
+        return false;
     }
-
 
     public static async Task BroadcastStatusAsync(bool isServiceEnabled)
     {

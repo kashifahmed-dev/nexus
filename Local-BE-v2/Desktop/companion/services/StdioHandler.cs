@@ -64,7 +64,9 @@ public static class ProcessHandler
     }
     public static string GetStatusJson()
     {
-        bool isPaired = DeviceStateManager.IsPaired;
+        var tokenState = TokenService.LoadState();
+        bool isPaired = tokenState is { IsPaired: true };
+        bool isPendingUnpair = tokenState is { IsPaired: false };
         bool isCloud = DeviceStateManager.IsConnectedToBackend;
         bool isAdmin = false;
         try
@@ -79,6 +81,7 @@ public static class ProcessHandler
             success = true,
             deviceName = Environment.MachineName,
             isPaired,
+            isPendingUnpair,
             isCloudConnected = isCloud,
             ipAddress = DeviceStateManager.GetLocalIpAddress(),
             isServiceEnabled = DeviceStateManager.IsServiceEnabled,
@@ -92,11 +95,12 @@ public static class ProcessHandler
         {
             await AuthClient.SendRevokeAsync();
             DeviceStateManager.ClearPairingCode();
-            // Stringify Version of C Sharp
+            var tokenState = TokenService.LoadState();
             return JsonSerializer.Serialize(new
             {
                 success = true,
-                isPaired = false,
+                isPaired = tokenState is { IsPaired: true },
+                isPendingUnpair = tokenState is { IsPaired: false },
                 deviceName = Environment.MachineName,
                 isCloudConnected = DeviceStateManager.IsConnectedToBackend,
                 ipAddress = DeviceStateManager.GetLocalIpAddress()
