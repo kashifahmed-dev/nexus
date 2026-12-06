@@ -22,6 +22,7 @@ DisableProgramGroupPage=yes
 PrivilegesRequired=admin
 UsedUserAreasWarning=no
 ChangesEnvironment=yes
+ArchitecturesInstallIn64BitMode=x64compatible
 
 ; Output file setup
 OutputDir=production
@@ -355,7 +356,7 @@ end;
 Filename: "schtasks.exe"; Parameters: "/run /tn ""NexusAgent"""; Flags: runhidden waituntilterminated; StatusMsg: "Starting Background Agent..."
 
 ; 2. Launch the Nexus Desktop App on the final screen
-Filename: "{app}\{#MyAppExeName}"; Description: "{cm:LaunchProgram,{#StringChange(MyAppName, '&', '&&')}}"; Flags: nowait postinstall skipifsilent
+Filename: "{app}\{#MyAppExeName}"; Description: "{cm:LaunchProgram,{#StringChange(MyAppName, '&', '&&')}}"; Flags: nowait postinstall skipifsilent runasoriginaluser
 
 [UninstallDelete]
 Type: filesandordirs; Name: "{app}"
