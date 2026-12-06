@@ -6,6 +6,7 @@ const DeviceUnpaired = () => {
   const deviceName = useNexusStore((state) => state.deviceName);
   const isConnected = useNexusStore((state) => state.isConnected);
   const isCloudConnected = useNexusStore((state) => state.isCloudConnected);
+  const isStartingAgent = useNexusStore((state) => state.isStartingAgent);
   const startAgent = useNexusStore((state) => state.startAgent);
 
   const [code, setCode] = useState("");
@@ -90,14 +91,24 @@ const DeviceUnpaired = () => {
           {!isConnected ? (
             <button
               type="button"
+              disabled={isStartingAgent}
               onClick={() => void startAgent()}
               title="Start background companion agent"
               className="flex items-center gap-1.5 px-2.5 py-1 rounded-full text-[11px] font-semibold tracking-wide
                 bg-rose-500/10 border border-rose-500/30 text-rose-300 hover:bg-rose-500/20
-                shrink-0 cursor-pointer transition-colors"
+                shrink-0 cursor-pointer transition-colors disabled:opacity-50 disabled:cursor-not-allowed"
             >
-              <Play className="w-3 h-3 shrink-0" />
-              START AGENT
+              {isStartingAgent ? (
+                <>
+                  <Loader2 className="w-3 h-3 animate-spin shrink-0" />
+                  STARTING...
+                </>
+              ) : (
+                <>
+                  <Play className="w-3 h-3 shrink-0" />
+                  START AGENT
+                </>
+              )}
             </button>
           ) : !isCloudConnected ? (
             <span

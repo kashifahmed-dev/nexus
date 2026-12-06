@@ -7,6 +7,7 @@ import {
   WifiOff,
   PauseCircle,
   Play,
+  Loader2,
   AlertCircle,
 } from "lucide-react";
 import { useNexusStore } from "../store/useNexusStore";
@@ -23,6 +24,7 @@ const Paired = () => {
   const toggleService = useNexusStore((state) => state.toggleService);
   const unpair = useNexusStore((state) => state.unpair);
   const startAgent = useNexusStore((state) => state.startAgent);
+  const isStartingAgent = useNexusStore((state) => state.isStartingAgent);
 
   const isToggleDisabled =
     !isConnected || isTogglingService || isServiceCooldown;
@@ -135,13 +137,23 @@ const Paired = () => {
               {!isConnected && (
                 <button
                   type="button"
+                  disabled={isStartingAgent}
                   onClick={() => void startAgent()}
                   className="inline-flex items-center gap-1 px-2 py-0.5 rounded-md bg-brand/20
                     border border-brand/35 text-[10px] font-semibold text-brand-glow
-                    hover:bg-brand/30 cursor-pointer transition-colors"
+                    hover:bg-brand/30 cursor-pointer transition-colors disabled:opacity-50 disabled:cursor-not-allowed"
                 >
-                  <Play className="w-2.5 h-2.5 shrink-0" />
-                  Start
+                  {isStartingAgent ? (
+                    <>
+                      <Loader2 className="w-2.5 h-2.5 animate-spin shrink-0" />
+                      Starting...
+                    </>
+                  ) : (
+                    <>
+                      <Play className="w-2.5 h-2.5 shrink-0" />
+                      Start
+                    </>
+                  )}
                 </button>
               )}
             </div>

@@ -2,6 +2,7 @@ import { create } from "zustand";
 import { NexusSettings } from "../Types";
 
 const TOGGLE_SERVICE_COOLDOWN_MS = 2000;
+const START_AGENT_TIMEOUT_MS = 5000;
 
 interface NexusState {
   deviceName: string;
@@ -11,7 +12,9 @@ interface NexusState {
   isServiceEnabled: boolean;
   isTogglingService: boolean;
   isServiceCooldown: boolean;
+  isStartingAgent: boolean;
   isPaired: boolean;
+  isPendingUnpair: boolean;
   isAdmin: boolean;
   fetchSettings: () => Promise<NexusSettings>;
   setSettings: (updatedSettings: NexusSettings) => Promise<void>;
@@ -29,7 +32,9 @@ export const useNexusStore = create<NexusState>((set, get) => ({
   isServiceEnabled: true,
   isTogglingService: false,
   isServiceCooldown: false,
+  isStartingAgent: false,
   isPaired: false,
+  isPendingUnpair: false,
   isAdmin: false,
 
   fetchSettings: async () =>
@@ -64,6 +69,10 @@ export const useNexusStore = create<NexusState>((set, get) => ({
   },
 
   startAgent: async () => {
+    const { isStartingAgent, isConnected } = get();
+    if (isStartingAgent || isConnected) return;
+
+    set({ isStartingAgent: true });
     try {
       await window.nexusAPI?.startAgent?.();
       setTimeout(() => {
@@ -71,7 +80,15 @@ export const useNexusStore = create<NexusState>((set, get) => ({
       }, 1000);
     } catch (e) {
       console.error("Failed to start agent:", e);
+      set({ isStartingAgent: false });
+      return;
     }
+
+    setTimeout(() => {
+      if (get().isStartingAgent) {
+        set({ isStartingAgent: false });
+      }
+    }, START_AGENT_TIMEOUT_MS);
   },
 
   fetchCode: async () => {
@@ -85,7 +102,9 @@ export const useNexusStore = create<NexusState>((set, get) => ({
       set({
         deviceName: json.deviceName || "Nexus Desktop",
         isPaired: Boolean(json.isPaired),
+        isPendingUnpair: Boolean(json.isPendingUnpair),
         isConnected: true,
+        isStartingAgent: false,
         isCloudConnected: Boolean(json.isCloudConnected),
         ipAddress: json.ipAddress || "127.0.0.1",
         isServiceEnabled: json.isServiceEnabled ?? true,
@@ -110,7 +129,10 @@ export const useNexusStore = create<NexusState>((set, get) => ({
           error: json.error || "Failed to unpair device",
         };
       }
-      set({ isPaired: false });
+      set({
+        isPaired: Boolean(json?.isPaired),
+        isPendingUnpair: Boolean(json?.isPendingUnpair),
+      });
       await get().fetchCode();
       return { success: true };
     } catch (e: unknown) {
