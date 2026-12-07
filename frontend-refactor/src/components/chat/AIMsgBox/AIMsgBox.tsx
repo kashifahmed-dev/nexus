@@ -1,5 +1,4 @@
 import React, { useState } from "react";
-import type { StaticImageData } from "next/image";
 import testImage from "./assets/testImage.png";
 import {
   IconChevronDown,
