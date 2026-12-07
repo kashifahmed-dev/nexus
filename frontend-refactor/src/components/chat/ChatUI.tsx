@@ -9,12 +9,36 @@ export type ChatMessage = {
   id: string;
   role: "user" | "assistant";
   content: string;
+  workingOn?: string;
   timestamp?: string;
   workSeconds?: number;
   isWorking?: boolean;
   isAborted?: boolean;
   steps?: ExecutionStep[];
 };
+
+const DEMO_SCREEN_PREVIEW =
+  "data:image/svg+xml;utf8," +
+  encodeURIComponent(
+    `<svg xmlns="http://www.w3.org/2000/svg" width="640" height="360" viewBox="0 0 640 360">
+      <defs>
+        <linearGradient id="bg" x1="0" y1="0" x2="1" y2="1">
+          <stop offset="0%" stop-color="#080711"/>
+          <stop offset="100%" stop-color="#18112e"/>
+        </linearGradient>
+      </defs>
+      <rect width="640" height="360" rx="12" fill="url(#bg)"/>
+      <rect x="24" y="24" width="592" height="36" rx="8" fill="#120c22" stroke="#4c227b"/>
+      <circle cx="44" cy="42" r="5" fill="#ef4444"/>
+      <circle cx="62" cy="42" r="5" fill="#f59e0b"/>
+      <circle cx="80" cy="42" r="5" fill="#10b981"/>
+      <text x="104" y="47" fill="#d8b4fe" font-family="monospace" font-size="13">Visual Studio Code - Nexus</text>
+      <rect x="24" y="76" width="160" height="256" rx="8" fill="#120c22" stroke="#4c227b" stroke-opacity="0.5"/>
+      <rect x="200" y="76" width="416" height="256" rx="8" fill="#0d0a1a" stroke="#4c227b" stroke-opacity="0.5"/>
+      <text x="224" y="114" fill="#c084fc" font-family="monospace" font-size="14">Screen Capture Preview (1920x1080)</text>
+      <text x="224" y="142" fill="#9ca3af" font-family="monospace" font-size="12">display_content returned live desktop frame</text>
+    </svg>`,
+  );
 
 const DEMO_MESSAGES: ChatMessage[] = [
   {
@@ -30,8 +54,52 @@ const DEMO_MESSAGES: ChatMessage[] = [
       "Your companion device is online. CPU usage is at 14%, 16 GB RAM available, and VS Code is currently running in the background.",
     workSeconds: 5,
     steps: [
-      { id: "s1", label: "Ran system_info check", kind: "terminal", status: "done" },
-      { id: "s2", label: "Captured active window state", kind: "screen", status: "done" },
+      {
+        id: "s0",
+        label: "Thought",
+        kind: "thought",
+        durationSeconds: 2,
+        status: "done",
+      },
+      {
+        id: "s1",
+        toolName: "system_info",
+        label: "Check system specs and VS Code process",
+        kind: "terminal",
+        status: "done",
+        input:
+          "Get-CimInstance Win32_Processor | Select-Object LoadPercentage; Get-Process Code -ErrorAction SilentlyContinue | Select-Object ProcessName, Id",
+        output:
+          "LoadPercentage : 14\n\nProcessName  Id\n-----------  --\nCode         18420",
+      },
+      {
+        id: "s2",
+        toolName: "terminal",
+        label: "Check active node processes",
+        kind: "terminal",
+        status: "done",
+        input: "Get-Process node -ErrorAction SilentlyContinue | Select-Object Id, ProcessName",
+        output: "   Id ProcessName\n   -- -----------\n14210 node\n19304 node",
+      },
+      {
+        id: "s3",
+        toolName: "terminal",
+        label: "Verify repository branch and status",
+        kind: "terminal",
+        status: "done",
+        input: "git status --short",
+        output: "On branch full-refactor\nnothing to commit, working tree clean",
+      },
+      {
+        id: "s4",
+        toolName: "display_content",
+        label: "Capture active desktop state",
+        kind: "screen",
+        status: "done",
+        input: "display_content --screen primary",
+        output: "Captured 1920x1080 frame (active window: Visual Studio Code)",
+        imageUrl: DEMO_SCREEN_PREVIEW,
+      },
     ],
   },
 ];
@@ -113,19 +181,131 @@ const ChatUI = ({
       {
         id: aiId,
         role: "assistant",
-        content: "Running your request on the connected companion device...",
+        content: "",
         isWorking: true,
-        steps: [
-          { id: "d1", label: "Ran echo check...", kind: "terminal", status: "done" },
-          { id: "d2", label: "Capturing Screen", kind: "screen", status: "running" },
-          { id: "d3", label: "Finalizing...", kind: "finalize", status: "running" },
-        ],
+        steps: [],
       },
     ]);
     setInput("");
     setDemoRunning(true);
 
-    const timer = setTimeout(() => {
+    const t0 = setTimeout(() => {
+      setDemoMessages((prev) =>
+        prev.map((m) =>
+          m.id === aiId
+            ? {
+                ...m,
+                steps: [
+                  {
+                    id: "d1",
+                    toolName: "system_info",
+                    label: "Inspecting CPU and memory",
+                    kind: "terminal",
+                    status: "running",
+                    input: "system_info --summary",
+                  },
+                ],
+              }
+            : m,
+        ),
+      );
+    }, 1800);
+
+    const t1 = setTimeout(() => {
+      setDemoMessages((prev) =>
+        prev.map((m) =>
+          m.id === aiId
+            ? {
+                ...m,
+                steps: [
+                  {
+                    id: "d1",
+                    toolName: "system_info",
+                    label: "Inspecting CPU and memory",
+                    kind: "terminal",
+                    status: "done",
+                    input: "system_info --summary",
+                    output: "CPU: 14% | RAM: 16 GB Free | Device: Online",
+                  },
+                  {
+                    id: "d2",
+                    toolName: "terminal",
+                    label: "Checking workspace status",
+                    kind: "terminal",
+                    status: "running",
+                    input: "git status --short",
+                  },
+                ],
+              }
+            : m,
+        ),
+      );
+    }, 4200);
+
+    const t2 = setTimeout(() => {
+      setDemoMessages((prev) =>
+        prev.map((m) =>
+          m.id === aiId
+            ? {
+                ...m,
+                steps: [
+                  ...(m.steps || []).map((s) =>
+                    s.id === "d2"
+                      ? {
+                          ...s,
+                          status: "done" as const,
+                          output: "On branch full-refactor (clean working tree)",
+                        }
+                      : s,
+                  ),
+                  {
+                    id: "d3",
+                    toolName: "terminal",
+                    label: "Verify recent git commits",
+                    kind: "terminal",
+                    status: "running",
+                    input: "git log -n 2 --oneline",
+                  },
+                ],
+              }
+            : m,
+        ),
+      );
+    }, 6200);
+
+    const t2b = setTimeout(() => {
+      setDemoMessages((prev) =>
+        prev.map((m) =>
+          m.id === aiId
+            ? {
+                ...m,
+                steps: [
+                  ...(m.steps || []).map((s) =>
+                    s.id === "d3"
+                      ? {
+                          ...s,
+                          status: "done" as const,
+                          output:
+                            "33037cc style(frontend): refine auth layout\n980b31d feat(frontend): design chat UI",
+                        }
+                      : s,
+                  ),
+                  {
+                    id: "d4",
+                    toolName: "display_content",
+                    label: "Capturing primary display",
+                    kind: "screen",
+                    status: "running",
+                    input: "display_content --screen primary",
+                  },
+                ],
+              }
+            : m,
+        ),
+      );
+    }, 8200);
+
+    const t3 = setTimeout(() => {
       setDemoRunning(false);
       setDemoMessages((prev) =>
         prev.map((m) =>
@@ -133,16 +313,26 @@ const ChatUI = ({
             ? {
                 ...m,
                 isWorking: false,
-                workSeconds: 2,
+                workSeconds: 10,
                 content:
-                  "Completed demo execution cleanly. Wire WebSocket events here to stream real companion tool steps.",
-                steps: m.steps?.map((s) => ({ ...s, status: "done" })),
+                  "Completed all checks on your companion device. Everything is clean and ready.",
+                steps: m.steps?.map((s) =>
+                  s.id === "d4"
+                    ? {
+                        ...s,
+                        status: "done",
+                        output: "Captured 1920x1080 frame successfully.",
+                        imageUrl: DEMO_SCREEN_PREVIEW,
+                      }
+                    : { ...s, status: "done" },
+                ),
               }
             : m,
         ),
       );
-    }, 2000);
-    demoTimersRef.current.push(timer);
+    }, 10500);
+
+    demoTimersRef.current.push(t0, t1, t2, t2b, t3);
   };
 
   return (
@@ -165,6 +355,7 @@ const ChatUI = ({
               <AIMsg
                 key={msg.id}
                 content={msg.content}
+                workingOn={msg.workingOn}
                 workSeconds={msg.workSeconds}
                 isWorking={msg.isWorking}
                 isAborted={msg.isAborted}
