@@ -28,7 +28,7 @@ export default function ChatLayout({
     });
   }, [token, _hasHydrated, router, fetchDevices]);
   return (
-    <div className="h-screen w-full flex">
+    <div className="flex-1 min-h-0 w-full flex overflow-hidden">
       {!_hasHydrated || !token ? (
         <div className="flex-1 flex items-center justify-center bg-brand-base">
           <span className="w-6 h-6 border-2 border-purple-400 border-t-transparent rounded-full animate-spin" />

@@ -1,5 +1,11 @@
 "use client";
 
+import ChatUI from "@/components/chat/ChatUI";
+
 export default function ChatPage() {
-  return <div className="p-8 text-white">Chat Page</div>;
+  return (
+    <main className="flex-1 min-w-0 h-full flex flex-col overflow-hidden">
+      <ChatUI />
+    </main>
+  );
 }

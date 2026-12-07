@@ -1,71 +1,168 @@
 "use client";
+
+import React, { useState } from "react";
 import {
   IconDeviceDesktop,
   IconLayoutDashboard,
+  IconLayoutSidebar,
+  IconLayoutSidebarRight,
+  IconMenu2,
   IconMessageAi,
+  IconX,
 } from "@tabler/icons-react";
 import Image from "next/image";
 import Link from "next/link";
 import { usePathname } from "next/navigation";
 
-import React from "react";
+type NavLinkItem = {
+  title: string;
+  href: string;
+  icon: React.ReactNode;
+};
 
-const MiddleLinks = ({
-  links,
-}: {
-  links: {
-    title: string;
-    href: string;
-    icon?: React.ReactNode;
-  }[];
-}) => {
-  return (
-    <div className="hidden md:flex justify-center items-center gap-6 lg:gap-8 text-sm font-medium">
-      {links.map((item, i) => (
-        <div key={i} className="flex justify-center items-center gap-3">
-          <span>{item?.icon}</span>
-          <Link
-            key={item.title}
-            href={item.href !== "/" ? item.href : "/auth/login"}
-          >
-            {item.title}
-          </Link>
-        </div>
-      ))}
-    </div>
-  );
-};
-const LeftLinks = () => {
-  return (
-    <Link href="/" className="flex items-center gap-2.5">
-      <Image
-        width={32}
-        height={32}
-        unoptimized
-        src="https://i.ibb.co/NgXjccp7/Neon-Purple-Orbital-N-Emblem.png"
-        alt="Logo Image"
-      />
-      <span className="font-bold text-lg tracking-wider text-brand-glow">Nexus</span>
-    </Link>
-  );
-};
-const NAV_LINKS = [
-  { title: "Dashboard", href: "/dashboard", icon: <IconLayoutDashboard /> },
-  { title: "Chat", href: "/chat", icon: <IconMessageAi /> },
-  { title: "Devices", href: "/Devices", icon: <IconDeviceDesktop /> },
+const NAV_LINKS: NavLinkItem[] = [
+  {
+    title: "Dashboard",
+    href: "/dashboard",
+    icon: <IconLayoutDashboard size={15} stroke={1.8} />,
+  },
+  {
+    title: "Chat",
+    href: "/chat",
+    icon: <IconMessageAi size={15} stroke={1.8} />,
+  },
+  {
+    title: "Devices",
+    href: "/devices",
+    icon: <IconDeviceDesktop size={15} stroke={1.8} />,
+  },
 ];
-const NavBar = () => {
+
+const MiddleLinks = () => {};
+
+export type NavBarProps = {
+  onToggleLeftSidebar?: () => void;
+  onToggleRightPanel?: () => void;
+};
+
+const NavBar = ({ onToggleLeftSidebar, onToggleRightPanel }: NavBarProps) => {
   const pathname = usePathname();
+  const [mobileOpen, setMobileOpen] = useState(false);
+
   const isAuthPage = pathname.startsWith("/auth");
-  const visibleLinks = pathname === "/" || isAuthPage ? [] : NAV_LINKS;
+  const isLanding = pathname === "/";
+  const isChatPage = pathname.startsWith("/chat");
+  const visibleLinks = isLanding || isAuthPage ? [] : NAV_LINKS;
+
+  const isActive = (href: string) =>
+    pathname === href || pathname.startsWith(`${href}/`);
 
   return (
-    <nav className="w-full shrink-0 z-50 backdrop-blur-md bg-brand-base/80 border-b border-purple-500/10">
-      <div className="max-w-7xl mx-auto px-6 py-3.5 flex items-center justify-between">
-        <LeftLinks />
-        <MiddleLinks links={visibleLinks} />
+    <header className="w-full shrink-0 z-50 backdrop-blur-xl bg-brand-base/80 border-b border-white/[0.06]">
+      <div className="w-full px-4 sm:px-6 h-14 flex items-center justify-between gap-4">
+        <div className="flex items-center gap-3">
+          <Link href="/" className="flex items-center gap-2.5 group">
+            <Image
+              width={26}
+              height={26}
+              unoptimized
+              src="https://i.ibb.co/NgXjccp7/Neon-Purple-Orbital-N-Emblem.png"
+              alt="Nexus Logo"
+              className="transition-transform group-hover:scale-105"
+            />
+            {!isChatPage && (
+              <span className="font-shoulders font-bold text-xl tracking-wider text-brand-glow group-hover:text-white transition-colors">
+                NEXUS
+              </span>
+            )}
+          </Link>
+
+          {isChatPage && (
+            <button
+              type="button"
+              onClick={onToggleLeftSidebar}
+              aria-label="Toggle chat sessions sidebar"
+              className="w-9 h-9 rounded-lg flex items-center justify-center text-white/70 hover:text-white hover:bg-white/[0.06] transition-colors cursor-pointer"
+            >
+              <IconLayoutSidebar size={18} stroke={1.8} />
+            </button>
+          )}
+        </div>
+
+        {visibleLinks.length > 0 && (
+          <nav className="hidden md:flex items-center gap-1 p-1 rounded-full bg-brand-surface/80 border border-white/10">
+            {visibleLinks.map((item) => {
+              const active = isActive(item.href);
+              return (
+                <Link
+                  key={item.href}
+                  href={item.href}
+                  className={`flex items-center gap-2 px-4 py-1.5 rounded-full text-xs font-medium transition-all ${
+                    active
+                      ? "bg-brand/25 texrett-white border border-brand/45 shadow-sm shadow-purple-950/60"
+                      : "text-white/60 hover:text-white hover:bg-white/[0.05] border border-transparent"
+                  }`}
+                >
+                  <span className={active ? "text-brand-glow" : ""}>
+                    {item.icon}
+                  </span>
+                  <span>{item.title}</span>
+                </Link>
+              );
+            })}
+          </nav>
+        )}
+
+        <div className="flex items-center gap-2">
+          {isChatPage && (
+            <button
+              type="button"
+              onClick={onToggleRightPanel}
+              aria-label="Toggle device inspector panel"
+              className="w-9 h-9 rounded-lg flex items-center justify-center text-white/70 hover:text-white hover:bg-white/[0.06] transition-colors cursor-pointer"
+            >
+              <IconLayoutSidebarRight size={18} stroke={1.8} />
+            </button>
+          )}
+
+          {visibleLinks.length > 0 && (
+            <button
+              type="button"
+              onClick={() => setMobileOpen((prev) => !prev)}
+              aria-label="Toggle navigation"
+              className="md:hidden w-9 h-9 rounded-lg bg-brand-card border border-white/10 text-white/80 hover:text-white flex items-center justify-center cursor-pointer"
+            >
+              {mobileOpen ? <IconX size={18} /> : <IconMenu2 size={18} />}
+            </button>
+          )}
+        </div>
       </div>
-    </nav>
+
+      {mobileOpen && visibleLinks.length > 0 && (
+        <div className="md:hidden border-t border-white/[0.06] bg-brand-surface/95 px-4 py-3 flex flex-col gap-1.5">
+          {visibleLinks.map((item) => {
+            const active = isActive(item.href);
+            return (
+              <Link
+                key={item.href}
+                href={item.href}
+                onClick={() => setMobileOpen(false)}
+                className={`flex items-center gap-2.5 px-3.5 py-2 rounded-xl text-sm font-medium transition-colors ${
+                  active
+                    ? "bg-brand/20 text-white border border-brand/40"
+                    : "text-white/65 hover:text-white hover:bg-white/5"
+                }`}
+              >
+                <span className={active ? "text-brand-glow" : ""}>
+                  {item.icon}
+                </span>
+                <span>{item.title}</span>
+              </Link>
+            );
+          })}
+        </div>
+      )}
+    </header>
   );
 };
 
