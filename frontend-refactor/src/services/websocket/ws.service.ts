@@ -1,15 +1,5 @@
 import { useAuthStore } from "@/store/userData.store";
-
-export type WSInboundEvent =
-  | { type: "device_paired"; deviceId: string; deviceName: string }
-  | { type: "device_list"; devices: unknown[] }
-  | { type: "pong" };
-
-export type WSOutboundPayload =
-  | { type: "auth"; token: string }
-  | { type: "ping" };
-
-type EventCallback<T = unknown> = (data: T) => void;
+import { EventCallback, WSInboundEvent, WSOutboundPayload } from "./types";
 
 class WebSocketClient {
   private ws: WebSocket | null = null;
