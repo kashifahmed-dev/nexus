@@ -1,7 +1,6 @@
 "use client";
 
-import AIMsgBox from "@/components/chat/AIMsgBox";
-import ChatUI from "@/components/chat/ChatUI";
+import AIMsgBox from "@/components/chat/AIMsgBox/AIMsgBox";
 
 const TEST_MARKDOWN = `# Hello! I am **Nexus**
 How can I help you today? Here is a quick test of all Markdown elements:
@@ -37,7 +36,7 @@ export async function getDeviceStatus(id: string) {
 
 > **Note:** Make sure \`remark-gfm\` is enabled in \`AIMsgBox\` so the table and task list render properly!
 `;
-const NORMAL_RESPONSE = "Hello i am Nexus Your personal AI Desktop Assistant";
+// const NORMAL_RESPONSE = "Hello i am Nexus Your personal AI Desktop Assistant";
 export default function ChatPage() {
   return (
     <main className="flex-1 min-w-0 h-full flex flex-col overflow-y-auto">

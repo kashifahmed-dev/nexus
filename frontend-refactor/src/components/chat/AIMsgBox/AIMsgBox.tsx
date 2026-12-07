@@ -6,14 +6,21 @@ import {
   IconChevronRight,
   IconRobot,
 } from "@tabler/icons-react";
-import { Terminal as TerminalIcon, Copy, Check, ImageIcon } from "lucide-react";
+import {
+  Terminal as TerminalIcon,
+  Copy,
+  Check,
+  ImageIcon,
+  Info,
+  Wrench,
+} from "lucide-react";
 import ReactMarkdown from "react-markdown";
 import remarkGfm from "remark-gfm";
 import rehypeHighlight from "rehype-highlight";
 import "highlight.js/styles/github-dark.css";
 import Image from "next/image";
 
-type TerminalData = {
+type TerminalDataType = {
   kind: "terminal";
   command: string;
   output?: string;
@@ -34,21 +41,22 @@ type MediaType = {
   imageUrl: string | StaticImageData;
   caption?: string;
 };
-type ThinkingData = {
+type ThinkingDataType = {
   kind: "think";
 };
+type InfoDataType = {
+  kind: "info";
+  summary: string;
+  details?: Record<string, string | number | boolean>;
+};
 export type WorkingOnDisplay =
-  | ThinkingData
-  | TerminalData
+  | ThinkingDataType
+  | TerminalDataType
   | SourcesType
   | MediaType
-  | {
-      kind: "info";
-      summary: string;
-      details?: Record<string, string | number | boolean>;
-    };
+  | InfoDataType;
 
-const Test_TerminalData: TerminalData = {
+const Test_TerminalData: TerminalDataType = {
   kind: "terminal",
   command: "npx tsc --noEmit",
   output: "TypeScript compilation completed successfully.",
@@ -60,8 +68,14 @@ const ImageBoxTestData: MediaType = {
   kind: "media",
   caption: "screenshot of the pc",
 };
-
-const TerminalBox = ({ data }: { data: TerminalData }) => {
+const ThinkingTestData: ThinkingDataType = {
+  kind: "think",
+};
+const InfoBoxTestData: InfoDataType = {
+  kind: "info",
+  summary: "Total 3 apps found ",
+};
+const TerminalBox = ({ data }: { data: TerminalDataType }) => {
   const [expanded, setExpanded] = useState(false);
   const [copied, setCopied] = useState(false);
 
@@ -138,7 +152,7 @@ const TerminalBox = ({ data }: { data: TerminalData }) => {
             </button>
           </div>
 
-          <pre className="border-t border-white/8 mt-2 py-3 max-h-80 overflow-auto whitespace-pre-wrap break-words py-1 font-mono text-[11px] leading-[1.8] text-zinc-400">
+          <pre className="border-t border-white/8 mt-2 py-3 max-h-80 overflow-auto whitespace-pre-wrap wrap-break-word font-mono text-[11px] leading-[1.8] text-zinc-400">
             {data.output || "No output returned."}
           </pre>
 
@@ -181,7 +195,7 @@ const ImageBox = ({ data }: { data: MediaType }) => {
         <div className="ml-5 mb-2 mt-1 min-w-0">
           <button
             onClick={() => setShowFullImage(true)}
-            className="group relative block w-full max-w-120 overflow-hidden rounded-lg border border-white/[0.08] bg-black/20 text-left transition-colors hover:border-white/[0.16]"
+            className="group relative block w-full max-w-120 overflow-hidden rounded-lg border border-white/8 bg-black/20 text-left transition-colors hover:border-white/16"
           >
             <Image
               src={data.imageUrl}
@@ -229,7 +243,66 @@ const ImageBox = ({ data }: { data: MediaType }) => {
   );
 };
 
-const data: WorkingOnDisplay[] = [Test_TerminalData, ImageBoxTestData];
+const InfoBox = ({ data }: { data: InfoDataType }) => {
+  const [expanded, setExpanded] = useState(false);
+  const entries = data.details ? Object.entries(data.details) : [];
+  const hasDetails = entries.length > 0;
+
+  return (
+    <div className="w-full min-w-0">
+      <button
+        type="button"
+        onClick={() => hasDetails && setExpanded(!expanded)}
+        className={`group flex w-full min-w-0 items-center gap-2 rounded-md px-2 py-2 text-left transition-colors ${
+          hasDetails
+            ? "hover:bg-white/[0.035] cursor-pointer"
+            : "cursor-default"
+        }`}
+      >
+        <Wrench size={13} className="shrink-0 text-zinc-500" />
+
+        <span className="min-w-0 flex-1 truncate text-[11px] text-zinc-400 group-hover:text-zinc-200">
+          {data.summary}
+        </span>
+
+        {hasDetails &&
+          (expanded ? (
+            <IconChevronDown size={13} className="shrink-0 text-zinc-500" />
+          ) : (
+            <IconChevronRight size={13} className="shrink-0 text-zinc-500" />
+          ))}
+      </button>
+
+      {expanded && hasDetails && (
+        <div className="ml-5 mb-2 mt-1 rounded-lg border border-white/[0.06] bg-white/[0.02] p-3">
+          <div className="grid grid-cols-1 gap-1.5 sm:grid-cols-2">
+            {entries.map(([key, value]) => (
+              <div
+                key={key}
+                className="flex items-center justify-between gap-2 rounded bg-black/25 px-2.5 py-1.5 text-[11px]"
+              >
+                <span className="text-zinc-500 truncate">{key}</span>
+                <span className="font-mono text-zinc-300 truncate">
+                  {String(value)}
+                </span>
+              </div>
+            ))}
+          </div>
+        </div>
+      )}
+    </div>
+  );
+};
+const ThinkingBox = ({ data }: { data: ThinkingDataType }) => {
+  return <div></div>;
+};
+
+const data: WorkingOnDisplay[] = [
+  Test_TerminalData,
+  ImageBoxTestData,
+  ThinkingTestData,
+  InfoBoxTestData,
+];
 
 const WorkedWrapper = ({ children }: { children: React.ReactNode }) => {
   const [expanded, setExpanded] = useState(true);
@@ -252,7 +325,7 @@ const WorkedWrapper = ({ children }: { children: React.ReactNode }) => {
 
       {/* Activity Content */}
       {expanded && (
-        <div className="ml-3 min-w-0 border-l border-white/[0.06] pl-2">
+        <div className="ml-3 min-w-0 border-l border-white/6 pl-2">
           {children}
         </div>
       )}
@@ -271,7 +344,10 @@ const WorkedDropDownMenu = ({ data }: { data: WorkingOnDisplay[] }) => {
 
             case "media":
               return <ImageBox key={`media-${index}`} data={item} />;
-
+            case "think":
+              return <ThinkingBox key={`think-${index}`} data={item} />;
+            case "info":
+              return <InfoBox data={item} />;
             default:
               return null;
           }
