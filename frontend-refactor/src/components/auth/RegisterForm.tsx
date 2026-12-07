@@ -84,7 +84,7 @@ export const RegisterForm = ({
       </div>
 
       <AuthLinks
-        leftText="Have Account?"
+        leftText="Already have an account?"
         leftAction="Login"
         onLeftClick={onToggle}
       />

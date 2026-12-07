@@ -20,20 +20,26 @@ export const SocialButtons = () => {
         <div className="grid grid-cols-2 gap-2">
           <button
             type="button"
-            className="flex items-center justify-center gap-2 py-2 px-3 bg-black/20 hover:bg-white/10 border border-white/10 rounded-lg text-xs text-white transition cursor-pointer"
+            disabled
+            title="OAuth coming soon"
+            className="flex items-center justify-center gap-2 py-2.5 px-3 bg-black/20 border border-white/10 rounded-xl text-xs text-white/55 cursor-not-allowed"
           >
             <IconBrandGoogle size={16} /> Google
           </button>
           <button
             type="button"
-            className="flex items-center justify-center gap-2 py-2 px-3 bg-black/20 hover:bg-white/10 border border-white/10 rounded-lg text-xs text-white transition cursor-pointer"
+            disabled
+            title="OAuth coming soon"
+            className="flex items-center justify-center gap-2 py-2.5 px-3 bg-black/20 border border-white/10 rounded-xl text-xs text-white/55 cursor-not-allowed"
           >
             <IconBrandGithub size={16} /> Github
           </button>
         </div>
         <button
           type="button"
-          className="flex items-center justify-center gap-2 py-2 px-3 bg-black/20 hover:bg-white/10 border border-white/10 rounded-lg text-xs text-white transition cursor-pointer"
+          disabled
+          title="OAuth coming soon"
+          className="flex items-center justify-center gap-2 py-2.5 px-3 bg-black/20 border border-white/10 rounded-xl text-xs text-white/55 cursor-not-allowed"
         >
           <IconBrandWindows size={16} /> Microsoft
         </button>

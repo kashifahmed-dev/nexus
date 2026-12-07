@@ -32,32 +32,54 @@ const AuthContent = () => {
   };
 
   return (
-    <div className="flex-1 w-full flex flex-col items-center justify-center px-4 py-8 md:px-8 md:py-12 overflow-y-auto">
+    <div className="relative flex-1 w-full flex flex-col justify-between px-4 py-6 md:px-10 md:py-8 overflow-y-auto overflow-x-hidden bg-brand-base">
+      {/* Telemetry Grid + Purple Aura Background */}
       <div
-        className={`w-full ${cardType === "Login" ? "max-w-5xl" : "max-w-7xl"} grid grid-cols-1 md:grid-cols-2 gap-(--gap) [--gap:2.5rem] md:[--gap:4.5rem] lg:[--gap:5rem] items-center`}
+        aria-hidden="true"
+        className="pointer-events-none fixed inset-0 z-0"
       >
-        {/* Hero Text Column */}
         <div
-          className={`flex justify-center transition-transform duration-700 ease-in-out ${
-            isLogin
-              ? "md:translate-x-0"
-              : "md:translate-x-[calc(100%+var(--gap))]"
-          }`}
-        >
-          <HeroSection cardType={cardType} />
-        </div>
+          className="absolute inset-0 bg-[linear-gradient(to_right,rgba(168,85,247,0.07)_1px,transparent_1px),linear-gradient(to_bottom,rgba(168,85,247,0.07)_1px,transparent_1px)] bg-[size:32px_32px] [mask-image:radial-gradient(ellipse_75%_65%_at_50%_45%,#000_35%,transparent_85%)]"
+        />
+        <div
+          className="absolute inset-0 bg-[radial-gradient(ellipse_60%_50%_at_50%_45%,rgba(168,85,247,0.14),rgba(18,12,34,0.35)_55%,transparent_80%)]"
+        />
+      </div>
 
-        {/* Card Column */}
-        <div
-          className={`flex justify-center transition-transform duration-700 ease-in-out ${
-            isLogin
-              ? "md:translate-x-0"
-              : "md:-translate-x-[calc(100%+var(--gap))]"
-          }`}
-        >
-          <Card key={cardType} cardType={cardType} onToggle={toggleMode} />
+      <div className="relative z-10 flex-1 w-full flex items-center justify-center py-4">
+        <div className="w-full max-w-7xl grid grid-cols-1 md:grid-cols-2 gap-(--gap) [--gap:2.5rem] md:[--gap:4rem] lg:[--gap:5.5rem] xl:[--gap:7rem] items-center">
+          {/* Hero Text Column */}
+          <div
+            className={`flex justify-center transition-transform duration-700 ease-in-out ${
+              isLogin
+                ? "md:translate-x-0"
+                : "md:translate-x-[calc(100%+var(--gap))]"
+            }`}
+          >
+            <HeroSection cardType={cardType} />
+          </div>
+
+          {/* Card Column */}
+          <div
+            className={`flex justify-center transition-transform duration-700 ease-in-out ${
+              isLogin
+                ? "md:translate-x-0"
+                : "md:-translate-x-[calc(100%+var(--gap))]"
+            }`}
+          >
+            <Card key={cardType} cardType={cardType} onToggle={toggleMode} />
+          </div>
         </div>
       </div>
+
+      {/* Bottom Trust Strip */}
+      <footer className="relative z-10 w-full max-w-7xl mx-auto pt-4 border-t border-white/[0.06] flex flex-col sm:flex-row items-center justify-between gap-2 text-xs text-white/45">
+        <span className="flex items-center gap-2">
+          <span className="w-1.5 h-1.5 rounded-full bg-status-online" />
+          Hardware-Bound Pairing · End-to-End Encrypted WebSocket
+        </span>
+        <span>Nexus AI · Zero-Trust Desktop Automation</span>
+      </footer>
     </div>
   );
 };

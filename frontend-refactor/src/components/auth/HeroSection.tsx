@@ -15,7 +15,7 @@ type FeatureCardProps = {
 };
 
 const FeatureCard = ({ icon, title }: FeatureCardProps) => (
-  <div className="flex flex-col items-center justify-center p-4 bg-to-b from-brand-border to-brand-base border border-purple-500/20 rounded-2xl backdrop-blur-sm hover:border-purple-400/40 transition">
+  <div className="flex flex-col items-center justify-center p-4 bg-linear-to-b from-brand-card/85 to-brand-base/90 border border-brand-border/40 rounded-2xl backdrop-blur-sm hover:border-brand/50 transition">
     <div className="text-purple-300 mb-2">{icon}</div>
     <span className="text-xs font-medium text-white text-center leading-tight">
       {title}
@@ -27,23 +27,29 @@ const HeroSection = ({ cardType }: HeroSectionProps) => {
   const isLogin = cardType === "Login";
 
   return (
-    <div className="flex flex-col justify-center max-w-full px-4">
+    <div className="flex flex-col justify-center w-full max-w-xl px-2 md:px-4">
+      <div className="inline-flex items-center gap-2 self-start px-3 py-1 mb-5 rounded-full bg-brand/10 border border-brand/30 text-xs font-medium text-brand-glow">
+        <span className="w-1.5 h-1.5 rounded-full bg-status-online animate-pulse" />
+        <span>Zero-Trust Desktop Agent · v2.0</span>
+      </div>
+
       {/* Title */}
-      <h1 className="text-3xl md:text-5xl tracking-tight text-white mb-4 leading-tight">
+      <h1 className="mb-4 leading-tight">
         {isLogin ? (
-          <div className="text-3xl md:text-5xl tracking-tight text-white mb-4 leading-tight">
-            Welcome Back to the <br />
-            <span className="text-purple-400 drop-shadow-[0_0_20px_rgba(168,85,247,0.4)] font-extrabold">
+          <span className="block text-4xl md:text-6xl font-bold font-shoulders tracking-wider uppercase text-white">
+            Welcome Back <span className="whitespace-nowrap">to the</span>{" "}
+            <br />
+            <span className="text-brand-hover drop-shadow-[0_0_20px_rgba(168,85,247,0.4)]">
               Nexus Ecosystem
             </span>
-          </div>
+          </span>
         ) : (
-          <div className="text-4xl md:text-6xl font-bold font-shoulders tracking-wider uppercase text-white mb-4 leading-tight">
+          <span className="block text-4xl md:text-6xl font-bold font-shoulders tracking-wider uppercase text-white">
             READY TO CONTROL YOUR PC <br />
-            <span className="text-purple-400 drop-shadow-[0_0_20px_rgba(168,85,247,0.4)]">
+            <span className="text-brand-hover drop-shadow-[0_0_20px_rgba(168,85,247,0.4)]">
               WITH PURE INTELLIGENCE
             </span>
-          </div>
+          </span>
         )}
       </h1>
 
@@ -51,7 +57,7 @@ const HeroSection = ({ cardType }: HeroSectionProps) => {
       <p className="hidden md:block text-sm md:text-base text-purple-200/70 mb-8 leading-relaxed">
         {isLogin
           ? "Your central hub for intelligent AI agents and seamless workflows. Log in to take command, automate your tasks, and connect your digital workspace in one place."
-          : "Your central hub for intelligent AI agents and seamless workflows. Bring the AI Intelligence in daily workflows by joining nexus ecosystem now."}
+          : "Your central hub for intelligent AI agents and seamless workflows. Bring AI intelligence into daily workflows by joining the Nexus ecosystem now."}
       </p>
       {isLogin ? (
         <div className="hidden md:grid grid-cols-3 gap-3 w-full">

@@ -38,8 +38,8 @@ export const PasswordInput = ({
       />
       <button
         type="button"
-        tabIndex={-1}
         onClick={() => setIsVisible((prev) => !prev)}
+        aria-label={isVisible ? "Hide password" : "Show password"}
         className="absolute right-3 cursor-pointer text-purple-300/60 hover:text-white transition flex items-center"
       >
         {isVisible ? <IconEye size={18} /> : <IconEyeClosed size={18} />}

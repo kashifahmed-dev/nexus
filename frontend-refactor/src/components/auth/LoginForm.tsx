@@ -75,7 +75,7 @@ export const LoginForm = ({
         leftText="No Account?"
         leftAction="Register"
         onLeftClick={onToggle}
-        rightAction="Forget Password?"
+        rightAction="Forgot Password?"
         onRightClick={onForgotPassword}
       />
 

@@ -24,12 +24,13 @@ export const AgentSubmitBar = ({
         readOnly
         tabIndex={-1}
         value={loading ? loadingText : prompt}
-        className="flex-1 bg-black/20 border border-white/10 rounded-lg px-3 py-2 text-sm text-purple-200/90 outline-none select-none cursor-default"
+        className="flex-1 bg-brand/10 border border-brand/45 rounded-xl px-3.5 py-2.5 text-sm text-white/90 outline-none select-none cursor-default"
       />
       <button
         type="submit"
         disabled={disabled || loading}
-        className="p-2.5 bg-black/20 hover:bg-purple-600/30 border border-white/10 text-white rounded-lg transition flex items-center justify-center cursor-pointer disabled:opacity-50"
+        aria-label={prompt}
+        className="p-2.5 bg-brand hover:bg-brand-hover border border-brand-glow/40 text-white rounded-xl shadow-[0_0_20px_-4px_rgba(168,85,247,0.65)] transition flex items-center justify-center cursor-pointer disabled:opacity-50 disabled:cursor-not-allowed"
       >
         <IconSend size={18} className={loading ? "animate-pulse" : ""} />
       </button>
