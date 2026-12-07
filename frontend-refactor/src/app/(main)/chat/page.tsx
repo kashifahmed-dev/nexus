@@ -40,7 +40,7 @@ export async function getDeviceStatus(id: string) {
 const NORMAL_RESPONSE = "Hello i am Nexus Your personal AI Desktop Assistant";
 export default function ChatPage() {
   return (
-    <main className="flex-1 min-w-0 h-full flex flex-col overflow-hidden">
+    <main className="flex-1 min-w-0 h-full flex flex-col overflow-y-auto">
       <AIMsgBox textMsg={TEST_MARKDOWN} />
     </main>
   );
