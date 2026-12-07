@@ -1,0 +1,48 @@
+import { StaticImageData } from "next/image";
+
+export type TerminalDataType = {
+  kind: "terminal";
+  command: string;
+  output?: string;
+  exitCode?: number;
+  truncated?: boolean;
+};
+export type SourcesType = {
+  kind: "sources";
+  query?: string;
+  items: Array<{
+    title: string;
+    url: string;
+    snippet?: string;
+  }>;
+};
+export type MediaType = {
+  kind: "media";
+  imageUrl: string | StaticImageData;
+  caption?: string;
+};
+export type ThinkingDataType = {
+  kind: "think";
+};
+type toolNames =
+  | "launch_app"
+  | "search"
+  | "search_app"
+  | "system_info"
+  | "task_list"
+  | "task_log"
+  | "task_input"
+  | "task_kill";
+export type GeneralToolType = {
+  kind: "tool";
+  toolName?: toolNames; // e.g. "launch_app", "search", "system_info", or future MCP tools
+  summary: string; // 1-line heading in row
+  details?: Record<string, string | number | boolean>; // input args
+  output?: string; // optional expandable multi-line result
+};
+export type WorkingOnDisplay =
+  | ThinkingDataType
+  | TerminalDataType
+  | SourcesType
+  | MediaType
+  | GeneralToolType;
