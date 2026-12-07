@@ -69,7 +69,8 @@ export function formatToolForDisplay(
 
   // Universal card fallback for search, launch_app, and future tools
   return {
-    kind: "info",
+    kind: "tool",
+    toolName,
     summary: result.output || "Action executed",
     details: args,
   };

@@ -20,7 +20,8 @@ export type WorkingOnDisplay =
       caption?: string;
     }
   | {
-      kind: "info"; // Universal fallback for 80% tools (launch_app, search, etc.)
+      kind: "tool"; // Universal fallback for 80% tools (launch_app, search, etc.)
+      toolName: string;
       summary: string;
       details?: Record<string, string | number | boolean>;
     };
