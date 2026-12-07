@@ -34,16 +34,9 @@ const AuthContent = () => {
   return (
     <div className="relative flex-1 w-full flex flex-col justify-between px-4 py-6 md:px-10 md:py-8 overflow-y-auto overflow-x-hidden bg-brand-base">
       {/* Telemetry Grid + Purple Aura Background */}
-      <div
-        aria-hidden="true"
-        className="pointer-events-none fixed inset-0 z-0"
-      >
-        <div
-          className="absolute inset-0 bg-[linear-gradient(to_right,rgba(168,85,247,0.07)_1px,transparent_1px),linear-gradient(to_bottom,rgba(168,85,247,0.07)_1px,transparent_1px)] bg-[size:32px_32px] [mask-image:radial-gradient(ellipse_75%_65%_at_50%_45%,#000_35%,transparent_85%)]"
-        />
-        <div
-          className="absolute inset-0 bg-[radial-gradient(ellipse_60%_50%_at_50%_45%,rgba(168,85,247,0.14),rgba(18,12,34,0.35)_55%,transparent_80%)]"
-        />
+      <div aria-hidden="true" className="pointer-events-none fixed inset-0 z-0">
+        <div className="absolute inset-0 bg-[linear-gradient(to_right,rgba(168,85,247,0.07)_1px,transparent_1px),linear-gradient(to_bottom,rgba(168,85,247,0.07)_1px,transparent_1px)] bg-size-[32px_32px] mask-[radial-gradient(ellipse_75%_65%_at_50%_45%,#000_35%,transparent_85%)]" />
+        <div className="absolute inset-0 bg-[radial-gradient(ellipse_60%_50%_at_50%_45%,rgba(168,85,247,0.14),rgba(18,12,34,0.35)_55%,transparent_80%)]" />
       </div>
 
       <div className="relative z-10 flex-1 w-full flex items-center justify-center py-4">
@@ -73,7 +66,7 @@ const AuthContent = () => {
       </div>
 
       {/* Bottom Trust Strip */}
-      <footer className="relative z-10 w-full max-w-7xl mx-auto pt-4 border-t border-white/[0.06] flex flex-col sm:flex-row items-center justify-between gap-2 text-xs text-white/45">
+      <footer className="relative z-10 w-full max-w-7xl mx-auto pt-4 border-t border-white/6 flex flex-col sm:flex-row items-center justify-between gap-2 text-xs text-white/45">
         <span className="flex items-center gap-2">
           <span className="w-1.5 h-1.5 rounded-full bg-status-online" />
           Hardware-Bound Pairing · End-to-End Encrypted WebSocket

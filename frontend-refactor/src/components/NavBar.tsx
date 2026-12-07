@@ -38,8 +38,6 @@ const NAV_LINKS: NavLinkItem[] = [
   },
 ];
 
-const MiddleLinks = () => {};
-
 export type NavBarProps = {
   onToggleLeftSidebar?: () => void;
   onToggleRightPanel?: () => void;

@@ -49,14 +49,14 @@ export type ToolTimelineProps = {
   workSeconds?: number;
 };
 
-const TOOL_META: Record<
-  string,
-  { label: string; icon: React.ReactNode }
-> = {
+const TOOL_META: Record<string, { label: string; icon: React.ReactNode }> = {
   terminal: { label: "Shell", icon: <IconTerminal2 size={14} stroke={1.8} /> },
   search: { label: "Search", icon: <IconWorldSearch size={14} stroke={1.8} /> },
   launch_app: { label: "Launch", icon: <IconRocket size={14} stroke={1.8} /> },
-  display_content: { label: "Screen", icon: <IconPhoto size={14} stroke={1.8} /> },
+  display_content: {
+    label: "Screen",
+    icon: <IconPhoto size={14} stroke={1.8} />,
+  },
   search_app: { label: "Apps", icon: <IconApps size={14} stroke={1.8} /> },
   system_info: { label: "System", icon: <IconCpu size={14} stroke={1.8} /> },
   task_list: { label: "Tasks", icon: <IconListCheck size={14} stroke={1.8} /> },
@@ -117,7 +117,7 @@ const ToolStepItem = ({ step }: { step: ExecutionStep }) => {
         <span
           className={`shrink-0 p-1 rounded-md border ${
             isRunning
-              ? "bg-brand/20 border-brand/50 text-brand-glow animate-pulse [animation-duration:2.4s]"
+              ? "bg-brand/20 border-brand/50 text-brand-glow animate-pulse animation-duration-[2.4s]"
               : "bg-brand-card/80 border-brand-border/45 text-white/75 group-hover:text-white group-hover:border-brand/50"
           }`}
         >
@@ -148,14 +148,15 @@ const ToolStepItem = ({ step }: { step: ExecutionStep }) => {
           ))}
       </button>
 
-      {hasDetails && expanded && (
-        step.imageUrl ? (
+      {hasDetails &&
+        expanded &&
+        (step.imageUrl ? (
           <div className="w-full rounded-xl bg-brand-base/90 border border-brand-border/50 overflow-hidden shadow-lg shadow-black/40">
             {/* eslint-disable-next-line @next/next/no-img-element */}
             <img
               src={step.imageUrl}
               alt={step.label}
-              className="w-full h-auto max-h-[440px] object-contain block"
+              className="w-full h-auto max-h-110 object-contain block"
             />
           </div>
         ) : (
@@ -176,8 +177,7 @@ const ToolStepItem = ({ step }: { step: ExecutionStep }) => {
               </pre>
             )}
           </div>
-        )
-      )}
+        ))}
     </div>
   );
 };
@@ -185,7 +185,7 @@ const ToolStepItem = ({ step }: { step: ExecutionStep }) => {
 const ToolTimeline = ({
   steps,
   isWorking = false,
-  workingOn,
+  // workingOn,
   workSeconds,
 }: ToolTimelineProps) => {
   const [open, setOpen] = useState(false);
@@ -275,7 +275,9 @@ const ToolTimeline = ({
               <span
                 key={m.key}
                 title={m.count > 1 ? `${m.label} ×${m.count}` : m.label}
-                aria-label={m.count > 1 ? `${m.label} ${m.count} times` : m.label}
+                aria-label={
+                  m.count > 1 ? `${m.label} ${m.count} times` : m.label
+                }
                 className="inline-flex items-center gap-1 px-1.5 py-1 rounded-md bg-brand-card/75 border border-brand-border/40 text-brand-glow/85"
               >
                 {m.icon}
