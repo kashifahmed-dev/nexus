@@ -3,6 +3,7 @@ import { useEffect } from "react";
 import { useRouter } from "next/navigation";
 import { useAuthStore } from "@/store/userData.store";
 import { useDeviceStore } from "@/store/device.store";
+import { wsService } from "@/services/websocket/ws.service";
 
 export default function ChatLayout({
   children,
@@ -26,6 +27,7 @@ export default function ChatLayout({
         router.push("/device-setup?step=pin");
       }
     });
+    wsService.connect();
   }, [token, _hasHydrated, router, fetchDevices]);
   return (
     <div className="flex-1 min-h-0 w-full flex overflow-hidden">

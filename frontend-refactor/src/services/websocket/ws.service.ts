@@ -5,7 +5,7 @@ class WebSocketClient {
   private ws: WebSocket | null = null;
   private listeners = new Map<string, Set<EventCallback>>();
   private reconnectTimer: NodeJS.Timeout | null = null;
-
+  private shouldRestart: boolean = true;
   public connect() {
     if (
       this.ws &&
@@ -16,7 +16,10 @@ class WebSocketClient {
     }
 
     const token = useAuthStore.getState().token;
-    if (!token) return;
+    if (!token) {
+      this.shouldRestart = true;
+      return;
+    }
 
     const url = process.env.NEXT_PUBLIC_WS_URL || "ws://localhost:3100";
     this.ws = new WebSocket(url);
@@ -39,7 +42,7 @@ class WebSocketClient {
 
     this.ws.onclose = () => {
       this.ws = null;
-      if (!this.reconnectTimer) {
+      if (!this.reconnectTimer && this.shouldRestart) {
         this.reconnectTimer = setTimeout(() => {
           this.reconnectTimer = null;
           this.connect();
@@ -69,8 +72,9 @@ class WebSocketClient {
     }
   }
 
-  public disconnect() {
+  public disconnect(shouldReconnect: boolean) {
     console.log("websocket disconnected");
+    this.shouldRestart = shouldReconnect;
     if (this.reconnectTimer) clearTimeout(this.reconnectTimer);
     if (this.ws) this.ws.close();
     this.ws = null;
