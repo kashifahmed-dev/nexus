@@ -80,7 +80,6 @@ export const DeviceSetupForm = ({ onComplete }: DeviceSetupFormProps) => {
   }, [countdown]);
   useEffect(() => {
     if (step !== "pair") return;
-    wsService.connect();
     const unsubscribe = wsService.on("device_paired", (msg) => {
       setDeviceId(msg.deviceId);
       setStep("pin");
