@@ -1,21 +1,35 @@
 import { IconCheck, IconCopy, IconReload } from "@tabler/icons-react";
-import { useState } from "react";
+import { useEffect, useState } from "react";
 
 const ParingCodeForm = ({
   pairingCode,
   onRetry,
+  errorMsg,
   retryCooldown = 0,
   rateLimitMsg = "",
 }: {
   pairingCode: string;
   onRetry: () => Promise<void>;
+  errorMsg: string;
   retryCooldown?: number;
   rateLimitMsg?: string;
 }) => {
   const [deviceName, setDeviceName] = useState("");
   const [copied, setCopied] = useState(false);
+  const hasCode = Boolean(pairingCode) && !pairingCode.includes("-");
   const [generating, setGenerating] = useState(false);
+  const [initialWaitDone, setInitialWaitDone] = useState(false);
+
+  useEffect(() => {
+    const timer = setTimeout(() => setInitialWaitDone(true), 2000);
+    return () => clearTimeout(timer);
+  }, []);
+
+  const isWaitingInitial = !hasCode && !initialWaitDone;
+
   const handleCopy = () => {
+    if (pairingCode.includes("-")) return;
+    console.log(pairingCode);
     navigator.clipboard.writeText(pairingCode);
     setCopied(true);
     setTimeout(() => setCopied(false), 2000);
@@ -31,6 +45,11 @@ const ParingCodeForm = ({
       {rateLimitMsg && (
         <div className="mb-4 p-2.5 bg-amber-500/20 border border-amber-500/40 rounded-xl text-xs text-amber-200 text-center animate-fade-in">
           {rateLimitMsg}
+        </div>
+      )}
+      {errorMsg && (
+        <div className="mb-4 p-2.5 bg-red-500/20 border border-red-400/40 rounded-xl text-xs text-red-200 text-center animate-fade-in">
+          {errorMsg}
         </div>
       )}
       <p className="text-xs text-purple-200/70 font-medium">
@@ -65,7 +84,8 @@ const ParingCodeForm = ({
         <button
           type="button"
           onClick={handleCopy}
-          className="shrink-0 bg-black/40 hover:bg-black/60 border border-white/15 text-white px-3 py-2.5 rounded-xl text-xs font-semibold flex items-center gap-1.5 transition cursor-pointer"
+          disabled={!hasCode}
+          className="shrink-0 bg-black/40 hover:bg-black/60 border border-white/15 text-white px-3 py-2.5 rounded-xl text-xs font-semibold flex items-center gap-1.5 transition cursor-pointer disabled:opacity-40 disabled:cursor-not-allowed disabled:hover:bg-black/40 disabled:border-white/15"
         >
           {copied ? (
             <IconCheck size={15} className="text-green-400" />
@@ -76,19 +96,21 @@ const ParingCodeForm = ({
         </button>
         <button
           type="button"
-          disabled={generating || retryCooldown > 0}
+          disabled={generating || isWaitingInitial || retryCooldown > 0}
           onClick={handleRetry}
-          className="shrink-0 bg-black/40 hover:bg-black/60 border border-white/15 text-white px-3 py-2.5 rounded-xl text-xs font-semibold flex items-center gap-1.5 transition cursor-pointer disabled:opacity-50 disabled:cursor-not-allowed"
+          className={`shrink-0 bg-black/40 hover:bg-black/60 border border-white/15 text-white px-3 py-2.5 rounded-xl text-xs font-semibold flex items-center gap-1.5 transition cursor-pointer disabled:opacity-50 disabled:cursor-not-allowed `}
         >
-          <div className={`${generating ? "animate-spin" : ""}`}>
+          <div
+            className={`${generating || isWaitingInitial ? "animate-spin" : ""}`}
+          >
             <IconReload size={15} />
           </div>
           <span className="whitespace-nowrap">
-            {generating
+            {generating || isWaitingInitial
               ? "Generating..."
               : retryCooldown > 0
                 ? `Wait ${retryCooldown}s`
-                : "Retry"}
+                : "Refresh code"}
           </span>
         </button>
       </div>
