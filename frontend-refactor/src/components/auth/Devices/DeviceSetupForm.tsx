@@ -19,7 +19,7 @@ export const DeviceSetupForm = ({ onComplete }: DeviceSetupFormProps) => {
   const [successMsg, setSuccessMsg] = useState<string>("");
   const [retryCooldown, setRetryCooldown] = useState(0);
   const [rateLimitMsg, setRateLimitMsg] = useState("");
-
+  const [errorMsg, setErrorMsg] = useState("");
   useEffect(() => {
     if (retryCooldown <= 0) return;
     const t = setInterval(() => setRetryCooldown((c) => c - 1), 1000);
@@ -28,19 +28,21 @@ export const DeviceSetupForm = ({ onComplete }: DeviceSetupFormProps) => {
 
   const fetchCode = useCallback(async (isRetry = true) => {
     setRateLimitMsg("");
+    setErrorMsg("");
     const res = await apiRequest<{
       code: string;
       expiresIn: number;
       retryAfter?: number;
     }>("/devices/pairing-code", isRetry ? { method: "POST" } : undefined);
-
+    if (!res.success && res.msg?.includes("fetch"))
+      setErrorMsg(res.msg || "server is not reachable");
     if (res.success && res.data?.code) {
       setPairingCode(res.data.code);
       setCountdown(res.data.expiresIn || 300);
     } else if (res.data?.retryAfter) {
       setRetryCooldown(res.data.retryAfter);
       setRateLimitMsg(
-        `⚠️ Rate limit reached. Please wait ${res.data.retryAfter}s before retrying.`,
+        `⚠️ Please slow down and wait ${res.data.retryAfter}s before retrying.`,
       );
     }
   }, []);
@@ -109,6 +111,7 @@ export const DeviceSetupForm = ({ onComplete }: DeviceSetupFormProps) => {
           onRetry={fetchCode}
           retryCooldown={retryCooldown}
           rateLimitMsg={rateLimitMsg}
+          errorMsg={errorMsg}
         />
       ) : (
         <CreatePinForm
