@@ -67,13 +67,14 @@ const handleSyncSession = (
 import { WSChatSendPayload } from "../Types/ws.frontend.types.js";
 import { CallNexus } from "../../../AI/nexus.main.js";
 import { WorkingOnStore } from "../../../stores/workingonStore.store.js";
+import { createChatSession } from "../../../DB/chatSession.db.js";
 
 const handleChatSend = async (
   clientFE: ClientSession,
   payload: WSChatSendPayload,
 ) => {
   const { content, deviceId } = payload;
-  const targetSessionId = payload.sessionId;
+  let targetSessionId = payload.sessionId;
 
   // 1. Validate device is selected & online
   if (!deviceId) {
@@ -102,13 +103,18 @@ const handleChatSend = async (
     return;
   }
 
-  // 2. Setup AbortController for instant stop capability
-  const abortController = new AbortController();
-  if (targetSessionId) {
-    activeRunners.set(targetSessionId, abortController);
+  //Abort controller on stop button
+  if (!targetSessionId) {
+    const title =
+      content.split(" ").length > 6
+        ? content.split(" ").slice(0, 4).join(" ").trim() + "..."
+        : content;
+    const session = await createChatSession(clientFE.userId, title);
+    targetSessionId = session.id;
   }
+  const abortController = new AbortController();
+  activeRunners.set(targetSessionId, abortController);
 
-  // 3. Announce new user message to all open tabs
   WebSocketService.sendToClient(clientFE.userId, {
     type: "new_user_message",
     sessionId: targetSessionId || "",
