@@ -6,14 +6,12 @@ export interface ChatMessage {
   content: string;
   createdAt?: string;
 }
-export interface PendingMessage {
-  id: string;
-  sessionId: string | null;
-  content: string;
+export interface PendingMessage extends ChatMessage {
   status: "sending" | "error";
+  sessionId: string | null;
   error?: string;
 }
-export const TEMP_SESSION_KEY = "new";
+
 interface ChatState {
   activeSessionId: string | null;
   messagesBySession: Record<string, ChatMessage[]>;
