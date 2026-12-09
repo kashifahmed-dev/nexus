@@ -4,6 +4,7 @@ import { useRouter } from "next/navigation";
 import { useAuthStore } from "@/store/userData.store";
 import { useDeviceStore } from "@/store/device.store";
 import { wsService } from "@/services/websocket/ws.service";
+import { useChatStore } from "@/store/chatData.store";
 
 export default function ChatLayout({
   children,
@@ -13,6 +14,58 @@ export default function ChatLayout({
   const { token, _hasHydrated } = useAuthStore();
   const router = useRouter();
   const { fetchDevices } = useDeviceStore();
+  useEffect(() => {
+    if (!_hasHydrated || !token) return;
+
+    const offUser = wsService.on("new_user_message", (payload) => {
+      const store = useChatStore.getState();
+      const wasNewChat = store.activeSessionId === null;
+
+      store.confirmUserMessage(payload.sessionId, {
+        id: `u-${Date.now()}`,
+        role: "user",
+        content: payload.message.content,
+        createdAt: payload.message.timestamp,
+        sessionId: payload.sessionId,
+        status: "success",
+      });
+
+      if (wasNewChat) {
+        router.replace(`/chat/${payload.sessionId}`);
+      }
+    });
+
+    const offDone = wsService.on("ai_done", (payload) => {
+      const store = useChatStore.getState();
+      store.setWorking(false);
+
+      if (payload.sessionId) {
+        store.addMessage(payload.sessionId, {
+          id: `a-${Date.now()}`,
+          role: "assistant",
+          content: payload.reply,
+          sessionId: payload.sessionId,
+          stage: payload.stage,
+          workSeconds: payload.workSeconds,
+        });
+        return;
+      }
+
+      if (store.pendingMessage) {
+        store.setPendingMessage({
+          ...store.pendingMessage,
+          status: "error",
+          error: payload.reply,
+        });
+      }
+    });
+
+    return () => {
+      offUser();
+      offDone();
+    };
+  }, [_hasHydrated, token, router]);
+
   useEffect(() => {
     if (!_hasHydrated) return;
 

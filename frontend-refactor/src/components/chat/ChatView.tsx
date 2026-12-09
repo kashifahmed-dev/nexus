@@ -27,7 +27,8 @@ export default function ChatView({
   const selectedDeviceId = useDeviceStore((s) => s.selectedDeviceId);
   const devices = useDeviceStore((s) => s.devices);
   const activeDeviceId = selectedDeviceId ?? devices[0]?.id;
-
+  const pendingMessage = useChatStore((state) => state.pendingMessage);
+  const setPendingMessage = useChatStore((state) => state.setPendingMessage);
   // Bottom Reference for auto scroll
   const bottomRef = useRef<HTMLDivElement | null>(null);
 
@@ -36,9 +37,6 @@ export default function ChatView({
     return activeSessionId ? (messagesBySession[activeSessionId] ?? []) : [];
   }, [activeSessionId, messagesBySession]); // Prevent Reassignment on each Render ---> useMemo (memory)
   const [input, setInput] = useState("");
-  const [pendingMessage, setPendingMessage] = useState<UserMessage | null>(
-    null,
-  );
 
   useEffect(() => {
     bottomRef.current?.scrollIntoView({ behavior: "smooth" });
@@ -46,40 +44,6 @@ export default function ChatView({
   useEffect(() => {
     setActiveSession(sessionId);
   }, [sessionId, setActiveSession]);
-  useEffect(() => {
-    const offUser = wsService.on("new_user_message", (payload) => {
-      setPendingMessage(null);
-      confirmUserMessage(payload.sessionId, {
-        id: `u-${Date.now()}`,
-        role: "user",
-        content: payload.message.content,
-        createdAt: payload.message.timestamp,
-        sessionId: payload.sessionId,
-        status: "success",
-      });
-    });
-    const offDone = wsService.on("ai_done", (payload) => {
-      setWorking(false);
-      if (payload.sessionId) {
-        addMessage(payload.sessionId, {
-          id: `a-${Date.now()}`,
-          role: "assistant",
-          content: payload.reply,
-          sessionId: payload.sessionId,
-          stage: payload.stage,
-          workSeconds: payload.workSeconds,
-        });
-        return;
-      }
-      setPendingMessage((prev) =>
-        prev ? { ...prev, status: "error", error: payload.reply } : null,
-      );
-    });
-    return () => {
-      offUser();
-      offDone();
-    };
-  }, [addMessage, confirmUserMessage, setWorking]);
 
   const handleSend = () => {
     const content = input.trim();
