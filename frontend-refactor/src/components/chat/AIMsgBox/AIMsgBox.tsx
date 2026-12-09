@@ -119,7 +119,7 @@ const AIMsgBox = ({ textMsg }: { textMsg: string }) => {
   return (
     <div className="flex w-full min-w-0 max-w-3xl m-3 flex-col gap-3">
       {/* Execution Timeline */}
-      <WorkedDropDownMenu data={data} />
+      {/* <WorkedDropDownMenu data={data} /> */}
 
       {/* AI Response */}
       <div className="flex flex-col justify-center items-start min-w-0 gap-3 rounded p-2">
