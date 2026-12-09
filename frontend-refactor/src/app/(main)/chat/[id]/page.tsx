@@ -1,9 +1,10 @@
 "use client";
-import React from "react";
+
 import { useParams } from "next/navigation";
+import ChatView from "@/components/chat/ChatView";
 
 export default function ChatSessionPage() {
   const params = useParams<{ id: string }>();
 
-  return <div>Active Chat Session: {params.id}</div>;
+  return <ChatView sessionId={params.id} />;
 }
