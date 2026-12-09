@@ -51,11 +51,14 @@ export interface AIChatMessage {
   executions?: WorkingOnStep[]; // WOrking on step Typelater after normal text message connection setup
 }
 export type ChatMessage = UserMessage | AIChatMessage;
+
 export interface ChatState {
   activeSessionId: string | null;
   messagesBySession: Record<string, ChatMessage[]>;
   isWorking: boolean;
+  pendingMessage: UserMessage | null;
 
+  setPendingMessage: (pendingMessage: UserMessage) => void;
   setActiveSession: (sessionId: string | null) => void;
   setWorking: (working: boolean) => void;
   addMessage: (sessionId: string, message: ChatMessage) => void;

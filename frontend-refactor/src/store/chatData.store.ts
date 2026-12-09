@@ -5,7 +5,9 @@ export const useChatStore = create<ChatState>((set) => ({
   activeSessionId: null,
   messagesBySession: {},
   isWorking: false,
+  pendingMessage: null,
 
+  setPendingMessage: (pendingMessage) => set({ pendingMessage }),
   setActiveSession: (sessionId) => set({ activeSessionId: sessionId }),
   setWorking: (isWorking) => set({ isWorking }),
 
@@ -38,6 +40,7 @@ export const useChatStore = create<ChatState>((set) => ({
           ...state.messagesBySession,
           [realSessionId]: [...existing, message],
         },
+        pendingMessage: null,
       };
     }),
 }));
