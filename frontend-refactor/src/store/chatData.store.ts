@@ -1,5 +1,5 @@
 import { create } from "zustand";
-import { ChatState } from "./chatStore.types";
+import { ChatState } from "./types/chatStore.types";
 
 export const useChatStore = create<ChatState>((set) => ({
   activeSessionId: null,
