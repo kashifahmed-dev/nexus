@@ -35,8 +35,9 @@ export default function ChatPage() {
     addMessage,
   } = useChatStore();
   //Device Store States
+  const selectedDeviceId = useDeviceStore((s) => s.selectedDeviceId);
   const devices = useDeviceStore((s) => s.devices);
-  const activeDeviceId = devices.find((d) => d.isOnline)?.id ?? devices[0]?.id;
+  const activeDeviceId = selectedDeviceId ?? devices[0]?.id;
 
   // Bottom Reference for auto scroll
   const bottomRef = useRef<HTMLDivElement | null>(null);
