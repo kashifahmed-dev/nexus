@@ -10,7 +10,8 @@ type EndPoints =
   | "/devices/pairing-code"
   | "/devices/pin"
   | "/devices/pairing-status"
-  | "/devices";
+  | "/devices"
+  | `/chat/${string}`;
 
 type ApiData = {
   method: "POST" | "GET" | "DELETE" | "QUERY";
