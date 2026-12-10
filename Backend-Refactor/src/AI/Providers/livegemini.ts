@@ -69,7 +69,7 @@ export const liveGeminiCall = async (
               ? { parts: [{ text: options.systemPrompt }] }
               : undefined,
             // Gemini 3.8 Live requires Modality.AUDIO with outputAudioTranscription
-            responseModalities: [Modality.TEXT],
+            responseModalities: [Modality.AUDIO],
             outputAudioTranscription: {},
             speechConfig: {
               voiceConfig: {

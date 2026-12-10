@@ -34,7 +34,7 @@ class WebSocketClient {
     this.ws.onmessage = (event) => {
       try {
         const payload: WSInboundEvent = JSON.parse(event.data);
-
+        console.log(payload);
         const callbacks = this.listeners.get(payload.type);
         if (callbacks) {
           callbacks.forEach((cb) => cb(payload));
