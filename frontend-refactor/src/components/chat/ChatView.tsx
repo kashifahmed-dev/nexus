@@ -45,6 +45,10 @@ export default function ChatView({
     setActiveSession(sessionId);
   }, [sessionId, setActiveSession]);
 
+  const handleStop = () => {
+    if (!activeSessionId) return;
+    wsService.send({ type: "stop_ai", sessionId: activeSessionId });
+  };
   const handleSend = () => {
     const content = input.trim();
     if (!content || isWorking) return;
@@ -75,7 +79,14 @@ export default function ChatView({
             msg.role === "user" ? (
               <UserMsg status={msg.status} key={msg.id} content={msg.content} />
             ) : (
-              <AIMsgBox key={msg.id} textMsg={msg.content} />
+              <AIMsgBox
+                key={msg.id}
+                textMsg={msg.content}
+                steps={msg.executions}
+                workSeconds={msg.workSeconds}
+                isWorking={msg.stage === "executing"}
+                isAborted={msg.stage === "aborted"}
+              />
             ),
           )}
           {pendingMessage && (
@@ -101,6 +112,7 @@ export default function ChatView({
             value={input}
             onChange={setInput}
             onSend={handleSend}
+            onStop={handleStop}
             isRunning={isWorking}
           />
         </div>

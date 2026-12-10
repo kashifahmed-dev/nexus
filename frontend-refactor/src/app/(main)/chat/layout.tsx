@@ -16,7 +16,6 @@ export default function ChatLayout({
   const { fetchDevices } = useDeviceStore();
   useEffect(() => {
     if (!_hasHydrated || !token) return;
-
     const offUser = wsService.on("new_user_message", (payload) => {
       const store = useChatStore.getState();
       const wasNewChat = store.activeSessionId === null;
@@ -35,18 +34,26 @@ export default function ChatLayout({
       }
     });
 
+    const offData = wsService.on("ai_data", (payload) => {
+      const store = useChatStore.getState();
+      const sid = payload.sessionId || store.activeSessionId;
+      if (!sid) return;
+
+      for (const step of payload.data?.executions ?? []) {
+        store.upsertLiveStep(sid, step);
+      }
+    });
+
     const offDone = wsService.on("ai_done", (payload) => {
       const store = useChatStore.getState();
       store.setWorking(false);
 
       if (payload.sessionId) {
-        store.addMessage(payload.sessionId, {
-          id: `a-${Date.now()}`,
-          role: "assistant",
-          content: payload.reply,
-          sessionId: payload.sessionId,
-          stage: payload.stage,
+        store.finalizeAIMessage(payload.sessionId, {
+          reply: payload.reply,
           workSeconds: payload.workSeconds,
+          stage: payload.isAborted ? "aborted" : "completed",
+          executions: payload.executions,
         });
         return;
       }
@@ -60,9 +67,22 @@ export default function ChatLayout({
       }
     });
 
+    const offStopped = wsService.on("stoped_response", (payload) => {
+      const store = useChatStore.getState();
+      store.setWorking(false);
+      if (payload.sessionId) {
+        store.finalizeAIMessage(payload.sessionId, {
+          reply: "Process was stopped by user.",
+          workSeconds: 0,
+          stage: "aborted",
+        });
+      }
+    });
     return () => {
       offUser();
+      offData();
       offDone();
+      offStopped();
     };
   }, [_hasHydrated, token, router]);
 

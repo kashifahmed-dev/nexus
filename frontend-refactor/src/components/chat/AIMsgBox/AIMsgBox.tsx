@@ -1,5 +1,4 @@
 import React, { useState } from "react";
-import testImage from "./assets/testImage.png";
 import {
   IconChevronDown,
   IconChevronRight,
@@ -16,35 +15,31 @@ import MediaBox from "./UI/MediaBox";
 import GeneralToolBox from "./UI/GeneralToolBox";
 import {
   AIMsgBoxProps,
-  GeneralToolType,
-  MediaType,
-  TerminalDataType,
-  ThinkingDataType,
   WorkingOnDisplay,
 } from "@/components/Types/AIMsgBoxTypes";
-import { useChatStore } from "@/store/chatData.store";
+
 import { WorkingOnStep } from "@/store/types/chatStore.types";
 
-const Test_TerminalData: TerminalDataType = {
-  kind: "terminal",
-  command: "npx tsc --noEmit",
-  output: "TypeScript compilation completed successfully.",
-  exitCode: 0,
-};
+// const Test_TerminalData: TerminalDataType = {
+//   kind: "terminal",
+//   command: "npx tsc --noEmit",
+//   output: "TypeScript compilation completed successfully.",
+//   exitCode: 0,
+// };
 
-const ImageBoxTestData: MediaType = {
-  imageUrl: testImage.src,
-  kind: "media",
-  caption: "screenshot of the pc",
-};
-const ThinkingTestData: ThinkingDataType = {
-  kind: "think",
-};
-const InfoBoxTestData: GeneralToolType = {
-  kind: "tool",
-  summary: "Total 3 apps found ",
-  toolName: "search",
-};
+// const ImageBoxTestData: MediaType = {
+//   imageUrl: testImage.src,
+//   kind: "media",
+//   caption: "screenshot of the pc",
+// };
+// const ThinkingTestData: ThinkingDataType = {
+//   kind: "think",
+// };
+// const InfoBoxTestData: GeneralToolType = {
+//   kind: "tool",
+//   summary: "Total 3 apps found ",
+//   toolName: "search",
+// };
 
 const ThinkingBox = () => {
   return (
@@ -58,12 +53,12 @@ const ThinkingBox = () => {
   );
 };
 
-const data: WorkingOnDisplay[] = [
-  Test_TerminalData,
-  ImageBoxTestData,
-  ThinkingTestData,
-  InfoBoxTestData,
-];
+// const data: WorkingOnDisplay[] = [
+//   Test_TerminalData,
+//   ImageBoxTestData,
+//   ThinkingTestData,
+//   InfoBoxTestData,
+// ];
 const formatDuration = (sec?: number) => {
   if (!sec || sec < 1) return "Worked for <1s";
   if (sec < 60) return `Worked for ${sec}`;
