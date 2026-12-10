@@ -5,7 +5,11 @@ import {
   WorkingOnLiveEvent,
 } from "../stores/workingonStore.store.js";
 import { saveExecutions } from "../DB/executions.db.js";
-import { createChatSession, createChatMessage } from "../DB/chatSession.db.js";
+import {
+  createChatSession,
+  createChatMessage,
+  getRecentChatMessages,
+} from "../DB/chatSession.db.js";
 
 export interface NexusLoopInput {
   userId: string;
@@ -36,6 +40,7 @@ export interface NexusLoopResult {
  * 6. Encrypts and persists all execution steps via saveExecutions
  * 7. Cleans up RAM and returns structured result
  */
+
 export const CallNexus = async (
   input: NexusLoopInput,
 ): Promise<NexusLoopResult> => {
@@ -69,9 +74,28 @@ export const CallNexus = async (
   const startTime = Date.now();
 
   try {
-    // 4. Run Executor Agent
+    const recentMessages = await getRecentChatMessages(sessionId, 10);
+
+    const userContext = recentMessages
+      .filter((msg) => msg.id !== userMessage.id)
+      .map((msg) => {
+        const execSummary = msg.executions?.length
+          ? `\n  [Tools used: ${msg.executions
+              .map(
+                (e) =>
+                  `${e.toolName} (${e.status})${e.summary ? `: ${e.summary}` : ""}`,
+              )
+              .join("; ")}]`
+          : "";
+
+        return `${msg.role.toUpperCase()}: ${msg.content}${execSummary}`;
+      })
+      .join("\n\n");
+
+    // Run Executor Agent
     const result = await getAgents().executor.workLoop({
       request: content,
+      userContext,
       imageBase64,
       runId,
       signal,

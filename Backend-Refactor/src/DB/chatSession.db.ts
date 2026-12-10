@@ -28,7 +28,8 @@ export const createChatSession = async (
  * Save a message (user or assistant) to a chat session.
  */
 export const createChatMessage = async (params: CreateMessageParams) => {
-  const { chatSessionId, role, content, workSeconds, image, isAborted } = params;
+  const { chatSessionId, role, content, workSeconds, image, isAborted } =
+    params;
   return await prisma.message.create({
     data: {
       chatSessionId,
@@ -41,6 +42,27 @@ export const createChatMessage = async (params: CreateMessageParams) => {
   });
 };
 
+/**
+ * Get Chat Messages from DB to feed in the AI Memory on user new request
+ */
+export const getRecentChatMessages = async (
+  sessionId: string,
+  take: number = 10,
+) => {
+  return (
+    await prisma.message.findMany({
+      where: { chatSessionId: sessionId },
+      take,
+      orderBy: { createdAt: "desc" },
+      select: {
+        id: true,
+        role: true,
+        content: true,
+        executions: { select: { toolName: true, status: true, summary: true } },
+      },
+    })
+  ).reverse();
+};
 /**
  * Fetch a chat session with all messages and execution steps.
  */
@@ -63,9 +85,10 @@ export const getChatSession = async (sessionId: string) => {
 /**
  * Fetch all sessions for a specific user (for the sidebar).
  */
-export const getUserChatSessions = async (userId: string) => {
+export const getUserChatSessions = async (userId: string, take = 10) => {
   return await prisma.chatSession.findMany({
     where: { userId },
+    take,
     orderBy: { updatedAt: "desc" },
     select: {
       id: true,
