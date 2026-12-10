@@ -76,7 +76,7 @@ const handleChatSend = async (
   const { content, deviceId } = payload;
   let targetSessionId = payload.sessionId;
 
-  // 1. Validate device is selected & online
+  // Validate device is selected & online
   if (!deviceId) {
     clientFE.send({
       type: "ai_done",
@@ -125,7 +125,7 @@ const handleChatSend = async (
     },
   });
 
-  // 4. Run the AI Orchestrator with real-time streaming
+  // Run the AI Orchestrator with real-time streaming
   try {
     const result = await CallNexus({
       userId: clientFE.userId,
@@ -148,7 +148,7 @@ const handleChatSend = async (
       },
     });
 
-    // 5. Broadcast completion to all tabs
+    // Broadcast completion to all tabs
     WebSocketService.sendToClient(clientFE.userId, {
       type: "ai_done",
       sessionId: result.sessionId,

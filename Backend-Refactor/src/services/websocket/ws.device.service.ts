@@ -65,6 +65,7 @@ export class ClientDeviceSession extends BaseWSSession {
     try {
       this.lastSeenAt = Date.now();
       const parsed = JSON.parse(data.toString());
+
       const handler =
         deviceActionHandler[parsed.type as keyof typeof deviceActionHandler];
 
