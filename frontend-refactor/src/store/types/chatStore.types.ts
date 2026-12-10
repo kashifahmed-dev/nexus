@@ -1,33 +1,10 @@
-import { toolNames } from "@/components/Types/AIMsgBoxTypes";
+import { WorkingOnDisplay } from "@/components/Types/AIMsgBoxTypes";
 
 export type WorkingOnStepStatus = "running" | "success" | "error" | "denied";
-export type WorkingOnDisplay =
-  | {
-      kind: "terminal";
-      command: string;
-      output?: string;
-      exitCode?: number;
-      truncated?: boolean;
-    }
-  | {
-      kind: "sources";
-      query?: string;
-      items: Array<{ title: string; url: string; snippet?: string }>;
-    }
-  | {
-      kind: "media";
-      imageUrl: string;
-      caption?: string;
-    }
-  | {
-      kind: "tool"; // Universal fallback for 80% tools (launch_app, search, etc.)
-      toolName: toolNames;
-      summary: string;
-      details?: Record<string, string | number | boolean>;
-    };
+export type { WorkingOnDisplay };
 export interface WorkingOnStep {
   stepId: string;
-  toolName: toolNames; // Logging/analytics ke liye
+  toolName: string; // Logging/analytics ke liye
   label: string; // Spinner text, e.g. "Running command", "Launching Notepad"
   status: WorkingOnStepStatus;
   display?: WorkingOnDisplay; // Sanitized & strict-typed UI/DB payload

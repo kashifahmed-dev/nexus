@@ -61,7 +61,7 @@ const ThinkingBox = () => {
 // ];
 const formatDuration = (sec?: number) => {
   if (!sec || sec < 1) return "Worked for <1s";
-  if (sec < 60) return `Worked for ${sec}`;
+  if (sec < 60) return `Worked for ${sec}s`;
   const m = Math.floor(sec / 60);
   const s = sec % 60;
   return s > 0 ? `Worked for ${m}m ${s}s` : `Worked for ${m}m`;
@@ -138,7 +138,19 @@ const WorkedDropDownMenu = ({
 
 const stepsToDisplays = (steps?: WorkingOnStep[]): WorkingOnDisplay[] =>
   (steps ?? []).map((step): WorkingOnDisplay => {
-    if (step.display) return step.display;
+    if (step.display) {
+      if (step.display.kind === "tool") {
+        return {
+          ...step.display,
+          summary: step.label || step.display.summary,
+          output:
+            step.display.summary && step.display.summary !== step.label
+              ? step.display.summary
+              : undefined,
+        };
+      }
+      return step.display;
+    }
     if (step.status === "running") return { kind: "think" };
     return { kind: "tool", toolName: step.toolName, summary: step.label };
   });

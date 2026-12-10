@@ -102,6 +102,21 @@ export default function ChatView({
               )}
             </div>
           )}
+          {isWorking &&
+            messages[messages.length - 1]?.role !== "assistant" && (
+              <AIMsgBox
+                textMsg=""
+                isWorking
+                steps={[
+                  {
+                    stepId: "think",
+                    toolName: "think",
+                    label: "Thinking...",
+                    status: "running",
+                  },
+                ]}
+              />
+            )}
           <div ref={bottomRef} />
         </div>
       </div>

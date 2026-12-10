@@ -36,7 +36,7 @@ export type toolNames =
   | "task_kill";
 export type GeneralToolType = {
   kind: "tool";
-  toolName?: toolNames; // e.g. "launch_app", "search", "system_info", or future MCP tools
+  toolName?: string; // e.g. "launch_app", "search", "system_info", or future MCP tools
   summary: string; // 1-line heading in row
   details?: Record<string, string | number | boolean>; // input args
   output?: string; // optional expandable multi-line result
