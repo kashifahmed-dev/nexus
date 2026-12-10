@@ -1,5 +1,10 @@
 import { Response } from "express";
-
+type ReturnPayload = {
+  success: boolean;
+  msg: string;
+  error?: string;
+  data: any;
+};
 /**
  * Helper To Response Back
  * @param res
@@ -10,7 +15,7 @@ import { Response } from "express";
 export const normalResponse = (
   res: Response,
   code: number,
-  jsonObject: object,
+  jsonObject: ReturnPayload,
 ) => {
   return res.status(code).json(jsonObject);
 };
