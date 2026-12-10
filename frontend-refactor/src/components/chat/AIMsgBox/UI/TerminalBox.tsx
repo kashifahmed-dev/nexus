@@ -1,26 +1,132 @@
 import { TerminalDataType } from "@/components/Types/AIMsgBoxTypes";
 import { IconChevronDown, IconChevronRight } from "@tabler/icons-react";
 import { Check, Copy, TerminalIcon } from "lucide-react";
-import { useState } from "react";
+import { useMemo, useState } from "react";
 
-const TerminalBox = ({ data }: { data: TerminalDataType }) => {
-  const [expanded, setExpanded] = useState(false);
+const formatValue = (value: unknown): string => {
+  if (value === null) return "null";
+  if (value === undefined) return "undefined";
+  if (typeof value === "object") return JSON.stringify(value);
+  return String(value);
+};
+
+export const TerminalOutPut = ({ data }: { data: any }) => {
   const [copied, setCopied] = useState(false);
 
-  const isOk = data.exitCode === 0;
+  const parsedArray = useMemo<unknown[] | null>(() => {
+    if (typeof data.output !== "string") return null;
+    try {
+      const parsed = JSON.parse(data.output);
+      return Array.isArray(parsed) ? parsed : null;
+    } catch {
+      return null;
+    }
+  }, [data.output]);
 
   const copyOutput = async () => {
     try {
-      await navigator.clipboard.writeText(
-        `${data.command}\n${data.output ?? ""}`,
-      );
+      const formattedOutput = parsedArray
+        ? JSON.stringify(parsedArray, null, 2)
+        : (data.output ?? "");
 
+      await navigator.clipboard.writeText(
+        `${data.command}\n${formattedOutput}`,
+      );
       setCopied(true);
       setTimeout(() => setCopied(false), 1500);
     } catch {
       console.error("Unable to copy terminal output");
     }
   };
+
+  return (
+    <div className="ml-5 mt-1 mb-2 min-w-0 py-1 px-3 rounded-2xl bg-gray-600/10">
+      <div className="flex items-center justify-between py-1">
+        <span className="text-[12px] font-medium uppercase tracking-wider text-zinc-600">
+          Output
+        </span>
+
+        <button
+          onClick={copyOutput}
+          className="flex items-center gap-1 text-[10px] text-zinc-500 transition-colors hover:text-zinc-200"
+        >
+          {copied ? (
+            <>
+              <Check size={11} />
+              Copied
+            </>
+          ) : (
+            <>
+              <Copy size={11} />
+              Copy
+            </>
+          )}
+        </button>
+      </div>
+
+      <div className="border-t border-white/8 mt-2 py-3 max-h-80 overflow-auto font-mono text-[11px] leading-[1.8] text-zinc-400">
+        {parsedArray ? (
+          parsedArray.length === 0 ? (
+            <span className="text-zinc-500">[] (Empty array)</span>
+          ) : (
+            <ul className="space-y-2">
+              {parsedArray.map((item, index) => {
+                const isPlainObject =
+                  typeof item === "object" &&
+                  item !== null &&
+                  !Array.isArray(item);
+
+                return (
+                  <li
+                    key={index}
+                    className="rounded-md bg-white/[0.02] px-2.5 py-1.5 border border-white/[0.04]"
+                  >
+                    {isPlainObject ? (
+                      <div className="flex flex-col gap-0.5">
+                        {Object.entries(item as Record<string, unknown>)
+                          .filter(([, val]) => val !== undefined)
+                          .map(([key, val]) => (
+                            <div
+                              key={key}
+                              className="flex items-baseline gap-2 min-w-0"
+                            >
+                              <span className="shrink-0 text-zinc-500">
+                                {key}:
+                              </span>
+                              <span className="break-all text-zinc-200">
+                                {formatValue(val)}
+                              </span>
+                            </div>
+                          ))}
+                      </div>
+                    ) : (
+                      <span className="break-all text-zinc-200">
+                        {formatValue(item)}
+                      </span>
+                    )}
+                  </li>
+                );
+              })}
+            </ul>
+          )
+        ) : (
+          <pre className="whitespace-pre-wrap break-words">
+            {data.output || "No output"}
+          </pre>
+        )}
+      </div>
+
+      {data.truncated && (
+        <p className="mt-1 text-[10px] text-amber-500">Output truncated</p>
+      )}
+    </div>
+  );
+};
+
+const TerminalBox = ({ data }: { data: TerminalDataType }) => {
+  const [expanded, setExpanded] = useState(false);
+
+  const isOk = data.exitCode === 0;
 
   return (
     <div className="w-full min-w-0">
@@ -55,40 +161,7 @@ const TerminalBox = ({ data }: { data: TerminalDataType }) => {
       </button>
 
       {/* Inline Terminal Output */}
-      {expanded && (
-        <div className="ml-5 mt-1 mb-2 min-w-0 py-1 px-3 rounded-2xl bg-gray-600/10 ">
-          <div className="flex items-center justify-between py-1">
-            <span className="text-[12px] font-medium uppercase tracking-wider text-zinc-600">
-              Output
-            </span>
-
-            <button
-              onClick={copyOutput}
-              className="flex items-center gap-1 text-[10px] text-zinc-500 transition-colors hover:text-zinc-200"
-            >
-              {copied ? (
-                <>
-                  <Check size={11} />
-                  Copied
-                </>
-              ) : (
-                <>
-                  <Copy size={11} />
-                  Copy
-                </>
-              )}
-            </button>
-          </div>
-
-          <pre className="border-t border-white/8 mt-2 py-3 max-h-80 overflow-auto whitespace-pre-wrap wrap-break-word font-mono text-[11px] leading-[1.8] text-zinc-400">
-            {data.output || "No output returned."}
-          </pre>
-
-          {data.truncated && (
-            <p className="mt-1 text-[10px] text-amber-500">Output truncated</p>
-          )}
-        </div>
-      )}
+      {expanded && <TerminalOutPut data={data} />}
     </div>
   );
 };

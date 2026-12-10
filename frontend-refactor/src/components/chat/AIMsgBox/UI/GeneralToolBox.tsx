@@ -11,6 +11,7 @@ import {
   Wrench,
 } from "lucide-react";
 import { useState } from "react";
+import { TerminalOutPut } from "./TerminalBox";
 
 const iconClass = "shrink-0 text-zinc-500";
 
@@ -82,6 +83,8 @@ const GeneralToolBox = ({ data }: { data: GeneralToolType }) => {
           </div>
         </div>
       )}
+
+      {data.output && <TerminalOutPut data={data} />}
     </div>
   );
 };
