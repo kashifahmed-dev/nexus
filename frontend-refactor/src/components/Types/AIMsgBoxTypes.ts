@@ -1,3 +1,4 @@
+import { WorkingOnStep } from "@/store/types/chatStore.types";
 import { StaticImageData } from "next/image";
 
 export type TerminalDataType = {
@@ -24,7 +25,7 @@ export type MediaType = {
 export type ThinkingDataType = {
   kind: "think";
 };
-type toolNames =
+export type toolNames =
   | "launch_app"
   | "search"
   | "search_app"
@@ -46,3 +47,11 @@ export type WorkingOnDisplay =
   | SourcesType
   | MediaType
   | GeneralToolType;
+
+export type AIMsgBoxProps = {
+  textMsg: string;
+  steps?: WorkingOnStep[];
+  workSeconds?: number;
+  isWorking?: boolean;
+  isAborted?: boolean;
+};

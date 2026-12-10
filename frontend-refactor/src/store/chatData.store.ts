@@ -7,6 +7,87 @@ export const useChatStore = create<ChatState>((set) => ({
   isWorking: false,
   pendingMessage: null,
 
+  upsertLiveStep: (sessionId, step) =>
+    set((state) => {
+      const list = state.messagesBySession[sessionId] ?? [];
+      const last = list[list.length - 1];
+
+      // Update the Last AI Bubble Message
+      if (last && last.role === "assistant" && last.stage === "executing") {
+        const steps = [...(last.executions ?? [])];
+        const idx = steps.findIndex((s) => s.stepId === step.stepId);
+        if (idx >= 0) steps[idx] = step;
+        else steps.push(step);
+
+        const updatedLast = { ...last, executions: steps };
+        return {
+          messagesBySession: {
+            ...state.messagesBySession,
+            [sessionId]: [...list.slice(0, -1), updatedLast],
+          },
+        };
+      }
+
+      // Create new AI Message Bubble if not present
+      return {
+        messagesBySession: {
+          ...state.messagesBySession,
+          [sessionId]: [
+            ...list,
+            {
+              id: `a-${Date.now()}`,
+              role: "assistant",
+              content: "",
+              sessionId,
+              stage: "executing",
+              workSeconds: 0,
+              executions: [step],
+            },
+          ],
+        },
+      };
+    }),
+
+  finalizeAIMessage: (sessionId, { reply, workSeconds, stage, executions }) =>
+    set((state) => {
+      const list = state.messagesBySession[sessionId] ?? [];
+      const last = list[list.length - 1];
+
+      if (last && last.role === "assistant" && last.stage === "executing") {
+        const finalized = {
+          ...last,
+          content: reply,
+          workSeconds,
+          stage,
+          executions: executions ?? last.executions,
+        };
+        return {
+          messagesBySession: {
+            ...state.messagesBySession,
+            [sessionId]: [...list.slice(0, -1), finalized],
+          },
+        };
+      }
+
+      // Simple chat (bina kisi tool step ke seedha ai_done aaya ho)
+      return {
+        messagesBySession: {
+          ...state.messagesBySession,
+          [sessionId]: [
+            ...list,
+            {
+              id: `a-${Date.now()}`,
+              role: "assistant",
+              content: reply,
+              sessionId,
+              stage,
+              workSeconds,
+              executions: executions ?? [],
+            },
+          ],
+        },
+      };
+    }),
   setPendingMessage: (pendingMessage) => set({ pendingMessage }),
   setActiveSession: (sessionId) => set({ activeSessionId: sessionId }),
   setWorking: (isWorking) => set({ isWorking }),
