@@ -7,7 +7,10 @@ export interface AgentLoopOptions {
   agent: AgentInstance;
   messages: ChatMessageType[];
   maxTurns?: number;
-  onToolCall?: (toolCall: NormalizedToolCall) => Promise<string>;
+  onToolCall?: (
+    toolCall: NormalizedToolCall,
+    aiMessage?: string,
+  ) => Promise<string>;
   onStepProgress?: (step: number, action: string) => void;
   signal?: AbortSignal;
 }
@@ -52,7 +55,7 @@ export const runAgentLoop = async (
 
     lastResponse = response;
 
-    // 2. Check if Done
+    //  Check if Done
     if (
       response.isComplete ||
       !response.toolCalls ||
@@ -82,7 +85,7 @@ export const runAgentLoop = async (
     let toolResult = "";
     if (onToolCall) {
       try {
-        toolResult = await onToolCall(toolCall);
+        toolResult = await onToolCall(toolCall, response.text);
       } catch (err: any) {
         toolResult = `Tool Error: ${err?.message || err}`;
       }

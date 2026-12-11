@@ -264,6 +264,7 @@ export class Agent {
     turn: number,
     callStack: string[] = [],
     signal?: AbortSignal,
+    aiMessage?: string,
   ): Promise<string> {
     // 0. Router fallback: Delegate to Sub-Agent if this targets a sub-agent!
     if (this.isAgentCall(toolCall.name)) {
@@ -308,7 +309,7 @@ export class Agent {
       WorkingOnStore.startStep(runId, {
         stepId,
         toolName: toolCall.name,
-        label: `Executing ${toolCall.name}...`,
+        label: aiMessage?.trim() || `Executing ${toolCall.name}...`,
       });
     }
 
@@ -400,13 +401,14 @@ export class Agent {
       onStepProgress: (step) => {
         currentTurn = step;
       },
-      onToolCall: (toolCall) =>
+      onToolCall: (toolCall, aiMessage) =>
         this.handleToolExecution(
           toolCall,
           runId,
           currentTurn,
           callStack,
           signal,
+          aiMessage,
         ),
     });
 
