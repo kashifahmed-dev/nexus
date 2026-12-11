@@ -22,9 +22,15 @@ export default function MainLayout({
         useDeviceStore.getState().syncDeviceList(payload.devices);
       });
       const offStatus = wsService.on("device_status", (payload) => {
+        console.log("Device status receieved");
+        console.log(payload);
         useDeviceStore
           .getState()
-          .updateDeviceStatus(payload.device.id, payload.online);
+          .updateDeviceStatus(
+            payload.device.id,
+            payload.online,
+            Boolean(payload.device.service),
+          );
       });
       return () => {
         offList();

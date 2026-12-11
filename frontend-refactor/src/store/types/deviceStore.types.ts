@@ -4,9 +4,7 @@ export type Device = {
   deviceName?: string;
   name?: string;
   ipAddress?: string;
-  isOnline?: boolean;
-  online?: boolean;
-  isConnected?: boolean;
+  online: boolean;
   isUnlocked?: boolean;
   unlockedUntil?: number | null;
   service?: boolean;
@@ -19,6 +17,10 @@ export type DeviceState = {
   liveStatus: Record<string, boolean>;
   setSelectedDevice: (id: string | null) => void;
   syncDeviceList: (list: Device[]) => void;
-  updateDeviceStatus: (deviceId: string, online: boolean) => void;
+  updateDeviceStatus: (
+    device: string,
+    online: boolean,
+    service: boolean,
+  ) => void;
   fetchDevices: () => Promise<Device[]>;
 };

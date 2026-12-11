@@ -1,6 +1,7 @@
 "use client";
 import DeviceSetupForm from "@/components/auth/Devices/DeviceSetupForm";
 import { useRouter } from "next/navigation";
+import { Suspense } from "react";
 
 export default function DeviceSetupPage() {
   const router = useRouter();
@@ -10,7 +11,9 @@ export default function DeviceSetupPage() {
         <h1 className="text-3xl font-bold text-white text-center mb-6 tracking-wide font-shoulders">
           Device Setup
         </h1>
-        <DeviceSetupForm onComplete={() => router.push("/chat")} />
+        <Suspense>
+          <DeviceSetupForm onComplete={() => router.push("/chat")} />
+        </Suspense>
       </div>
     </div>
   );

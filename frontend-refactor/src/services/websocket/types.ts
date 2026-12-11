@@ -1,5 +1,5 @@
 import { WorkingOnDisplay } from "@/components/Types/AIMsgBoxTypes";
-import { Device } from "@/store/device.store";
+import { Device } from "@/store/types/deviceStore.types";
 
 export type PipelineStage =
   | "received"
@@ -31,11 +31,9 @@ export type WSInboundEvent =
         id: string;
         deviceName: string;
         ipAddress?: string;
-        userId?: string;
-        isService?: boolean;
+        service?: boolean;
       };
       online: boolean;
-      service?: boolean;
       status?: "online" | "offline" | "reconnecting";
     }
   | { type: "device_removed"; deviceId: string }

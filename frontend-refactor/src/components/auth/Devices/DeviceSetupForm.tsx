@@ -5,6 +5,8 @@ import { apiRequest } from "@/lib/api";
 import { wsService } from "@/services/websocket/ws.service";
 import ParingCodeForm from "./DevicePairingStep";
 import CreatePinForm from "./DeviceCreatePinStep";
+import { useSearchParams } from "next/navigation";
+import { useDeviceStore } from "@/store/device.store";
 
 export type DeviceSetupFormProps = {
   onComplete?: () => void;
@@ -12,10 +14,14 @@ export type DeviceSetupFormProps = {
 };
 
 export const DeviceSetupForm = ({ onComplete }: DeviceSetupFormProps) => {
-  const [step, setStep] = useState<"pair" | "pin">("pair");
+  const [step, setStep] = useState<"pair" | "pin">(
+    useSearchParams().get("step") === "pin" ? "pin" : "pair",
+  );
   const [pairingCode, setPairingCode] = useState<string>("------");
   const [countdown, setCountdown] = useState(300);
-  const [deviceId, setDeviceId] = useState("");
+  const [deviceId, setDeviceId] = useState(
+    () => useDeviceStore.getState().devices.find((d) => !d.hasPin)?.id ?? "",
+  );
   const [successMsg, setSuccessMsg] = useState<string>("");
   const [retryCooldown, setRetryCooldown] = useState(0);
   const [rateLimitMsg, setRateLimitMsg] = useState("");
@@ -78,6 +84,7 @@ export const DeviceSetupForm = ({ onComplete }: DeviceSetupFormProps) => {
     const t = setInterval(() => setCountdown((c) => c - 1), 1000);
     return () => clearInterval(t);
   }, [countdown]);
+
   useEffect(() => {
     if (step !== "pair") return;
     const unsubscribe = wsService.on("device_paired", (msg) => {

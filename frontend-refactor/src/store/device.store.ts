@@ -1,90 +1,102 @@
 import { create } from "zustand";
 import { apiRequest } from "@/lib/api";
-
-export type Device = {
-  id: string;
-  hasPin: boolean;
-  deviceName?: string;
-  name?: string;
-  ipAddress?: string;
-  isOnline?: boolean;
-  online?: boolean;
-  isConnected?: boolean;
-  isUnlocked?: boolean;
-  unlockedUntil?: number | null;
-  service?: boolean;
-  lastSeen?: string;
-};
-
-type DeviceState = {
-  devices: Device[];
-  selectedDeviceId: string | null;
-  liveStatus: Record<string, boolean>;
-  setSelectedDevice: (id: string | null) => void;
-  syncDeviceList: (list: Device[]) => void;
-  updateDeviceStatus: (deviceId: string, online: boolean) => void;
-  fetchDevices: () => Promise<Device[]>;
-};
+import { Device, DeviceState } from "./types/deviceStore.types";
 
 export const useDeviceStore = create<DeviceState>((set, get) => ({
   devices: [],
   selectedDeviceId: null,
   liveStatus: {},
+
   syncDeviceList: (list) =>
     set((state) => {
       const liveStatus = { ...state.liveStatus };
-      for (const item of list) {
-        const status = item.online ?? item.isOnline ?? false;
-        liveStatus[item.id] = status;
-      }
 
       const existingMap = new Map(state.devices.map((d) => [d.id, d]));
+
       const devices: Device[] = list.map((item) => {
         const existing = existingMap.get(item.id);
-        const status =
-          item.online ?? item.isOnline ?? existing?.isOnline ?? false;
+
+        const status = item.online ?? existing?.online ?? false;
+
+        liveStatus[item.id] = status;
 
         return {
           ...existing,
           ...item,
+
           deviceName:
             item.deviceName ??
             item.name ??
             existing?.deviceName ??
             "Nexus Device",
-          isOnline: status,
+
           online: status,
+
           isUnlocked: item.isUnlocked ?? existing?.isUnlocked ?? false,
+
           unlockedUntil: item.unlockedUntil ?? existing?.unlockedUntil ?? null,
+
           service: item.service ?? existing?.service ?? false,
         };
       });
 
-      const onlineDevice = devices.find((d) => d.isOnline);
+      const onlineDevice = devices.find((d) => d.online);
+
       return {
         liveStatus,
         devices,
         selectedDeviceId: onlineDevice?.id ?? state.selectedDeviceId,
       };
     }),
-  updateDeviceStatus: (deviceId, online) =>
+
+  updateDeviceStatus: (deviceId, online, service) =>
     set((state) => ({
-      liveStatus: { ...state.liveStatus, [deviceId]: online },
+      liveStatus: {
+        ...state.liveStatus,
+        [deviceId]: online,
+      },
+
       devices: state.devices.map((d) =>
-        d.id === deviceId ? { ...d, isOnline: online } : d,
+        d.id === deviceId
+          ? {
+              ...d,
+              online,
+              service: service ?? d.service,
+            }
+          : d,
       ),
     })),
+
   setSelectedDevice: (id) => set({ selectedDeviceId: id }),
+
   fetchDevices: async () => {
     const res = await apiRequest<Device[]>("/devices");
-    const devices = res.data || [];
-    set({ devices });
-    let currentDeviceId = get().selectedDeviceId;
-    if (!currentDeviceId) {
-      currentDeviceId =
-        devices.find((d) => d.isOnline)?.id ?? devices[0]?.id ?? null;
-    }
-    set({ devices, selectedDeviceId: currentDeviceId });
-    return devices;
+    const fetchedDevices = res.data || [];
+
+    set((state) => {
+      const existingMap = new Map(state.devices.map((d) => [d.id, d]));
+
+      const devices = fetchedDevices.map((item) => ({
+        ...existingMap.get(item.id),
+        ...item,
+      }));
+
+      const currentDeviceId =
+        state.selectedDeviceId &&
+        devices.some((d) => d.id === state.selectedDeviceId)
+          ? state.selectedDeviceId
+          : (devices.find((d) => d.online)?.id ?? devices[0]?.id ?? null);
+
+      return {
+        devices,
+        selectedDeviceId: currentDeviceId,
+        liveStatus: {
+          ...state.liveStatus,
+          ...Object.fromEntries(devices.map((d) => [d.id, d.online ?? false])),
+        },
+      };
+    });
+
+    return get().devices;
   },
 }));

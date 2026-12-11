@@ -6,7 +6,8 @@
     "dev": "next dev",
     "build": "next build",
     "start": "next start",
-    "lint": "eslint"
+    "lint": "eslint",
+    "type": "npx tsc --noEmit"
   },
   "dependencies": {
     "@tabler/icons-react": "^3.52.0",

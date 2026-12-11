@@ -1,7 +1,8 @@
 "use client";
 
+import { useDeviceStore } from "@/store/device.store";
+import { Device } from "@/store/types/deviceStore.types";
 import { useState } from "react";
-import { Device, useDeviceStore } from "@/store/device.store";
 
 interface DeviceCardProps {
   device: Device;
@@ -17,7 +18,7 @@ export function DeviceCard({ device, onSelectDevice }: DeviceCardProps) {
     setTimeout(() => setCopied(false), 2000);
   };
 
-  const isOnline = device.isOnline ?? device.online ?? false;
+  const isOnline = device.online ?? false;
 
   const subtitle = isOnline
     ? device.ipAddress || "Connected"
