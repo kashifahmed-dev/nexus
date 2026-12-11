@@ -19,9 +19,9 @@ export const ExecutorAgentInit = (
     systemPrompt,
     tools: getTools(),
     models: options.models || [
-      "gemini-3.8-live",
       "qwen/qwen3.8-27b",
       "auto:fast",
+      "gemini-3.8-live",
       "auto:smart",
       "gemini-flash-lite-latest",
     ],
