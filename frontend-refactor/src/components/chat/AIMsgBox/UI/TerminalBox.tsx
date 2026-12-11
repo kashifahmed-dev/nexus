@@ -10,7 +10,7 @@ const formatValue = (value: unknown): string => {
   return String(value);
 };
 
-export const TerminalOutPut = ({ data }: { data: any }) => {
+export const TerminalOutPut = ({ data }: { data: TerminalDataType }) => {
   const [copied, setCopied] = useState(false);
 
   const parsedArray = useMemo<unknown[] | null>(() => {
