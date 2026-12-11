@@ -15,29 +15,6 @@ import {
 } from "@/store/types/chatStore.types";
 import { apiRequest } from "@/lib/api";
 
-interface DbExecution {
-  id: string;
-  toolName: string;
-  status: string;
-  summary: string;
-  durationMs?: number | null;
-  display?: WorkingOnDisplay | null;
-}
-
-interface DbMessage {
-  id: string;
-  role: "user" | "assistant";
-  content: string;
-  workSeconds?: number | null;
-  isAborted?: boolean;
-  executions?: DbExecution[];
-}
-
-interface DbChatSessionResponse {
-  id: string;
-  messages: DbMessage[];
-}
-
 export default function ChatView({
   sessionId = null,
 }: {
@@ -49,7 +26,6 @@ export default function ChatView({
     isWorking,
     setWorking,
     setActiveSession,
-    setMessages,
   } = useChatStore();
   //Device Store States
   const selectedDeviceId = useDeviceStore((s) => s.selectedDeviceId);
@@ -98,61 +74,7 @@ export default function ChatView({
       sessionId: activeSessionId ?? undefined,
     });
   };
-  useEffect(() => {
-    if (!sessionId) return;
-    if ((messagesBySession[sessionId]?.length ?? 0) > 0) return;
 
-    const loadChat = async () => {
-      try {
-        const res = await apiRequest<DbChatSessionResponse>(
-          `/chat/${sessionId}`,
-          { method: "GET" },
-        );
-        if (!res.success || !res.data?.messages) return;
-
-        const mapped: ChatMessage[] = res.data.messages.map((m) =>
-          m.role === "user"
-            ? {
-                id: m.id,
-                role: "user",
-                content: m.content,
-                sessionId,
-                status: "success",
-              }
-            : {
-                id: m.id,
-                role: "assistant",
-                content: m.content,
-                sessionId,
-                stage: m.isAborted ? "aborted" : "completed",
-                workSeconds: m.workSeconds ?? 0,
-                executions: (m.executions ?? []).map((e) => {
-                  const status: WorkingOnStepStatus =
-                    e.status === "completed"
-                      ? "success"
-                      : e.status === "failed"
-                        ? "error"
-                        : "running";
-                  return {
-                    stepId: e.id,
-                    toolName: e.toolName,
-                    status,
-                    label: e.summary,
-                    durationMs: e.durationMs ?? undefined,
-                    display: e.display ?? undefined,
-                  };
-                }),
-              },
-        );
-
-        setMessages(sessionId, mapped);
-      } catch (error) {
-        console.error("Failed to load chat history:", error);
-      }
-    };
-
-    loadChat();
-  }, [sessionId]);
   return (
     <main className="flex-1 min-w-0 h-full flex flex-col overflow-hidden">
       <div className="flex-1 overflow-y-auto px-4 sm:px-6 py-6">
