@@ -140,18 +140,26 @@ export interface WSStoppedResponseMsg {
   sessionId: string;
 }
 
+export type Device = {
+  id: string;
+  hasPin: boolean;
+  deviceName?: string;
+  name?: string;
+  ipAddress?: string;
+  isOnline?: boolean;
+  online?: boolean;
+  isConnected?: boolean;
+  isUnlocked?: boolean;
+  unlockedUntil?: number | null;
+  service?: boolean;
+  lastSeen?: string;
+};
 /**
  * Complete registry of registered companion devices dispatched on connection or device list request.
  */
 export interface WSDeviceListMsg {
   type: "device_list";
-  devices: Array<{
-    id: string;
-    deviceName: string;
-    online: boolean;
-    service: boolean;
-    ipAddress?: string;
-  }>;
+  devices: Array<Device>;
 }
 
 /**

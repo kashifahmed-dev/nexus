@@ -3,10 +3,16 @@ import { apiRequest } from "@/lib/api";
 
 export type Device = {
   id: string;
-  deviceName: string;
-  secretHash: string;
-  isOnline: boolean;
+  hasPin: boolean;
+  deviceName?: string;
+  name?: string;
+  ipAddress?: string;
+  isOnline?: boolean;
+  online?: boolean;
+  isConnected?: boolean;
+  isUnlocked?: boolean;
   unlockedUntil?: number | null;
+  service?: boolean;
   lastSeen?: string;
 };
 
@@ -15,7 +21,7 @@ type DeviceState = {
   selectedDeviceId: string | null;
   liveStatus: Record<string, boolean>;
   setSelectedDevice: (id: string | null) => void;
-  syncDeviceList: (list: Array<{ id: string; online: boolean }>) => void;
+  syncDeviceList: (list: Device[]) => void;
   updateDeviceStatus: (deviceId: string, online: boolean) => void;
   fetchDevices: () => Promise<Device[]>;
 };
@@ -28,12 +34,32 @@ export const useDeviceStore = create<DeviceState>((set, get) => ({
     set((state) => {
       const liveStatus = { ...state.liveStatus };
       for (const item of list) {
-        liveStatus[item.id] = item.online;
+        const status = item.online ?? item.isOnline ?? false;
+        liveStatus[item.id] = status;
       }
-      const devices = state.devices.map((d) => ({
-        ...d,
-        isOnline: liveStatus[d.id] ?? d.isOnline,
-      }));
+
+      const existingMap = new Map(state.devices.map((d) => [d.id, d]));
+      const devices: Device[] = list.map((item) => {
+        const existing = existingMap.get(item.id);
+        const status =
+          item.online ?? item.isOnline ?? existing?.isOnline ?? false;
+
+        return {
+          ...existing,
+          ...item,
+          deviceName:
+            item.deviceName ??
+            item.name ??
+            existing?.deviceName ??
+            "Nexus Device",
+          isOnline: status,
+          online: status,
+          isUnlocked: item.isUnlocked ?? existing?.isUnlocked ?? false,
+          unlockedUntil: item.unlockedUntil ?? existing?.unlockedUntil ?? null,
+          service: item.service ?? existing?.service ?? false,
+        };
+      });
+
       const onlineDevice = devices.find((d) => d.isOnline);
       return {
         liveStatus,

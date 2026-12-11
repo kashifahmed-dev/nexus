@@ -12,6 +12,7 @@ import {
   deviceClients,
   pendingTasks,
 } from "../../stores/ws.store.js";
+import { CheckSudoStatus } from "../auth/sudo.service.js";
 
 export class WebSocketService {
   private static wss: WebSocketServer;
@@ -205,22 +206,29 @@ export class WebSocketService {
       });
 
       const userOnlineDevices = deviceClients.get(userId);
-
-      return devices.map((d) => {
-        const liveDevice = userOnlineDevices?.get(d.id);
-        const isOnline =
-          !!liveDevice && liveDevice.ws.readyState === WebSocket.OPEN;
-
-        return {
-          id: d.id,
-          deviceName: d.deviceName || "Nexus Device",
-          name: d.deviceName || "Nexus Device",
-          online: isOnline,
-          isConnected: isOnline,
-          ipAddress: liveDevice?.IpAddress || "",
-          service: liveDevice?.isService ?? false,
-        };
-      });
+      return await Promise.all(
+        devices.map(async (d) => {
+          const liveDevice = userOnlineDevices?.get(d.id);
+          const isOnline =
+            !!liveDevice && liveDevice.ws.readyState === WebSocket.OPEN;
+          const deviceStatus = await CheckSudoStatus(userId, d.id);
+          const unlockedUntil = deviceStatus.data?.remainingSeconds;
+          const isUnlocked = deviceStatus.data?.isUnlocked;
+          const hasPin = d.secretHash ? true : false;
+          return {
+            id: d.id,
+            deviceName: d.deviceName || "Nexus Device",
+            name: d.deviceName || "Nexus Device",
+            online: isOnline,
+            isConnected: isOnline,
+            isUnlocked,
+            unlockedUntil,
+            ipAddress: liveDevice?.IpAddress || "",
+            service: liveDevice?.isService ?? false,
+            hasPin,
+          };
+        }),
+      );
     } catch (err) {
       console.error("[GetDevices ERROR]:", err);
       return [];

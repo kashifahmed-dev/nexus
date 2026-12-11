@@ -102,7 +102,7 @@ export default function ChatLayout({
     fetchDevices().then((devices) => {
       if (devices.length === 0) {
         router.push("/device-setup");
-      } else if (devices.some((d) => !d.secretHash)) {
+      } else if (devices.some((d) => !d.hasPin)) {
         router.push("/device-setup?step=pin");
       }
     });
