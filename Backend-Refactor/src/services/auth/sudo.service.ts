@@ -132,6 +132,13 @@ const UnlockDeviceSudo = async (
   }
 };
 
+type DeviceStatusData = {
+  deviceId: string;
+  isUnlocked: boolean;
+  remainingSeconds: number;
+  expiresAt: number | null;
+};
+
 /**
  * Check if a device is currently unlocked in Redis and get remaining TTL seconds.
  * @param userId
@@ -140,7 +147,7 @@ const UnlockDeviceSudo = async (
 const CheckSudoStatus = async (
   userId: string,
   deviceId: string,
-): Promise<ReturnPayload> => {
+): Promise<ReturnPayload<DeviceStatusData | null>> => {
   try {
     if (!userId || !deviceId) {
       throw new Error("User ID and Device ID are required!");
