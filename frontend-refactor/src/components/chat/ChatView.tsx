@@ -7,13 +7,6 @@ import InputSendBox from "@/components/chat/UI/InputSendBox";
 import { wsService } from "@/services/websocket/ws.service";
 import { useDeviceStore } from "@/store/device.store";
 import { useChatStore } from "@/store/chatData.store";
-import {
-  ChatMessage,
-  UserMessage,
-  WorkingOnDisplay,
-  WorkingOnStepStatus,
-} from "@/store/types/chatStore.types";
-import { apiRequest } from "@/lib/api";
 
 export default function ChatView({
   sessionId = null,
