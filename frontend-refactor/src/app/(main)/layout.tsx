@@ -18,6 +18,7 @@ export default function MainLayout({
     if (token) {
       wsService.connect();
       const offList = wsService.on("device_list", (payload) => {
+        console.log(payload.devices);
         useDeviceStore.getState().syncDeviceList(payload.devices);
       });
       const offStatus = wsService.on("device_status", (payload) => {
