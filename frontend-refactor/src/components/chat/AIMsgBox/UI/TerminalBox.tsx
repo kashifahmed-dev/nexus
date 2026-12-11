@@ -79,7 +79,7 @@ export const TerminalOutPut = ({ data }: { data: TerminalDataType }) => {
                 return (
                   <li
                     key={index}
-                    className="rounded-md bg-white/[0.02] px-2.5 py-1.5 border border-white/[0.04]"
+                    className="rounded-md bg-white/2 px-2.5 py-1.5 border border-white/4"
                   >
                     {isPlainObject ? (
                       <div className="flex flex-col gap-0.5">
@@ -110,7 +110,7 @@ export const TerminalOutPut = ({ data }: { data: TerminalDataType }) => {
             </ul>
           )
         ) : (
-          <pre className="whitespace-pre-wrap break-words">
+          <pre className="whitespace-pre-wrap wrap-break-word">
             {data.output || "No output"}
           </pre>
         )}
