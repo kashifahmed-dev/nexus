@@ -14,7 +14,7 @@ export class ClientSession extends BaseWSSession {
   protected override async onMessage(data: any): Promise<void> {
     try {
       const parsed = JSON.parse(data.toString());
-      console.log(parsed);
+
       const handler =
         frontendActionHandlers[
           parsed.type as keyof typeof frontendActionHandlers

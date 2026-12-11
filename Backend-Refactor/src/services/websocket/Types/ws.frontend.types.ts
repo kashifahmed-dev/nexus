@@ -171,11 +171,9 @@ export interface WSDeviceStatusMsg {
     id: string;
     deviceName: string;
     ipAddress?: string;
-    userId?: string;
-    isService?: boolean;
+    service?: boolean;
   };
   online: boolean;
-  service?: boolean;
   status?: "online" | "offline" | "reconnecting";
 }
 

@@ -54,10 +54,9 @@ const handleDeviceStatus = (
       id: clientDevice.deviceId,
       deviceName: clientDevice.deviceName,
       ipAddress: clientDevice.IpAddress,
-      isService: clientDevice.isService,
+      service: clientDevice.isService,
     },
     online: true,
-    service: clientDevice.isService,
   });
 };
 

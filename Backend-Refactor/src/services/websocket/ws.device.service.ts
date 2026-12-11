@@ -54,11 +54,9 @@ export class ClientDeviceSession extends BaseWSSession {
         id: this.deviceId,
         deviceName: this.deviceName,
         ipAddress: this.IpAddress,
-        userId: this.userId,
-        isService: this.isService,
+        service: this.isService,
       },
       online: true,
-      service: this.isService,
     });
   }
   protected override async onMessage(data: any) {
@@ -109,11 +107,9 @@ export class ClientDeviceSession extends BaseWSSession {
                 id: this.deviceId,
                 deviceName: this.deviceName,
                 ipAddress: this.IpAddress,
-                userId: this.userId,
-                isService: this.isService,
+                service: this.isService,
               },
               online: false,
-              service: this.isService,
               status: hasPending ? "reconnecting" : "offline",
             });
           }, 2000),

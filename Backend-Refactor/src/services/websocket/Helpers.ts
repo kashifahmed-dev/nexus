@@ -77,12 +77,12 @@ export const registerDevice = async (
       JSON.stringify({ deviceId, deviceName }),
       { ex: 300 },
     );
-    const devices = await WebSocketService.GetDevices(userId);
     WebSocketService.sendToClient(userId, {
       type: "device_paired",
       deviceId,
       deviceName,
     });
+    const devices = await WebSocketService.GetDevices(userId);
     WebSocketService.sendToClient(userId, {
       type: "device_list",
       devices,

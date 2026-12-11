@@ -10,6 +10,7 @@ import { AuthRequest } from "../middlewares/auth/user.auth.js";
 import { ResetDeviceSecret } from "../../DB/Device.db.js";
 import { prisma } from "../../DB/connect.db.js";
 import redis from "../../DB/redis.db.js";
+import { WebSocketService } from "../../services/websocket/websocket.main.service.js";
 
 export const checkPairingStatusHandler = async (
   req: AuthRequest,
@@ -112,10 +113,10 @@ export const getPairingCodeHandler = async (
  * @returns
  */
 export const listDevicesHandler = async (req: AuthRequest, res: Response) => {
-  const user = await GetUserById(req.userId!, true);
-  return normalResponse(res, user.success ? 200 : 404, {
-    success: user.success,
-    data: user.data?.devices || [],
-    msg: user.msg,
+  const devices = await WebSocketService.GetDevices(req.userId!);
+  return normalResponse(res, 200, {
+    success: true,
+    data: devices || [],
+    msg: "successfully fetched the Devices of the user",
   });
 };

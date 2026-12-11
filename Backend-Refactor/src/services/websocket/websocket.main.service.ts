@@ -3,7 +3,7 @@ import { Server } from "http";
 import { randomUUID } from "crypto";
 import { ClientDeviceSession } from "./ws.device.service.js";
 import { AuthenticateDevice, registerDevice } from "./Helpers.js";
-import { ClientOutboundPayload } from "./Types/ws.frontend.types.js";
+import { ClientOutboundPayload, Device } from "./Types/ws.frontend.types.js";
 import { IncomingWSPayload } from "./Types/ws.server.types.js";
 import { verifyToken } from "../auth/jwt.service.js";
 import { prisma } from "../../DB/connect.db.js";
@@ -199,7 +199,10 @@ export class WebSocketService {
     }
   }
 
-  public static async GetDevices(userId: string, deviceId?: string) {
+  public static async GetDevices(
+    userId: string,
+    deviceId?: string,
+  ): Promise<Device[]> {
     try {
       const devices = await prisma.device.findMany({
         where: deviceId ? { id: deviceId, userId } : { userId },
