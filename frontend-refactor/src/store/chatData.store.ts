@@ -1,12 +1,33 @@
 import { create } from "zustand";
-import { ChatState } from "./types/chatStore.types";
+import { ChatSession, ChatState } from "./types/chatStore.types";
+import { apiRequest } from "@/lib/api";
 
 export const useChatStore = create<ChatState>((set) => ({
   activeSessionId: null,
   messagesBySession: {},
   isWorking: false,
   pendingMessage: null,
+  sessions: [],
 
+  fetchChatSessions: async () => {
+    try {
+      const res = await apiRequest<ChatSession[]>("/chat/sessions", {
+        method: "GET",
+      });
+      if (!res.success || !res.data) return;
+
+      const sessions = res.data.map((s) => ({
+        id: s.id,
+        title: s.title,
+      }));
+
+      set({ sessions });
+      return;
+    } catch (error) {
+      console.error("Failed to fetch chat sessions:", error);
+      return;
+    }
+  },
   upsertLiveStep: (sessionId, step) =>
     set((state) => {
       const list = state.messagesBySession[sessionId] ?? [];

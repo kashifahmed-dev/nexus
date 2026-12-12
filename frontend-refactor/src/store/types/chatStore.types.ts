@@ -30,13 +30,15 @@ export interface AIChatMessage {
   executions?: WorkingOnStep[]; // WOrking on step Typelater after normal text message connection setup
 }
 export type ChatMessage = UserMessage | AIChatMessage;
-
+export type ChatSession = { id: string; title: string };
 export interface ChatState {
   activeSessionId: string | null;
   messagesBySession: Record<string, ChatMessage[]>;
   isWorking: boolean;
   pendingMessage: UserMessage | null;
+  sessions: ChatSession[];
 
+  fetchChatSessions: () => Promise<void>;
   upsertLiveStep: (sessionId: string, step: WorkingOnStep) => void;
   finalizeAIMessage: (
     sessionId: string,
