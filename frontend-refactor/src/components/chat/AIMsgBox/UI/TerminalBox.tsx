@@ -1,4 +1,7 @@
-import { TerminalDataType } from "@/components/Types/AIMsgBoxTypes";
+import {
+  GeneralToolType,
+  TerminalDataType,
+} from "@/components/Types/AIMsgBoxTypes";
 import { IconChevronDown, IconChevronRight } from "@tabler/icons-react";
 import { Check, Copy, TerminalIcon } from "lucide-react";
 import { useMemo, useState } from "react";
@@ -10,7 +13,11 @@ const formatValue = (value: unknown): string => {
   return String(value);
 };
 
-export const TerminalOutPut = ({ data }: { data: TerminalDataType }) => {
+export const TerminalOutPut = ({
+  data,
+}: {
+  data: TerminalDataType | GeneralToolType;
+}) => {
   const [copied, setCopied] = useState(false);
 
   const parsedArray = useMemo<unknown[] | null>(() => {

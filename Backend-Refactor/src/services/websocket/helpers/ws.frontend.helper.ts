@@ -68,6 +68,7 @@ import { WSChatSendPayload } from "../Types/ws.frontend.types.js";
 import { CallNexus } from "../../../AI/nexus.main.js";
 import { WorkingOnStore } from "../../../stores/workingonStore.store.js";
 import { createChatSession } from "../../../DB/chatSession.db.js";
+import { CheckSudoStatus } from "../../auth/sudo.service.js";
 
 const handleChatSend = async (
   clientFE: ClientSession,
@@ -75,7 +76,7 @@ const handleChatSend = async (
 ) => {
   const { content, deviceId } = payload;
   let targetSessionId = payload.sessionId;
-
+  console.log("Chat Send Content: ", payload);
   // Validate device is selected & online
   if (!deviceId) {
     clientFE.send({
@@ -88,7 +89,18 @@ const handleChatSend = async (
     });
     return;
   }
-
+  const currentLockStatus = await CheckSudoStatus(clientFE.userId, deviceId);
+  if (!currentLockStatus.data?.isUnlocked) {
+    clientFE.send({
+      type: "ai_done",
+      sessionId: targetSessionId || "",
+      stage: "aborted",
+      reply: "Please Unlock 🔓 the Device to Start Executions on it.",
+      workSeconds: 0,
+      isAborted: true,
+    });
+    return;
+  }
   const userDevices = deviceClients.get(clientFE.userId);
   const targetDevice = userDevices?.get(deviceId);
   if (!targetDevice || targetDevice.ws.readyState !== 1) {

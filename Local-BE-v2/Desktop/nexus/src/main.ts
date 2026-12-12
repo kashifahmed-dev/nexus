@@ -61,12 +61,14 @@ const createWindow = () => {
   const isHidden = process.argv.includes("--hidden");
   const win = new BrowserWindow({
     show: !isHidden,
-    width: 720,
-    height: 580,
-    maxWidth: 800,
-    minWidth: 700,
-    minHeight: 500,
-    maxHeight: 700,
+    width: 960,
+    height: 740,
+    minWidth: 820,
+    maxWidth: 960,
+    minHeight: 680,
+    maxHeight: 740,
+    maximizable: false,
+
     icon: appIcon,
     webPreferences: {
       devTools: !app.isPackaged,

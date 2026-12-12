@@ -77,7 +77,6 @@ export const VerifyOtpForm = ({
         },
       },
     );
-    console.log(res);
 
     if (!res.success) {
       onError(res.msg || "Invalid verification code");

@@ -29,7 +29,6 @@ const ParingCodeForm = ({
 
   const handleCopy = () => {
     if (pairingCode.includes("-")) return;
-    console.log(pairingCode);
     navigator.clipboard.writeText(pairingCode);
     setCopied(true);
     setTimeout(() => setCopied(false), 2000);

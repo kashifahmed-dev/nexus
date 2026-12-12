@@ -7,6 +7,21 @@ export type TerminalDataType = {
   output?: string;
   exitCode?: number;
   truncated?: boolean;
+
+  toolName?: string; // e.g. "launch_app", "search", "system_info", or future MCP tools
+  summary?: string; // 1-line heading in row
+  details?: Record<string, string | number | boolean>; // input args
+};
+export type GeneralToolType = {
+  kind: "tool";
+  command?: string;
+  output?: string;
+  exitCode?: number;
+  truncated?: boolean;
+
+  toolName?: string; // e.g. "launch_app", "search", "system_info", or future MCP tools
+  summary?: string; // 1-line heading in row
+  details?: Record<string, string | number | boolean>; // input args
 };
 export type SourcesType = {
   kind: "sources";
@@ -34,13 +49,6 @@ export type toolNames =
   | "task_log"
   | "task_input"
   | "task_kill";
-export type GeneralToolType = {
-  kind: "tool";
-  toolName?: string; // e.g. "launch_app", "search", "system_info", or future MCP tools
-  summary: string; // 1-line heading in row
-  details?: Record<string, string | number | boolean>; // input args
-  output?: string; // optional expandable multi-line result
-};
 export type WorkingOnDisplay =
   | ThinkingDataType
   | TerminalDataType

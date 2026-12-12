@@ -100,12 +100,13 @@ const SendMsg = ({ sendingUrl }: { sendingUrl?: string }) => {
   }, [router]);
 
   const handleSendMsg = async (isStop?: boolean) => {
+    // const deviceSelected = devices.find((d) => d.id === selectedDeviceId);
+    // console.log("SelectedDevice: ", deviceSelected);
     const actualMessage = msg.trim();
     if (isStop) {
       if (!sessionId || isStopping) return;
       setIsStopping(true);
       useChat.getState().setWorkingOn("⏹️ Stopping execution...");
-
 
       sendWsJson({
         type: "stop_ai",
@@ -139,7 +140,6 @@ const SendMsg = ({ sendingUrl }: { sendingUrl?: string }) => {
     } catch (err) {
       console.error(err);
       setIsSending(false);
-
     }
   };
   const [isModelSelectOpen, setIsModelSelectOpen] = useState<boolean>(false);
@@ -330,7 +330,13 @@ const SendMsg = ({ sendingUrl }: { sendingUrl?: string }) => {
                 ? "bg-rose-500/90 hover:bg-rose-600 hover:shadow-rose-500/40"
                 : "bg-gradient-to-r from-brand to-brand-hover hover:shadow-brand/40"
             }`}
-            title={isStopping ? "Stopping..." : isWorking ? "Stop execution" : "Send message"}
+            title={
+              isStopping
+                ? "Stopping..."
+                : isWorking
+                  ? "Stop execution"
+                  : "Send message"
+            }
           >
             {isDisabled ? (
               isStopping ? (
@@ -343,8 +349,6 @@ const SendMsg = ({ sendingUrl }: { sendingUrl?: string }) => {
               <SendHorizonal className="h-5 w-5" />
             )}
           </button>
-
-          
         </div>
 
         <div className="flex items-center justify-between px-2 pt-1.5 text-[11px] text-zinc-400">

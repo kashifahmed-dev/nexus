@@ -205,30 +205,5 @@ const ResetDeviceSecret = async (
   }
 };
 
-// const test = async () => {
-//   const userId = "e4db8759-0817-4cbb-aa0d-1ac037e43dea";
-//   const pin = "1234";
-
-//   console.log("--- 1. CREATING DEVICE ---");
-//   const created = await CreateDevice(userId, pin, "Kashif-Main-Rig");
-//   console.log(created);
-
-//   if (!created.success || !created.data) return;
-//   const { device, jwt_token } = created.data;
-
-//   console.log("\n--- 2. AUTHENTICATING COMPANION (JWT) ---");
-//   const auth = await AuthDevice(jwt_token);
-//   console.log(auth);
-
-//   console.log("\n--- 3. UNLOCKING DEVICE (PIN VERIFY) ---");
-//   const unlock = await UnlockDevice(device.id, userId, pin);
-//   console.log(unlock);
-
-//   console.log("\n--- 4. REMOVE DEVICE ---");
-//   const remove = await RemoveDevice(device.id, userId, pin);
-//   console.log(remove);
-// };
-
-// test();
 export { AuthDevice, RemoveDevice, CreateDevice, ResetDeviceSecret };
 export type { ReturnPayload };

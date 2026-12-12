@@ -25,16 +25,13 @@ class WebSocketClient {
     this.ws = new WebSocket(url);
 
     this.ws.onopen = () => {
-      console.log(
-        "Authenticating wtih server with token: " + token.slice(0, 10) + " ...",
-      );
       this.send({ type: "auth", token });
     };
 
     this.ws.onmessage = (event) => {
       try {
         const payload: WSInboundEvent = JSON.parse(event.data);
-        console.log(payload);
+
         const callbacks = this.listeners.get(payload.type);
         if (callbacks) {
           callbacks.forEach((cb) => cb(payload));
@@ -78,7 +75,6 @@ class WebSocketClient {
   }
 
   public disconnect(shouldReconnect: boolean) {
-    console.log("websocket disconnected");
     this.shouldRestart = shouldReconnect;
     if (this.reconnectTimer) clearTimeout(this.reconnectTimer);
     if (this.ws) this.ws.close();

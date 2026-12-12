@@ -208,24 +208,24 @@ export class Agent {
 
     const currentStack = [...callStack, this.name];
 
-    // 🛡️ 1. Max Delegation Depth Guard (Max 4 levels)
+    //  Max Delegation Depth Guard (Max 4 levels)
     if (currentStack.length >= 4) {
       // console.warn(
-      //   `🛑 [MAX DEPTH REACHED] Delegation depth is ${currentStack.length} (max: 4). Stack: [${currentStack.join(" -> ")}]`,
+      //   `[MAX DEPTH REACHED] Delegation depth is ${currentStack.length} (max: 4). Stack: [${currentStack.join(" -> ")}]`,
       // );
       return `Error: Maximum delegation depth of 4 reached in chain [${currentStack.join(" -> ")}]. Complete the task using your own tools without further delegation.`;
     }
 
-    // 🛡️ 2. Cycle Guard: Prevent circular delegation
+    //  Cycle Guard: Prevent circular delegation
     if (callStack.includes(targetSubAgent.name)) {
       // console.warn(
-      //   `🛑 [CYCLE BLOCKED] '${this.name}' tried to re-call ancestor '${targetSubAgent.name}'.`,
+      //   ` [CYCLE BLOCKED] '${this.name}' tried to re-call ancestor '${targetSubAgent.name}'.`,
       // );
       return `Error: Circular delegation blocked! '${targetSubAgent.name}' is already an active caller in the stack [${currentStack.join(" -> ")}]. Complete the work using your own available tools.`;
     }
 
     // console.log(
-    //   `🤖 [SUB-AGENT HANDOFF] Delegating to '${targetSubAgent.name}'...`,
+    //   ` [SUB-AGENT HANDOFF] Delegating to '${targetSubAgent.name}'...`,
     // );
 
     const subRequest =
@@ -237,7 +237,7 @@ export class Agent {
           JSON.stringify(toolCall.args);
     const subGoal = toolCall.args?.goal || subRequest;
 
-    // 🛡️ 3. Try/Catch + Signal Forwarding
+    // 3. Try/Catch + Signal Forwarding
     try {
       const subResult = await targetSubAgent.workLoop({
         request: subRequest,

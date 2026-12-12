@@ -18,7 +18,7 @@ import {
   IconPlus,
 } from "@tabler/icons-react";
 import { Device } from "@/store/types/deviceStore.types";
-import { ChatSession } from "@/store/types/chatStore.types";
+
 import { useAuthStore } from "@/store/userData.store";
 
 export interface SidebarChatSession {
@@ -240,7 +240,7 @@ export default function Sidebar({
       await onReloadChat();
     };
     loadChats();
-  }, [token, _hasHydrated]);
+  }, [token, _hasHydrated, onReloadChat]);
   return (
     <aside className="flex h-full w-65 shrink-0 flex-col overflow-hidden border-r border-brand-border/40 bg-brand-surface px-2.5 py-3 text-white">
       {/* HEADER */}

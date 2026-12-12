@@ -42,6 +42,7 @@ export default function ChatLayout({
   children: React.ReactNode;
 }) {
   const { token, _hasHydrated } = useAuthStore();
+
   const router = useRouter();
   const fetchDevices = useDeviceStore((state) => state.fetchDevices);
   const activeSessionId = useChatStore((state) => state.activeSessionId);
@@ -56,7 +57,7 @@ export default function ChatLayout({
     const offUser = wsService.on("new_user_message", (payload) => {
       const store = useChatStore.getState();
       const wasNewChat = store.activeSessionId === null;
-
+      useChatStore.getState().fetchChatSessions();
       store.confirmUserMessage(payload.sessionId, {
         id: `u-${Date.now()}`,
         role: "user",

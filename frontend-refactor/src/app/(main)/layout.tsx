@@ -9,11 +9,11 @@ import Sidebar from "@/components/Sidebar";
 import { useChatStore } from "@/store/chatData.store";
 
 function SidebarGuard() {
-  const pathname = usePathname();
-  if (pathname?.startsWith("/auth")) return null;
   const { devices, selectedDeviceId, setSelectedDevice } = useDeviceStore();
   const { activeSessionId, fetchChatSessions, sessions } = useChatStore();
   const router = useRouter();
+  const pathname = usePathname();
+  if (pathname?.startsWith("/auth")) return null;
   return (
     <Sidebar
       devices={devices}
@@ -36,13 +36,17 @@ function SidebarGuard() {
   );
 }
 
-export default function MainLayout({ children }: { children: React.ReactNode }) {
+export default function MainLayout({
+  children,
+}: {
+  children: React.ReactNode;
+}) {
   const { token, _hasHydrated } = useAuthStore();
   const router = useRouter();
 
   useEffect(() => {
     if (!token && _hasHydrated) router.push("/auth/login");
-  }, [token, _hasHydrated]);
+  }, [router, token, _hasHydrated]);
 
   useEffect(() => {
     if (!_hasHydrated) return;
