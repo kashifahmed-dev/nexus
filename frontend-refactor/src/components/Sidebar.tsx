@@ -1,7 +1,7 @@
 "use client";
 "use client";
 
-import React, { useState } from "react";
+import React, { useEffect, useState } from "react";
 import {
   IconSearch,
   IconLayoutSidebarLeftCollapse,
@@ -18,6 +18,8 @@ import {
   IconPlus,
 } from "@tabler/icons-react";
 import { Device } from "@/store/types/deviceStore.types";
+import { ChatSession } from "@/store/types/chatStore.types";
+import { useAuthStore } from "@/store/userData.store";
 
 export interface SidebarChatSession {
   id: string;
@@ -33,10 +35,10 @@ interface SidebarProps {
   onDeviceSelect?: (device: Device) => void;
   onDeviceLockToggle?: (device: Device) => void;
   onDeviceSettings?: (device: Device) => void;
+  onReloadChat: () => Promise<void>;
   onNewChat?: () => void;
   onNavigate?: (page: string) => void;
   onOpenChat?: (chatId: string) => void;
-  onReloadChat?: () => Promise<void>;
   onSearch?: () => void;
   onToggleCollapse?: () => void;
 }
@@ -219,6 +221,7 @@ export default function Sidebar({
   const [internalSelectedId, setInternalSelectedId] = useState(
     selectedDeviceId ?? devices[0]?.id ?? "",
   );
+  const { token, _hasHydrated } = useAuthStore();
 
   const activeId = selectedDeviceId ?? internalSelectedId;
   const selectedDevice = devices.find((d) => d.id === activeId);
@@ -231,7 +234,13 @@ export default function Sidebar({
   const navigate = (page: string) => {
     onNavigate?.(page);
   };
-
+  useEffect(() => {
+    const loadChats = async () => {
+      if (!token || !_hasHydrated) return;
+      await onReloadChat();
+    };
+    loadChats();
+  }, [token, _hasHydrated]);
   return (
     <aside className="flex h-full w-65 shrink-0 flex-col overflow-hidden border-r border-brand-border/40 bg-brand-surface px-2.5 py-3 text-white">
       {/* HEADER */}
