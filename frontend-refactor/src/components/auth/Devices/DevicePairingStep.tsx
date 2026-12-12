@@ -16,7 +16,10 @@ const ParingCodeForm = ({
 }) => {
   const [deviceName, setDeviceName] = useState("");
   const [copied, setCopied] = useState(false);
-  const hasCode = Boolean(pairingCode) && !pairingCode?.includes("-");
+  const hasCode =
+    typeof pairingCode === "string" &&
+    pairingCode.length > 0 &&
+    !pairingCode.includes("-");
   const [generating, setGenerating] = useState(false);
   const [initialWaitDone, setInitialWaitDone] = useState(false);
 
