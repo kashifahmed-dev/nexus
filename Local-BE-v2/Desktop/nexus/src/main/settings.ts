@@ -43,6 +43,7 @@ export const loadSettings = () => {
   }
   // applying settings
   currentSettings = merged;
+  applyLoginItemSettings(currentSettings);
 };
 
 export const applyLoginItemSettings = (settings: NexusSettings) => {
