@@ -4,6 +4,7 @@ import {
   checkPairingStatusHandler,
   getPairingCodeHandler,
   listDevicesHandler,
+  lockDeviceHandler,
   setDevicePinHandler,
   unlockDeviceHandler,
 } from "../handlers/device.handler.js";
@@ -21,6 +22,7 @@ router.post(
 router.get("/pairing-status", userAuth, checkPairingStatusHandler);
 router.post("/pin", userAuth, setDevicePinHandler);
 router.post("/unlock-device", userAuth, unlockDeviceHandler);
+router.post("/lock-device", userAuth, lockDeviceHandler);
 router.get("/", userAuth, listDevicesHandler);
 
 export default router;
