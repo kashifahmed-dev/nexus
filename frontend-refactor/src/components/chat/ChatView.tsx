@@ -50,17 +50,17 @@ export default function ChatView({
     const content = input.trim();
     const device = devices.find((d) => d.id === activeDeviceId);
     console.log(device);
-    if (!device?.isUnlocked) {
-      setPendingMessage({
-        id: `u-${Date.now()}`,
-        role: "user",
-        content,
-        sessionId: activeSessionId,
-        status: "error",
-        error: "Device is Currently Locked",
-      });
-      return;
-    }
+    // if (!device?.isUnlocked) {
+    //   setPendingMessage({
+    //     id: `u-${Date.now()}`,
+    //     role: "user",
+    //     content,
+    //     sessionId: activeSessionId,
+    //     status: "error",
+    //     error: "Device is Currently Locked",
+    //   });
+    //   return;
+    // }
     if (!content || isWorking) return;
     setPendingMessage({
       id: `u-${Date.now()}`,

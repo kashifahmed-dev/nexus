@@ -39,11 +39,16 @@ const NAV_LINKS: NavLinkItem[] = [
 ];
 
 export type NavBarProps = {
+  sidebarCollapsed?: boolean;
   onToggleLeftSidebar?: () => void;
   onToggleRightPanel?: () => void;
 };
 
-const NavBar = ({ onToggleLeftSidebar, onToggleRightPanel }: NavBarProps) => {
+const NavBar = ({
+  sidebarCollapsed,
+  onToggleLeftSidebar,
+  onToggleRightPanel,
+}: NavBarProps) => {
   const pathname = usePathname();
   const [mobileOpen, setMobileOpen] = useState(false);
 
@@ -59,28 +64,30 @@ const NavBar = ({ onToggleLeftSidebar, onToggleRightPanel }: NavBarProps) => {
     <header className="w-full shrink-0 z-50 backdrop-blur-xl bg-brand-base/80 border-b border-white/[0.06]">
       <div className="w-full px-4 sm:px-6 h-14 flex items-center justify-between gap-4">
         <div className="flex items-center gap-3">
-          <Link href="/" className="flex items-center gap-2.5 group">
-            <Image
-              width={26}
-              height={26}
-              unoptimized
-              src="https://i.ibb.co/NgXjccp7/Neon-Purple-Orbital-N-Emblem.png"
-              alt="Nexus Logo"
-              className="transition-transform group-hover:scale-105"
-            />
-            {!isChatPage && (
+          {(isLanding || isAuthPage) && (
+            <Link href="/" className="flex items-center gap-2.5 group">
+              <Image
+                width={26}
+                height={26}
+                unoptimized
+                src="https://i.ibb.co/NgXjccp7/Neon-Purple-Orbital-N-Emblem.png"
+                alt="Nexus Logo"
+                className="transition-transform group-hover:scale-105"
+              />
               <span className="font-shoulders font-bold text-xl tracking-wider text-brand-glow group-hover:text-white transition-colors">
                 NEXUS
               </span>
-            )}
-          </Link>
+            </Link>
+          )}
 
-          {isChatPage && (
+          {!isLanding && !isAuthPage && onToggleLeftSidebar && (
             <button
               type="button"
               onClick={onToggleLeftSidebar}
-              aria-label="Toggle chat sessions sidebar"
-              className="w-9 h-9 rounded-lg flex items-center justify-center text-white/70 hover:text-white hover:bg-white/[0.06] transition-colors cursor-pointer"
+              aria-label={
+                sidebarCollapsed ? "Expand sidebar" : "Collapse sidebar"
+              }
+              className="md:hidden w-9 h-9 rounded-lg flex items-center justify-center text-white/70 hover:text-white hover:bg-white/[0.06] transition-colors cursor-pointer"
             >
               <IconLayoutSidebar size={18} stroke={1.8} />
             </button>
@@ -97,7 +104,7 @@ const NavBar = ({ onToggleLeftSidebar, onToggleRightPanel }: NavBarProps) => {
                   href={item.href}
                   className={`flex items-center gap-2 px-4 py-1.5 rounded-full text-xs font-medium transition-all ${
                     active
-                      ? "bg-brand/25 texrett-white border border-brand/45 shadow-sm shadow-purple-950/60"
+                      ? "bg-brand/25 text-white border border-brand/45 shadow-sm shadow-purple-950/60"
                       : "text-white/60 hover:text-white hover:bg-white/[0.05] border border-transparent"
                   }`}
                 >

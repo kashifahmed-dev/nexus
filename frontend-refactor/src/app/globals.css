@@ -1,25 +1,27 @@
 @import "tailwindcss";
 @plugin "@tailwindcss/typography";
+
 @theme inline {
+  /* Typography */
   --font-sans: var(--font-geist-sans), sans-serif;
   --font-shoulders: var(--font-big-shoulders), sans-serif;
 
-  /* Surface Depths */
-  --color-brand-base: #080711;
-  --color-brand-surface: #120c22;
-  --color-brand-card: #18112e;
-  --color-brand-overlay: #221640;
-  --color-brand-border: #4c227b;
+  /* Backgrounds and Surfaces */
+  --color-brand-base: #111019;
+  --color-brand-surface: #191625;
+  --color-brand-card: #211e35;
+  --color-brand-overlay: #2b2642;
+  --color-brand-border: #37304f;
 
-  /* Accents & Brand */
-  --color-brand: #a855f7;
-  --color-brand-hover: #c084fc;
-  --color-brand-glow: #d8b4fe;
+  /* Brand Colors and Interactions */
+  --color-brand: #a78bfa;
+  --color-brand-hover: #c4b5fd;
+  --color-brand-glow: #ddd6fe;
 
-  /* Zero-Trust Status Colors */
-  --color-status-online: #10b981;
-  --color-status-offline: #ef4444;
-  --color-status-sudo: #f59e0b;
+  /* System Status Indicators */
+  --color-status-online: #34d399;
+  --color-status-offline: #f87171;
+  --color-status-sudo: #fbbf24;
 }
 
 body {

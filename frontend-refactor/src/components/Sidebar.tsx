@@ -1,10 +1,10 @@
 "use client";
-"use client";
 
 import React, { useEffect, useState } from "react";
 import {
   IconSearch,
   IconLayoutSidebarLeftCollapse,
+  IconLayoutSidebarLeftExpand,
   IconEdit,
   IconPhoto,
   IconChevronDown,
@@ -40,6 +40,7 @@ interface SidebarProps {
   onNavigate?: (page: string) => void;
   onOpenChat?: (chatId: string) => void;
   onSearch?: () => void;
+  collapsed?: boolean;
   onToggleCollapse?: () => void;
 }
 
@@ -156,7 +157,7 @@ function DeviceItem({
       {/* Device actions */}
       <div className="flex shrink-0 items-center gap-1.5">
         <span
-          className={device.online ? "text-emerald-400" : "text-[#666]"}
+          className={device.online ? "text-emerald-400" : "text-slate-500"}
           title={device.online ? "Online" : "Offline"}
         >
           {device.online ? (
@@ -190,7 +191,7 @@ function DeviceItem({
 
         <button
           type="button"
-          className="flex h-7 w-7 items-center justify-center rounded-md text-[#888] opacity-0 transition-all hover:bg-white/10 hover:text-white group-hover:opacity-100 focus:opacity-100"
+          className="flex h-7 w-7 items-center justify-center rounded-md text-slate-300 opacity-50 transition-all hover:bg-brand-overlay/70 hover:text-white group-hover:opacity-100 focus:opacity-100"
           title="Device settings"
           aria-label={`Settings for ${displayName}`}
           onClick={onSettings}
@@ -215,6 +216,7 @@ export default function Sidebar({
   onOpenChat,
   onReloadChat,
   onSearch,
+  collapsed = false,
   onToggleCollapse,
 }: SidebarProps) {
   const [devicesOpen, setDevicesOpen] = useState(false);
@@ -241,8 +243,87 @@ export default function Sidebar({
     };
     loadChats();
   }, [token, _hasHydrated, onReloadChat]);
+  if (collapsed) {
+    return (
+      <aside className="flex h-full w-14 shrink-0 flex-col items-center justify-between border-r border-brand-border/40 bg-brand-surface py-3 text-brand transition-all duration-200">
+        <div className="flex flex-col items-center gap-2">
+          <button
+            type="button"
+            className="flex h-10 w-10 items-center justify-center rounded-lg text-brand-glow transition hover:bg-brand-overlay/70 hover:text-white"
+            title="Expand sidebar"
+            aria-label="Expand sidebar"
+            onClick={onToggleCollapse}
+          >
+            <IconLayoutSidebarLeftExpand size={21} stroke={1.7} />
+          </button>
+
+          <button
+            type="button"
+            className="flex h-10 w-10 items-center justify-center rounded-lg text-slate-300 transition hover:bg-brand-overlay/70 hover:text-white"
+            title="New chat"
+            aria-label="New chat"
+            onClick={onNewChat}
+          >
+            <IconEdit size={21} stroke={1.8} />
+          </button>
+
+          <button
+            type="button"
+            className="flex h-10 w-10 items-center justify-center rounded-lg text-slate-300 transition hover:bg-brand-overlay/70 hover:text-white"
+            title="Search"
+            aria-label="Search"
+            onClick={() => (onSearch ? onSearch() : navigate("search"))}
+          >
+            <IconSearch size={21} stroke={1.7} />
+          </button>
+
+          <button
+            type="button"
+            className="flex h-10 w-10 items-center justify-center rounded-lg text-slate-300 transition hover:bg-brand-overlay/70 hover:text-white"
+            title="Images"
+            aria-label="Images"
+            onClick={() => navigate("images")}
+          >
+            <IconPhoto size={21} stroke={1.7} />
+          </button>
+
+          <button
+            type="button"
+            className="relative flex h-10 w-10 items-center justify-center rounded-lg text-slate-300 transition hover:bg-brand-overlay/70 hover:text-white"
+            title="Devices"
+            aria-label="Devices"
+            onClick={() => {
+              setDevicesOpen(true);
+              onToggleCollapse?.();
+            }}
+          >
+            <IconDeviceDesktop size={21} stroke={1.8} />
+            {selectedDevice && (
+              <span
+                className={`absolute right-2 top-2 h-2 w-2 rounded-full ${
+                  selectedDevice.online
+                    ? "bg-emerald-400 shadow-[0_0_7px_rgba(52,211,153,0.4)]"
+                    : "bg-slate-500"
+                }`}
+              />
+            )}
+          </button>
+        </div>
+
+        <button
+          type="button"
+          className="flex h-9 w-9 items-center justify-center rounded-full border border-brand-border/60 bg-brand-overlay text-xs font-semibold text-brand-glow transition hover:border-brand hover:text-white"
+          title="Expand sidebar"
+          onClick={onToggleCollapse}
+        >
+          KA
+        </button>
+      </aside>
+    );
+  }
+
   return (
-    <aside className="flex h-full w-65 shrink-0 flex-col overflow-hidden border-r border-brand-border/40 bg-brand-surface px-2.5 py-3 text-white">
+    <aside className="flex h-full w-65 shrink-0 flex-col overflow-hidden border-r border-brand-border/40 bg-brand-surface px-2.5 py-3 text-brand transition-all duration-200">
       {/* HEADER */}
       <div className="mb-5 flex h-10 shrink-0 items-center justify-between px-2">
         <span className="text-[17px] font-semibold tracking-tight text-brand-glow">

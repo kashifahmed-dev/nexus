@@ -1,8 +1,6 @@
 import type { Metadata } from "next";
 import { Geist, Big_Shoulders } from "next/font/google";
 import "./globals.css";
-import NavBar from "@/components/NavBar";
-import { Suspense } from "react";
 
 const geistSans = Geist({
   variable: "--font-geist-sans",
@@ -30,9 +28,6 @@ export default function RootLayout({ children }: LayoutProps<"/">) {
       className={`${geistSans.variable} ${bigShoulders.variable} h-full antialiased`}
     >
       <body className="h-screen flex flex-col overflow-hidden bg-brand-base text-white">
-        <Suspense>
-          <NavBar />
-        </Suspense>
         {children}
       </body>
     </html>
