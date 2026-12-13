@@ -12,7 +12,10 @@ import { prisma } from "../../DB/connect.db.js";
 import redis from "../../DB/redis.db.js";
 import { WebSocketService } from "../../services/websocket/websocket.main.service.js";
 import { Device } from "../../services/websocket/Types/ws.frontend.types.js";
-import { UnlockDeviceSudo } from "../../services/auth/sudo.service.js";
+import {
+  LockDeviceSudo,
+  UnlockDeviceSudo,
+} from "../../services/auth/sudo.service.js";
 
 export const checkPairingStatusHandler = async (
   req: AuthRequest,
@@ -141,4 +144,19 @@ export const unlockDeviceHandler = async (req: AuthRequest, res: Response) => {
   );
   const isError = !unlockResponse.success || !unlockResponse.data;
   return normalResponse(res, isError ? 404 : 200, unlockResponse);
+};
+
+export const lockDeviceHandler = async (req: AuthRequest, res: Response) => {
+  const { device }: { device?: Device } = req.body;
+  if (!device?.id) {
+    return normalResponse(res, 400, {
+      success: false,
+      msg: "Device ID is required!",
+      data: null,
+    });
+  }
+
+  const lockResponse = await LockDeviceSudo(req.userId!, device.id);
+  const isError = !lockResponse.success || !lockResponse.data;
+  return normalResponse(res, isError ? 400 : 200, lockResponse);
 };
