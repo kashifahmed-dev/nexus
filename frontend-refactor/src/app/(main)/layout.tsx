@@ -8,6 +8,8 @@ import { usePathname, useRouter } from "next/navigation";
 import Sidebar from "@/components/Sidebar";
 import NavBar from "@/components/NavBar";
 import { useChatStore } from "@/store/chatData.store";
+import DeviceUnlockPopUp from "@/components/auth/Devices/DeviceUnlockPopUp";
+import { BlockedDataType } from "@/store/types/deviceStore.types";
 
 function SidebarGuard({
   collapsed,
@@ -16,7 +18,8 @@ function SidebarGuard({
   collapsed: boolean;
   onToggleCollapse: () => void;
 }) {
-  const { devices, selectedDeviceId, setSelectedDevice } = useDeviceStore();
+  const { devices, setUnlockingDevice, selectedDeviceId, setSelectedDevice } =
+    useDeviceStore();
   const { activeSessionId, fetchChatSessions, sessions } = useChatStore();
   const router = useRouter();
 
@@ -26,9 +29,7 @@ function SidebarGuard({
       devices={devices}
       selectedDeviceId={selectedDeviceId}
       onDeviceSelect={(d) => setSelectedDevice(d.id)}
-      onDeviceLockToggle={(d) =>
-        console.log("Triggering the device lock toggle", d)
-      }
+      onDeviceLockToggle={(d) => setUnlockingDevice(d)}
       onDeviceSettings={() => router.push("/devices")}
       onToggleCollapse={onToggleCollapse}
       // Navigation and Chat
@@ -43,18 +44,19 @@ function SidebarGuard({
     />
   );
 }
-
-export default function MainLayout({
-  children,
-}: {
-  children: React.ReactNode;
-}) {
+function MainSuspenseWrapper({ children }: { children: React.ReactNode }) {
+  const pathname = usePathname();
+  const isAuthRoute = pathname?.startsWith("/auth");
+  const [sidebarCollapsed, setSidebarCollapsed] = useState(false);
   const { token, _hasHydrated } = useAuthStore();
   const router = useRouter();
-  const pathname = usePathname();
-  const [sidebarCollapsed, setSidebarCollapsed] = useState(false);
 
-  const isAuthRoute = pathname?.startsWith("/auth");
+  //Unlocking Device
+  const { unlockingDevice, setUnlockingDevice, unlockDevice } =
+    useDeviceStore();
+  const [unlockError, setUnlockError] = useState<string | null>(null);
+  const [unlockLoading, setUnlockLoading] = useState(false);
+  const [blockedData, setBlockedData] = useState<BlockedDataType | null>(null);
 
   useEffect(() => {
     if (!token && _hasHydrated) router.push("/auth/login");
@@ -88,19 +90,17 @@ export default function MainLayout({
 
   if (isAuthRoute) {
     return (
-      <Suspense fallback={null}>
-        <div className="flex flex-1 min-h-0 w-full flex-col overflow-hidden">
-          <NavBar />
-          <div className="flex-1 min-h-0 flex flex-col overflow-hidden">
-            {children}
-          </div>
+      <div className="flex flex-1 min-h-0 w-full flex-col overflow-hidden">
+        <NavBar />
+        <div className="flex-1 min-h-0 flex flex-col overflow-hidden">
+          {children}
         </div>
-      </Suspense>
+      </div>
     );
   }
 
   return (
-    <Suspense fallback={null}>
+    <>
       <div className="flex flex-1 min-h-0 w-full overflow-hidden">
         <SidebarGuard
           collapsed={sidebarCollapsed}
@@ -116,6 +116,50 @@ export default function MainLayout({
           </div>
         </div>
       </div>
+
+      <DeviceUnlockPopUp
+        open={Boolean(unlockingDevice)}
+        device={unlockingDevice}
+        error={unlockError}
+        blockedData={blockedData}
+        loading={unlockLoading}
+        onClose={() => {
+          setUnlockingDevice(null);
+          setUnlockError(null);
+          setBlockedData(null);
+        }}
+        onUnlock={async (pin, device) => {
+          setUnlockLoading(true);
+          setUnlockError(null);
+          const res = await unlockDevice(pin, device);
+          setUnlockLoading(false);
+
+          if (res.success) {
+            setUnlockingDevice(null);
+            setBlockedData(null);
+          } else {
+            setUnlockError(res.msg ?? "Failed to unlock device");
+            if (res.data && "blocked" in res.data) {
+              setBlockedData(res.data);
+            }
+          }
+        }}
+        onForgotPin={(device) => {
+          setUnlockingDevice(null);
+          router.push("/devices"); // or your reset PIN route
+        }}
+      />
+    </>
+  );
+}
+export default function MainLayout({
+  children,
+}: {
+  children: React.ReactNode;
+}) {
+  return (
+    <Suspense fallback={null}>
+      <MainSuspenseWrapper>{children}</MainSuspenseWrapper>
     </Suspense>
   );
 }

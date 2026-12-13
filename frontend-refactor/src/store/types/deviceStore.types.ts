@@ -10,11 +10,33 @@ export type Device = {
   service?: boolean;
   lastSeen?: string;
 };
-
+export type UnlockDataType = {
+  deviceId: string;
+  isUnlocked: boolean;
+  expiresAt: number | null;
+  expiresInSeconds?: number;
+};
+export type BlockedDataType = {
+  blocked: boolean;
+  showForgotPin: boolean;
+  retryAfterSeconds?: number;
+  attemptsLeft: number;
+};
 export type DeviceState = {
   devices: Device[];
   selectedDeviceId: string | null;
   liveStatus: Record<string, boolean>;
+  unlockingDevice: Device | null;
+
+  setUnlockingDevice: (device: Device | null) => void;
+  unlockDevice: (
+    pin: string,
+    device: Device,
+  ) => Promise<{
+    success: boolean;
+    msg?: string;
+    data?: BlockedDataType | UnlockDataType | null;
+  }>;
   setSelectedDevice: (id: string | null) => void;
   syncDeviceList: (list: Device[]) => void;
   updateDeviceStatus: (

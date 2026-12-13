@@ -11,6 +11,7 @@ type EndPoints =
   | "/devices/pin"
   | "/devices/pairing-status"
   | "/devices"
+  | "/devices/unlock-device"
   | "/chat/sessions"
   | `/chat/${string}`;
 
@@ -35,7 +36,7 @@ export async function apiRequest<T = unknown>(
   options: ApiData = { method: "GET" },
 ): Promise<{ success: boolean; data?: T | null; msg?: string }> {
   const token = useAuthStore.getState().token;
-  
+
   const headers: HeadersInit = {
     "Content-Type": options.headers?.Content_Type ?? "application/json",
     ...(token ? { Authorization: `Bearer ${token}` } : {}),

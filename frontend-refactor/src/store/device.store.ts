@@ -1,12 +1,19 @@
 import { create } from "zustand";
 import { apiRequest } from "@/lib/api";
-import { Device, DeviceState } from "./types/deviceStore.types";
+import {
+  BlockedDataType,
+  Device,
+  DeviceState,
+  UnlockDataType,
+} from "./types/deviceStore.types";
 
 export const useDeviceStore = create<DeviceState>((set, get) => ({
   devices: [],
   selectedDeviceId: null,
   liveStatus: {},
+  unlockingDevice: null,
 
+  setUnlockingDevice: (device) => set({ unlockingDevice: device }),
   syncDeviceList: (list) =>
     set((state) => {
       const liveStatus = { ...state.liveStatus };
@@ -98,5 +105,38 @@ export const useDeviceStore = create<DeviceState>((set, get) => ({
     });
 
     return get().devices;
+  },
+  unlockDevice: async (pin: string, device: Device) => {
+    if (!pin || !device)
+      return {
+        success: false,
+        data: null,
+        msg: "PIN and device are required",
+      };
+    const res = await apiRequest<BlockedDataType | UnlockDataType | null>(
+      "/devices/unlock-device",
+      {
+        method: "POST",
+        body: {
+          device,
+          secretpin: pin,
+        },
+      },
+    );
+    if (res.success && res.data && "isUnlocked" in res.data) {
+      const unlockedUntil = res.data.expiresAt;
+      const devicesList = get().devices;
+      const updatedDevices = devicesList.map((d) => {
+        return d.id === device.id
+          ? { ...d, isUnlocked: true, unlockedUntil }
+          : d;
+      });
+      set({ devices: updatedDevices });
+    }
+    return {
+      success: res.success,
+      msg: res.msg,
+      data: res.data ?? null,
+    };
   },
 }));
