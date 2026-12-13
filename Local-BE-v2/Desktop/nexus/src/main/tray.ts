@@ -1,11 +1,9 @@
 import {
-  app,
   BrowserWindow,
   Menu,
-  MenuItem,
   MenuItemConstructorOptions,
+  NativeImage,
   nativeImage,
-  shell,
   Tray,
 } from "electron";
 import fs from "node:fs";
@@ -27,8 +25,8 @@ export const getAppIcon = () => {
 export const initTray = (
   win: BrowserWindow,
   contextMenuArray: MenuItemConstructorOptions[],
+  appIcon: NativeImage,
 ) => {
-  const appIcon = getAppIcon();
   if (!tray) {
     const trayIcon = appIcon.isEmpty()
       ? nativeImage.createEmpty()
