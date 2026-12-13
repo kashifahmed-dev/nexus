@@ -12,8 +12,32 @@ namespace Nexus.Agent.Services;
 
 public static class ProcessHandler
 {
+    private static StreamWriter? _activewriter;
 
-    static Dictionary<string, Func<string, Task<string>>> handleFunctions = new();
+    private static readonly SemaphoreSlim _writeLock = new(1, 1);
+
+    // Send the Event to the Electron App through IPC
+    public static async Task SendPipeEventAsync(string type, object? data = null)
+    {
+        var writer = _activewriter;
+        if (writer == null) return;
+        string json = JsonSerializer.Serialize(new { type, data });
+        await _writeLock.WaitAsync();
+        try
+        {
+            await writer.WriteLineAsync($"EVENT:{json}");
+        }
+        catch
+        {
+
+
+        }
+        finally
+        {
+            _writeLock.Release();
+        }
+    }
+    static readonly Dictionary<string, Func<string, Task<string>>> handleFunctions = [];
     public static void SeedHandleFunctions()
     {
         handleFunctions["PING"] = async (_) => await Task.FromResult("PONG");
@@ -40,6 +64,7 @@ public static class ProcessHandler
     };
 
         handleFunctions["STATUS"] = (_) => Task.FromResult(GetStatusJson());
+
         handleFunctions["TOGGLE_SERVICE"] = async (_) =>
        {
            DeviceStateManager.IsServiceEnabled = !DeviceStateManager.IsServiceEnabled;
@@ -173,29 +198,35 @@ public static class ProcessHandler
 
                 using var reader = new StreamReader(pipe);
                 using var writer = new StreamWriter(pipe) { AutoFlush = true };
-                string? line = await reader.ReadLineAsync();
-                while (line != null)
+                _activewriter = writer;
+                try
                 {
-                    var parts = line.Trim().Split(' ', 2);
-                    string cmd = parts[0].ToUpperInvariant();
-                    string arg = parts.Length > 1 ? parts[1].Trim() : "";
-
-                    if (handleFunctions.TryGetValue(cmd, out var func))
+                    string? line = await reader.ReadLineAsync();
+                    while (line != null)
                     {
-                        string result = await func(arg);
-                        writer.WriteLine(result);
-                        pipe.Flush();
-
+                        var parts = line.Trim().Split(' ', 2);
+                        string cmd = parts[0].ToUpperInvariant();
+                        string arg = parts.Length > 1 ? parts[1].Trim() : "";
+                        string payload =
+                        handleFunctions.TryGetValue(cmd, out var func)
+                                        ? await func(arg)
+                                        : JsonSerializer.Serialize(new { error = "Unknown command" });
+                        await _writeLock.WaitAsync();
+                        try
+                        {
+                            writer.WriteLine(payload);
+                            pipe.Flush();
+                        }
+                        finally
+                        {
+                            _writeLock.Release();
+                        }
+                        line = await reader.ReadLineAsync();
                     }
-                    else
-                    {
-                        string errResult = JsonSerializer.Serialize(new { error = "Unknown command" });
-                        writer.WriteLine(errResult);
-                        pipe.Flush();
-                        Console.WriteLine($"[Pipe] <- Unknown command: '{cmd}'");
-
-                    }
-                    line = await reader.ReadLineAsync();
+                }
+                finally
+                {
+                    _activewriter = null;
                 }
                 Console.WriteLine("[Nexus Named Pipe] Client disconnected. Waiting for next connection...");
             }

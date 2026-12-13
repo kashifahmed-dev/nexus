@@ -1,5 +1,5 @@
 import { spawn } from "child_process";
-import { app } from "electron";
+import { app, Notification } from "electron";
 import net from "node:net";
 import path from "node:path";
 import fs from "node:fs";
@@ -14,6 +14,25 @@ let pendingRejecter: ((err: Error) => void) | null = null;
 let pipeQueue: Promise<void> = Promise.resolve();
 const AGENT_LAUNCH_COOLDOWN_MS = 10000; // 10 seconds
 let lastAgentLaunchAt = 0;
+
+const HandleEvent = (text: string): boolean => {
+  console.log("Incoming Event Text: ", text);
+  if (text.startsWith("EVENT:")) {
+    try {
+      const evt = JSON.parse(text.slice("EVENT:".length));
+      console.log("EVENT: ", evt);
+      if (evt.type === "SCREEN_CAPTURED") {
+        showNotification(
+          "Screen Captured",
+          evt.data.msg ?? "Nexus just captured your screen.",
+        );
+      }
+    } catch {}
+    return true;
+  }
+  return false;
+};
+
 export const initPipeClient = () => {
   if (pipeSocket) {
     pipeSocket.destroy();
@@ -30,12 +49,20 @@ export const initPipeClient = () => {
     }
   });
   socket.on("data", (data) => {
-    const text = data.toString().trim();
-    if (pendingResolver) {
-      const resolve = pendingResolver;
-      pendingResolver = null;
-      pendingRejecter = null;
-      resolve(text);
+    const lines = data
+      .toString()
+      .split(/\r?\n/)
+      .map((l) => l.trim())
+      .filter(Boolean);
+    for (const text of lines) {
+      if (HandleEvent(text)) continue;
+
+      if (pendingResolver) {
+        const resolve = pendingResolver;
+        pendingResolver = null;
+        pendingRejecter = null;
+        resolve(text);
+      }
     }
   });
 
@@ -156,3 +183,9 @@ export const stopCompanionAgent = () => {
     } catch {}
   }
 };
+export function showNotification(title: string, bodyText: string) {
+  new Notification({
+    title,
+    body: bodyText ?? "Your background process has finished running.",
+  }).show();
+}

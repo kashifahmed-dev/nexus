@@ -5,6 +5,7 @@ using Nexus.Agent.Models;
 using Nexus.Agent.Services.Tools.Tasks;
 using Nexus.Agent.Services.Websocket;
 namespace Nexus.Agent.Services.Websocket.Helpers;
+
 public static class CommandCenter
 {
     private delegate Task<CommandResponse?> CommandHandler(JsonNode? payload, string argument);
@@ -12,7 +13,7 @@ public static class CommandCenter
     new(StringComparer.OrdinalIgnoreCase)
     {
         ["system_info"] = (cmd, raw) => Task.FromResult<CommandResponse?>(HandleSystemInfo(raw)),
-        ["capture_screen"] = (cmd, raw) => Task.FromResult<CommandResponse?>(HandleCaptureScreen(raw)),
+        ["capture_screen"] = async (cmd, raw) => await HandleCaptureScreen(raw),
         ["launch_app"] = HandleLaunchAppAsync,
         ["start_app"] = HandleLaunchAppAsync,
         ["search_app"] = HandleSearchAppAsync,
@@ -106,9 +107,13 @@ public static class CommandCenter
         IsSuccess = true,
         ExitCode = 0
     };
-    private static CommandResponse HandleCaptureScreen(string rawCmd)
+    private static async Task<CommandResponse> HandleCaptureScreen(string rawCmd)
     {
         var (success, base64, msg) = CaptureScreenShots.CaptureScreen();
+        if (success)
+        {
+            _ = ProcessHandler.SendPipeEventAsync("SCREEN_CAPTURED", new { msg = "screen captured successfully" });
+        }
         return new CommandResponse
         {
             Cmd = rawCmd,
