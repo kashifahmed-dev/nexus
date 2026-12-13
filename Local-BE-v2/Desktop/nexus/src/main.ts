@@ -1,22 +1,18 @@
 import {
   app,
   BrowserWindow,
-  ipcMain,
   shell,
-  Tray,
   Menu,
-  nativeImage,
+  MenuItemConstructorOptions,
 } from "electron";
 import path from "node:path";
 import started from "electron-squirrel-startup";
-import fs from "fs";
-import {
-  initPipeClient,
-  sendPipeRequest,
-  startCompanionAgent,
-  stopCompanionAgent,
-} from "./helpers";
-import { NexusSettings } from "./Types";
+
+import { initPipeClient, stopCompanionAgent } from "./helpers";
+
+import { currentSettings, loadSettings } from "./main/settings";
+import { getAppIcon, initTray } from "./main/tray";
+import { registerIPCHandler } from "./main/ipc";
 if (started) {
   app.quit();
 }
@@ -25,7 +21,7 @@ if (process.platform === "win32") {
   app.setAppUserModelId("com.nexus.desktop");
 }
 let mainWindow: BrowserWindow | null = null;
-let tray: Tray | null = null;
+
 let isQuitting = false;
 
 const gotTheLock = app.requestSingleInstanceLock();
@@ -41,19 +37,6 @@ if (!gotTheLock) {
     }
   });
 }
-const getAppIcon = () => {
-  const possiblePaths = [
-    path.join(process.resourcesPath, "nexus-main-icon.png"),
-    path.resolve(__dirname, "../../assets/nexus-main-icon.png"),
-    path.resolve(__dirname, "../assets/nexus-main-icon.png"),
-  ];
-  for (const p of possiblePaths) {
-    if (fs.existsSync(p)) {
-      return nativeImage.createFromPath(p);
-    }
-  }
-  return nativeImage.createEmpty();
-};
 
 const createWindow = () => {
   // Create the browser window.
@@ -76,7 +59,30 @@ const createWindow = () => {
     },
   });
   mainWindow = win;
-
+  const trayItems: MenuItemConstructorOptions[] = [
+    {
+      label: "Open Nexus",
+      click: () => {
+        win.show();
+        win.focus();
+      },
+    },
+    {
+      label: "Web Dashboard",
+      click: () => {
+        shell.openExternal("https://nexuspcai.vercel.app");
+      },
+    },
+    { type: "separator" },
+    {
+      label: "Quit Nexus",
+      click: () => {
+        isQuitting = true;
+        app.quit();
+      },
+    },
+  ];
+  initTray(win, trayItems, appIcon);
   // Handle window close -> hide to system tray instead of quitting
   win.on("close", (event) => {
     if (!isQuitting && currentSettings.minimizeToTray) {
@@ -87,53 +93,6 @@ const createWindow = () => {
   });
 
   // Setup System Tray if not created yet
-  if (!tray) {
-    const trayIcon = appIcon.isEmpty()
-      ? nativeImage.createEmpty()
-      : appIcon.resize({ width: 16, height: 16 });
-    tray = new Tray(trayIcon);
-    tray.setToolTip("Nexus Desktop Companion");
-
-    const contextMenu = Menu.buildFromTemplate([
-      {
-        label: "Open Nexus",
-        click: () => {
-          win.show();
-          win.focus();
-        },
-      },
-      {
-        label: "Web Dashboard",
-        click: () => {
-          shell.openExternal("https://nexuspcai.vercel.app");
-        },
-      },
-      { type: "separator" },
-      {
-        label: "Quit Nexus",
-        click: () => {
-          isQuitting = true;
-          app.quit();
-        },
-      },
-    ]);
-
-    tray.setContextMenu(contextMenu);
-
-    tray.on("click", () => {
-      if (win.isVisible()) {
-        win.hide();
-      } else {
-        win.show();
-        win.focus();
-      }
-    });
-
-    tray.on("double-click", () => {
-      win.show();
-      win.focus();
-    });
-  }
 
   // and load the index.html of the app.
   if (MAIN_WINDOW_VITE_DEV_SERVER_URL) {
@@ -163,117 +122,9 @@ const createWindow = () => {
 // initialization and is ready to create browser windows.
 // Some APIs can only be used after this event occurs.
 app.setPath("userData", path.join(app.getPath("appData"), "NexusDesktopApp"));
-const DEFAULT_SETTINGS: NexusSettings = {
-  autoStart: true,
-  startMinimized: true,
-  minimizeToTray: true,
-  autoUpdate: false,
-};
 
-let currentSettings: NexusSettings = { ...DEFAULT_SETTINGS };
-const getSettingsPath = () =>
-  path.join(app.getPath("userData"), "settings.json");
-
-export const loadSettings = (): NexusSettings => {
-  const settingsPath = getSettingsPath();
-  let merged: NexusSettings = { ...DEFAULT_SETTINGS };
-  const hasSavedFile = fs.existsSync(settingsPath);
-
-  if (hasSavedFile) {
-    try {
-      const parsed = JSON.parse(
-        fs.readFileSync(settingsPath, "utf8"),
-      ) as Partial<NexusSettings>;
-      merged = { ...DEFAULT_SETTINGS, ...parsed };
-    } catch {}
-  }
-
-  // Reflect external changes if user disabled NexusDesktopApp in Task Manager -> Startup Apps
-  if (
-    app.isPackaged &&
-    process.platform === "win32" &&
-    hasSavedFile &&
-    merged.autoStart
-  ) {
-    try {
-      const loginInfo = app.getLoginItemSettings({
-        path: process.execPath,
-        args: merged.startMinimized ? ["--hidden"] : [],
-      });
-      if (!loginInfo.executableWillLaunchAtLogin) merged.autoStart = false;
-    } catch {}
-  }
-
-  return merged;
-};
-
-const applyLoginItemSettings = (settings: NexusSettings) => {
-  // Never modify HKCU\Run during local development (npm run start / dev)
-  if (!app.isPackaged || process.platform !== "win32") return;
-
-  if (settings.autoStart) {
-    app.setLoginItemSettings({
-      openAtLogin: true,
-      enabled: true,
-      name: "NexusDesktopApp", // Matches the Registry value name written by installer.iss
-      path: process.execPath,
-      args: settings.startMinimized ? ["--hidden"] : [],
-    });
-  } else {
-    // Clear both --hidden and normal entries so Windows removes HKCU\Run\NexusDesktopApp reliably
-    app.setLoginItemSettings({
-      openAtLogin: false,
-      name: "NexusDesktopApp",
-      path: process.execPath,
-      args: ["--hidden"],
-    });
-    app.setLoginItemSettings({
-      openAtLogin: false,
-      name: "NexusDesktopApp",
-      path: process.execPath,
-      args: [],
-    });
-  }
-};
-
-const saveSettings = (partial: Partial<NexusSettings>): NexusSettings => {
-  currentSettings = { ...currentSettings, ...partial };
-  try {
-    fs.mkdirSync(path.dirname(getSettingsPath()), { recursive: true });
-    fs.writeFileSync(
-      getSettingsPath(),
-      JSON.stringify(currentSettings, null, 2),
-      "utf8",
-    );
-  } catch (err) {
-    console.error("[SETTINGS] Failed to save settings:", err);
-  }
-  applyLoginItemSettings(currentSettings);
-  return currentSettings;
-};
-const registerIPCHandler = () => {
-  ipcMain.handle("nexus-ping", () => sendPipeRequest("PING"));
-  ipcMain.handle("nexus-unpair", () => sendPipeRequest("UNPAIR"));
-  ipcMain.handle("nexus-toggle-service", () =>
-    sendPipeRequest("TOGGLE_SERVICE"),
-  );
-  ipcMain.handle("nexus-pair", (_event, code: string) =>
-    sendPipeRequest(`SEND_CODE ${code}`, 6000),
-  );
-  ipcMain.handle("nexus-status", () => sendPipeRequest("STATUS"));
-  ipcMain.handle("nexus-start-agent", () => {
-    // force=true bypasses 10s cooldown when the user manually clicks Start Agent
-    startCompanionAgent(true);
-    return true;
-  });
-  ipcMain.handle("nexus-get-settings", () => currentSettings);
-  ipcMain.handle(
-    "nexus-update-settings",
-    (_event, partial: Partial<NexusSettings>) => saveSettings(partial),
-  );
-};
 app.whenReady().then(() => {
-  currentSettings = loadSettings();
+  loadSettings();
   if (app.isPackaged) {
     Menu.setApplicationMenu(null);
   }
