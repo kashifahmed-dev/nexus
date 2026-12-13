@@ -1,0 +1,26 @@
+import { ipcMain } from "electron";
+import { sendPipeRequest, startCompanionAgent } from "../helpers";
+import { currentSettings, saveSettings } from "./settings";
+import { NexusSettings } from "../Types";
+
+export const registerIPCHandler = () => {
+  ipcMain.handle("nexus-ping", () => sendPipeRequest("PING"));
+  ipcMain.handle("nexus-unpair", () => sendPipeRequest("UNPAIR"));
+  ipcMain.handle("nexus-toggle-service", () =>
+    sendPipeRequest("TOGGLE_SERVICE"),
+  );
+  ipcMain.handle("nexus-pair", (_event, code: string) =>
+    sendPipeRequest(`SEND_CODE ${code}`, 6000),
+  );
+  ipcMain.handle("nexus-status", () => sendPipeRequest("STATUS"));
+  ipcMain.handle("nexus-start-agent", () => {
+    // force=true bypasses 10s cooldown when the user manually clicks Start Agent
+    startCompanionAgent(true);
+    return true;
+  });
+  ipcMain.handle("nexus-get-settings", () => currentSettings);
+  ipcMain.handle(
+    "nexus-update-settings",
+    (_event, partial: Partial<NexusSettings>) => saveSettings(partial),
+  );
+};
