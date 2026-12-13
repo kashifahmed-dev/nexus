@@ -12,6 +12,7 @@ type EndPoints =
   | "/devices/pairing-status"
   | "/devices"
   | "/devices/unlock-device"
+  | "/devices/lock-device"
   | "/chat/sessions"
   | `/chat/${string}`;
 

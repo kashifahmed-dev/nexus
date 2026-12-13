@@ -1,6 +1,6 @@
 "use client";
 
-import { Suspense, useEffect, useState } from "react";
+import { Suspense, useEffect, useRef, useState } from "react";
 import { useAuthStore } from "@/store/userData.store";
 import { wsService } from "@/services/websocket/ws.service";
 import { useDeviceStore } from "@/store/device.store";
@@ -52,11 +52,38 @@ function MainSuspenseWrapper({ children }: { children: React.ReactNode }) {
   const router = useRouter();
 
   //Unlocking Device
-  const { unlockingDevice, setUnlockingDevice, unlockDevice } =
+  const { unlockingDevice, setUnlockingDevice, unlockDevice, lockDevice } =
     useDeviceStore();
   const [unlockError, setUnlockError] = useState<string | null>(null);
+  const [unlockSuccess, setUnlockSuccess] = useState<string | null>(null);
   const [unlockLoading, setUnlockLoading] = useState(false);
   const [blockedData, setBlockedData] = useState<BlockedDataType | null>(null);
+  const closeTimerRef = useRef<NodeJS.Timeout | null>(null);
+
+  const resetUnlockModal = () => {
+    if (closeTimerRef.current) {
+      clearTimeout(closeTimerRef.current);
+      closeTimerRef.current = null;
+    }
+    setUnlockingDevice(null);
+    setUnlockError(null);
+    setUnlockSuccess(null);
+    setBlockedData(null);
+  };
+
+  const scheduleCloseAfterSuccess = (msg: string) => {
+    setUnlockSuccess(msg);
+    if (closeTimerRef.current) clearTimeout(closeTimerRef.current);
+    closeTimerRef.current = setTimeout(() => {
+      resetUnlockModal();
+    }, 1500);
+  };
+
+  useEffect(() => {
+    return () => {
+      if (closeTimerRef.current) clearTimeout(closeTimerRef.current);
+    };
+  }, []);
 
   useEffect(() => {
     if (!token && _hasHydrated) router.push("/auth/login");
@@ -121,22 +148,22 @@ function MainSuspenseWrapper({ children }: { children: React.ReactNode }) {
         open={Boolean(unlockingDevice)}
         device={unlockingDevice}
         error={unlockError}
+        successMsg={unlockSuccess}
         blockedData={blockedData}
         loading={unlockLoading}
-        onClose={() => {
-          setUnlockingDevice(null);
-          setUnlockError(null);
-          setBlockedData(null);
-        }}
+        onClose={resetUnlockModal}
         onUnlock={async (pin, device) => {
           setUnlockLoading(true);
           setUnlockError(null);
+          setUnlockSuccess(null);
           const res = await unlockDevice(pin, device);
           setUnlockLoading(false);
 
           if (res.success) {
-            setUnlockingDevice(null);
             setBlockedData(null);
+            scheduleCloseAfterSuccess(
+              res.msg ?? "Device unlocked successfully!",
+            );
           } else {
             setUnlockError(res.msg ?? "Failed to unlock device");
             if (res.data && "blocked" in res.data) {
@@ -144,8 +171,21 @@ function MainSuspenseWrapper({ children }: { children: React.ReactNode }) {
             }
           }
         }}
+        onLock={async (device) => {
+          setUnlockLoading(true);
+          setUnlockError(null);
+          setUnlockSuccess(null);
+          const res = await lockDevice(device);
+          setUnlockLoading(false);
+
+          if (res.success) {
+            scheduleCloseAfterSuccess(res.msg ?? "Device locked successfully.");
+          } else {
+            setUnlockError(res.msg ?? "Failed to lock device");
+          }
+        }}
         onForgotPin={(device) => {
-          setUnlockingDevice(null);
+          resetUnlockModal();
           router.push("/devices"); // or your reset PIN route
         }}
       />

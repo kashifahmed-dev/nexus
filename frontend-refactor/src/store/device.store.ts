@@ -139,4 +139,36 @@ export const useDeviceStore = create<DeviceState>((set, get) => ({
       data: res.data ?? null,
     };
   },
+  lockDevice: async (device: Device) => {
+    if (!device) {
+      return {
+        success: false,
+        data: null,
+        msg: "Device is required",
+      };
+    }
+
+    const res = await apiRequest<UnlockDataType | null>(
+      "/devices/lock-device",
+      {
+        method: "POST",
+        body: { device },
+      },
+    );
+
+    if (res.success) {
+      const updatedDevices = get().devices.map((d) =>
+        d.id === device.id
+          ? { ...d, isUnlocked: false, unlockedUntil: null }
+          : d,
+      );
+      set({ devices: updatedDevices });
+    }
+
+    return {
+      success: res.success,
+      msg: res.msg,
+      data: res.data ?? null,
+    };
+  },
 }));

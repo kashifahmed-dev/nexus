@@ -1,17 +1,25 @@
 "use client";
 
 import React, { useEffect, useRef, useState } from "react";
-import { IconAlertTriangle, IconLock, IconX } from "@tabler/icons-react";
+import {
+  IconAlertTriangle,
+  IconCheck,
+  IconLock,
+  IconLockOpen,
+  IconX,
+} from "@tabler/icons-react";
 import { BlockedDataType, Device } from "@/store/types/deviceStore.types";
 
 export interface DeviceUnlockPopUpProps {
   open: boolean;
   device: Device | null;
   error?: string | null;
+  successMsg?: string | null;
   blockedData?: BlockedDataType | null;
   loading?: boolean;
   onClose: () => void;
   onUnlock: (pin: string, device: Device) => Promise<void> | void;
+  onLock?: (device: Device) => Promise<void> | void;
   onForgotPin?: (device: Device) => void;
 }
 
@@ -26,15 +34,19 @@ const DeviceUnlockPopUp = ({
   open,
   device,
   error = null,
+  successMsg = null,
   blockedData = null,
   loading = false,
   onClose,
   onUnlock,
+  onLock,
   onForgotPin,
 }: DeviceUnlockPopUpProps) => {
   const [pin, setPin] = useState(["", "", "", ""]);
   const [secondsLeft, setSecondsLeft] = useState(0);
   const inputRefs = useRef<Array<HTMLInputElement | null>>([]);
+
+  const isLockMode = Boolean(device?.isUnlocked && onLock && !successMsg);
 
   useEffect(() => {
     if (blockedData?.blocked) {
@@ -58,19 +70,24 @@ const DeviceUnlockPopUp = ({
     Boolean(blockedData?.blocked) &&
     (blockedData?.retryAfterSeconds === undefined || secondsLeft > 0);
 
+  // Clear PIN and focus first box on open or after an error
   useEffect(() => {
     if (!open) {
       setPin(["", "", "", ""]);
       return;
     }
 
-    if (!isBlocked) {
+    if (error) {
+      setPin(["", "", "", ""]);
+    }
+
+    if (!isBlocked && !isLockMode && !successMsg) {
       const timer = setTimeout(() => {
         inputRefs.current[0]?.focus();
       }, 50);
       return () => clearTimeout(timer);
     }
-  }, [open, device?.id, isBlocked]);
+  }, [open, device?.id, isBlocked, isLockMode, error, successMsg]);
 
   useEffect(() => {
     if (!open) return;
@@ -87,7 +104,7 @@ const DeviceUnlockPopUp = ({
 
   const displayName = device.deviceName || device.name || "Nexus Device";
   const isComplete = pin.every((digit) => digit.length === 1);
-  const inputsDisabled = loading || isBlocked;
+  const inputsDisabled = loading || isBlocked || Boolean(successMsg);
 
   const handlePinChange = (index: number, raw: string) => {
     if (inputsDisabled) return;
@@ -136,7 +153,14 @@ const DeviceUnlockPopUp = ({
 
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
-    if (!isComplete || inputsDisabled) return;
+    if (loading || successMsg) return;
+
+    if (isLockMode && onLock) {
+      await onLock(device);
+      return;
+    }
+
+    if (!isComplete || isBlocked) return;
     await onUnlock(pin.join(""), device);
   };
 
@@ -156,20 +180,36 @@ const DeviceUnlockPopUp = ({
         <div className="mb-5 flex items-start justify-between gap-3">
           <div className="flex items-center gap-3">
             <div className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl border border-brand-border/50 bg-brand-overlay text-brand-glow">
-              <IconLock size={20} stroke={1.8} />
+              {isLockMode ? (
+                <IconLockOpen size={20} stroke={1.8} />
+              ) : (
+                <IconLock size={20} stroke={1.8} />
+              )}
             </div>
             <div>
               <h2
                 id="unlock-device-title"
                 className="text-base font-semibold text-white"
               >
-                Unlock Device
+                {isLockMode ? "Lock Device" : "Unlock Device"}
               </h2>
               <p className="text-xs text-slate-400">
-                Enter PIN for{" "}
-                <span className="font-medium text-brand-glow">
-                  {displayName}
-                </span>
+                {isLockMode ? (
+                  <>
+                    Lock{" "}
+                    <span className="font-medium text-brand-glow">
+                      {displayName}
+                    </span>{" "}
+                    now?
+                  </>
+                ) : (
+                  <>
+                    Enter PIN for{" "}
+                    <span className="font-medium text-brand-glow">
+                      {displayName}
+                    </span>
+                  </>
+                )}
               </p>
             </div>
           </div>
@@ -178,7 +218,7 @@ const DeviceUnlockPopUp = ({
             type="button"
             onClick={onClose}
             disabled={loading}
-            aria-label="Close unlock modal"
+            aria-label="Close modal"
             className="flex h-8 w-8 items-center justify-center rounded-lg text-slate-400 transition hover:bg-brand-overlay/70 hover:text-white disabled:opacity-50"
           >
             <IconX size={18} />
@@ -187,7 +227,12 @@ const DeviceUnlockPopUp = ({
 
         {/* Form */}
         <form onSubmit={handleSubmit}>
-          {isBlocked ? (
+          {successMsg ? (
+            <div className="mb-5 flex items-center justify-center gap-2 rounded-xl border border-emerald-500/40 bg-emerald-500/15 px-3 py-3 text-center text-xs font-medium text-emerald-200">
+              <IconCheck size={16} className="shrink-0" />
+              <span>{successMsg}</span>
+            </div>
+          ) : isBlocked ? (
             <div className="mb-4 rounded-xl border border-amber-500/40 bg-amber-500/15 px-3 py-2.5 text-center text-xs text-amber-200">
               <div className="flex items-center justify-center gap-1.5 font-medium">
                 <IconAlertTriangle size={15} />
@@ -213,28 +258,30 @@ const DeviceUnlockPopUp = ({
             )
           )}
 
-          {/* 4 PIN Boxes */}
-          <div className="mb-6 flex justify-center gap-3">
-            {[0, 1, 2, 3].map((i) => (
-              <input
-                key={i}
-                ref={(el) => {
-                  inputRefs.current[i] = el;
-                }}
-                type="password"
-                inputMode="numeric"
-                maxLength={4}
-                value={pin[i]}
-                disabled={inputsDisabled}
-                onChange={(e) => handlePinChange(i, e.target.value)}
-                onKeyDown={(e) => handleKeyDown(i, e)}
-                aria-label={`PIN digit ${i + 1}`}
-                className="h-14 w-12 rounded-xl border border-brand-border/50 bg-brand-overlay/60 text-center text-2xl font-bold text-white outline-none transition focus:border-brand focus:ring-2 focus:ring-brand/30 disabled:cursor-not-allowed disabled:opacity-40"
-              />
-            ))}
-          </div>
+          {/* 4 PIN Boxes (only in unlock mode and before success) */}
+          {!isLockMode && !successMsg && (
+            <div className="mb-6 flex justify-center gap-3">
+              {[0, 1, 2, 3].map((i) => (
+                <input
+                  key={i}
+                  ref={(el) => {
+                    inputRefs.current[i] = el;
+                  }}
+                  type="password"
+                  inputMode="numeric"
+                  maxLength={4}
+                  value={pin[i]}
+                  disabled={inputsDisabled}
+                  onChange={(e) => handlePinChange(i, e.target.value)}
+                  onKeyDown={(e) => handleKeyDown(i, e)}
+                  aria-label={`PIN digit ${i + 1}`}
+                  className="h-14 w-12 rounded-xl border border-brand-border/50 bg-brand-overlay/60 text-center text-2xl font-bold text-white outline-none transition focus:border-brand focus:ring-2 focus:ring-brand/30 disabled:cursor-not-allowed disabled:opacity-40"
+                />
+              ))}
+            </div>
+          )}
 
-          {blockedData?.showForgotPin && onForgotPin && (
+          {!isLockMode && !successMsg && blockedData?.showForgotPin && onForgotPin && (
             <div className="mb-4 text-center">
               <button
                 type="button"
@@ -247,33 +294,43 @@ const DeviceUnlockPopUp = ({
           )}
 
           {/* Actions */}
-          <div className="flex items-center gap-2.5">
-            <button
-              type="button"
-              onClick={onClose}
-              disabled={loading}
-              className="flex-1 rounded-xl border border-brand-border/40 bg-transparent px-4 py-2.5 text-xs font-medium text-slate-300 transition hover:bg-brand-overlay/50 hover:text-white disabled:opacity-50 cursor-pointer"
-            >
-              Cancel
-            </button>
+          {!successMsg && (
+            <div className="flex items-center gap-2.5">
+              <button
+                type="button"
+                onClick={onClose}
+                disabled={loading}
+                className="flex-1 rounded-xl border border-brand-border/40 bg-transparent px-4 py-2.5 text-xs font-medium text-slate-300 transition hover:bg-brand-overlay/50 hover:text-white disabled:opacity-50 cursor-pointer"
+              >
+                Cancel
+              </button>
 
-            <button
-              type="submit"
-              disabled={!isComplete || inputsDisabled}
-              className="flex flex-1 items-center justify-center gap-2 rounded-xl border border-brand/50 bg-brand/25 px-4 py-2.5 text-xs font-semibold text-white transition hover:bg-brand/40 disabled:cursor-not-allowed disabled:opacity-40 cursor-pointer"
-            >
-              {loading && (
-                <span className="h-3.5 w-3.5 animate-spin rounded-full border-2 border-white/30 border-t-white" />
-              )}
-              <span>
-                {loading
-                  ? "Unlocking..."
-                  : isBlocked && secondsLeft > 0
-                    ? `Locked (${formatRetryTime(secondsLeft)})`
-                    : "Unlock"}
-              </span>
-            </button>
-          </div>
+              <button
+                type="submit"
+                disabled={(!isLockMode && !isComplete) || inputsDisabled}
+                className={`flex flex-1 items-center justify-center gap-2 rounded-xl border px-4 py-2.5 text-xs font-semibold text-white transition disabled:cursor-not-allowed disabled:opacity-40 cursor-pointer ${
+                  isLockMode
+                    ? "border-rose-500/50 bg-rose-500/25 hover:bg-rose-500/40"
+                    : "border-brand/50 bg-brand/25 hover:bg-brand/40"
+                }`}
+              >
+                {loading && (
+                  <span className="h-3.5 w-3.5 animate-spin rounded-full border-2 border-white/30 border-t-white" />
+                )}
+                <span>
+                  {loading
+                    ? isLockMode
+                      ? "Locking..."
+                      : "Unlocking..."
+                    : isLockMode
+                      ? "Lock Now"
+                      : isBlocked && secondsLeft > 0
+                        ? `Locked (${formatRetryTime(secondsLeft)})`
+                        : "Unlock"}
+                </span>
+              </button>
+            </div>
+          )}
         </form>
       </div>
     </div>

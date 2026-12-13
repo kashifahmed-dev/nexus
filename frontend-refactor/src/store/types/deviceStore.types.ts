@@ -37,6 +37,11 @@ export type DeviceState = {
     msg?: string;
     data?: BlockedDataType | UnlockDataType | null;
   }>;
+  lockDevice: (device: Device) => Promise<{
+    success: boolean;
+    msg?: string;
+    data?: UnlockDataType | null;
+  }>;
   setSelectedDevice: (id: string | null) => void;
   syncDeviceList: (list: Device[]) => void;
   updateDeviceStatus: (
