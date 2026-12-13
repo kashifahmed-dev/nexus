@@ -35,6 +35,18 @@ export const builtStringToCompareOrHash = (
   return `${secret}:${env.PEPPER_SECRET || "nexus_secret"}:${hardwareId || ""}`;
 };
 
+type UnlockDataType = {
+  deviceId: string;
+  isUnlocked: boolean;
+  expiresAt: number | null;
+  expiresInSeconds?: number;
+};
+type BlockedDataType = {
+  blocked: boolean;
+  showForgotPin: boolean;
+  retryAfterSeconds?: number;
+  attemptsLeft: number;
+};
 /**
  * Unlock PC control by verifying 4-digit PIN against bcrypt hash in Neon DB.
  * On success, creates a rolling 30-minute Sudo session in Upstash Redis.
@@ -46,7 +58,7 @@ const UnlockDeviceSudo = async (
   userId: string,
   deviceId: string,
   secret: string,
-): Promise<ReturnPayload> => {
+): Promise<ReturnPayload<BlockedDataType | UnlockDataType | null>> => {
   try {
     const { sudoKey, failKey, lockKey } = getSudoKeys(userId, deviceId);
 
@@ -64,7 +76,7 @@ const UnlockDeviceSudo = async (
         success: false,
         msg: `Too many wrong attempts! Try again in ${lockTtl}s or reset PIN.`,
         data: {
-          locked: true,
+          blocked: true,
           showForgotPin: true,
           retryAfterSeconds: lockTtl,
           attemptsLeft: 0,
@@ -97,7 +109,7 @@ const UnlockDeviceSudo = async (
           success: false,
           msg: `${MAX_PIN_ATTEMPTS} wrong PINs! Unlock blocked for ${Math.ceil(PIN_LOCK_SECONDS / 60)} minute(s).`,
           data: {
-            locked: true,
+            blocked: true,
             showForgotPin: true,
             retryAfterSeconds: PIN_LOCK_SECONDS,
             attemptsLeft: 0,
@@ -109,7 +121,7 @@ const UnlockDeviceSudo = async (
       return {
         success: false,
         msg: `Incorrect Device PIN! ${attemptsLeft} attempt(s) left.`,
-        data: { locked: false, showForgotPin: fails >= 2, attemptsLeft },
+        data: { blocked: false, showForgotPin: fails >= 2, attemptsLeft },
       };
     }
 

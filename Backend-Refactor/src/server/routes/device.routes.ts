@@ -5,6 +5,7 @@ import {
   getPairingCodeHandler,
   listDevicesHandler,
   setDevicePinHandler,
+  unlockDeviceHandler,
 } from "../handlers/device.handler.js";
 import { rateLimiter } from "../middlewares/rate_limiter.middleware.js";
 
@@ -19,6 +20,7 @@ router.post(
 );
 router.get("/pairing-status", userAuth, checkPairingStatusHandler);
 router.post("/pin", userAuth, setDevicePinHandler);
+router.post("/unlock-device", userAuth, unlockDeviceHandler);
 router.get("/", userAuth, listDevicesHandler);
 
 export default router;

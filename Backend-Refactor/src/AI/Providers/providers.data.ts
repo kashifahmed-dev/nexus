@@ -99,7 +99,8 @@ export const PROVIDER_DEFAULTS = {
   },
   freellm: {
     baseUrl:
-      env.FREELLM_URL || "https://customapihub.onrender.com/v1/chat/completions",
+      env.FREELLM_URL ||
+      "https://customapihub.onrender.com/v1/chat/completions",
     defaultRoute: "v1/chat/completions",
     defaultModel: "auto:fast" as FreeLLMAPiModels,
     models: [

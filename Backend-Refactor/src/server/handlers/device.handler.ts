@@ -11,6 +11,8 @@ import { ResetDeviceSecret } from "../../DB/Device.db.js";
 import { prisma } from "../../DB/connect.db.js";
 import redis from "../../DB/redis.db.js";
 import { WebSocketService } from "../../services/websocket/websocket.main.service.js";
+import { Device } from "../../services/websocket/Types/ws.frontend.types.js";
+import { UnlockDeviceSudo } from "../../services/auth/sudo.service.js";
 
 export const checkPairingStatusHandler = async (
   req: AuthRequest,
@@ -119,4 +121,24 @@ export const listDevicesHandler = async (req: AuthRequest, res: Response) => {
     data: devices || [],
     msg: "successfully fetched the Devices of the user",
   });
+};
+
+export const unlockDeviceHandler = async (req: AuthRequest, res: Response) => {
+  const { device, secretpin }: { device: Device; secretpin: string } = req.body;
+  const userDevice = WebSocketService.getDevice(req.userId!, device.id);
+  if (!userDevice) {
+    return normalResponse(res, 503, {
+      data: null,
+      msg: "Device is Currently Offline to Unlock",
+      success: false,
+      error: "DEVICE OFFLINE",
+    });
+  }
+  const unlockResponse = await UnlockDeviceSudo(
+    req.userId!,
+    device.id,
+    secretpin,
+  );
+  const isError = !unlockResponse.success || !unlockResponse.data;
+  return normalResponse(res, isError ? 404 : 200, unlockResponse);
 };
