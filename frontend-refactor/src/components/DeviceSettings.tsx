@@ -92,6 +92,20 @@ export default function DeviceSettings({ deviceId }: DeviceSettingsProps) {
   const [confirmRevoke, setConfirmRevoke] = useState(false);
   const [revoking, setRevoking] = useState(false);
 
+  const changeDevicePin = useDeviceStore((state) => state.changeDevicePin);
+  const changeDeviceSettings = useDeviceStore(
+    (state) => state.changeDeviceSettings,
+  );
+  const [nameFeedback, setNameFeedback] = useState<{
+    type: "success" | "error";
+    msg: string;
+  } | null>(null);
+  const [changePinAlert, setChangePinAlert] = useState("");
+  const [changePinMsg, setChangePinMsg] = useState("");
+  const [isChangePinError, setIsChangePinError] = useState<
+    "success" | "error" | ""
+  >("");
+
   useEffect(() => {
     if (device) {
       setDeviceName(device.deviceName || device.name || "Nexus Device");
@@ -147,22 +161,59 @@ export default function DeviceSettings({ deviceId }: DeviceSettingsProps) {
   const nameChanged =
     deviceName.trim().length > 0 && deviceName.trim() !== displayName;
   const enabledToolCount = Object.values(allowedTools).filter(Boolean).length;
-
   const handleRenameSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
     if (!nameChanged || savingName) return;
     setSavingName(true);
-    // TODO: wire rename endpoint
-    console.log("Rename device:", device.id, deviceName.trim());
+    setNameFeedback(null);
+    const res = await changeDeviceSettings(device.id, {
+      deviceName: deviceName.trim(),
+    });
     setSavingName(false);
+
+    if (res.success) {
+      setNameFeedback({
+        type: "success",
+        msg: res.msg || "Device name updated.",
+      });
+    } else {
+      setNameFeedback({
+        type: "error",
+        msg: res.msg || "Failed to update device name.",
+      });
+    }
+    setTimeout(() => setNameFeedback(null), 2500);
   };
 
-  const handlePinSubmit = async (e: React.FormEvent) => {
+  const handlePinSubmit = async (e: React.SubmitEvent) => {
     e.preventDefault();
     if (newPin.length !== 4 || savingPin) return;
     setSavingPin(true);
-    // TODO: wire POST /devices/pin
-    console.log("Update PIN:", device.id, newPin);
+    try {
+      if (!device.isUnlocked) {
+        throw new Error(
+          "Device is currently Locked , Can't Reset PIN. Unlock the Device First",
+        );
+      }
+      const res = await changeDevicePin(device.id, newPin);
+      if (!res.success) {
+        throw new Error(res.msg || "");
+      } else {
+        setChangePinAlert("Success");
+        setChangePinMsg(res.msg || "Pin Changed Sucessfully");
+        setIsChangePinError("success");
+      }
+    } catch (error: any) {
+      setChangePinAlert("Error");
+      setChangePinMsg(error.message || "Pin doesn't change please try again");
+      setIsChangePinError("error");
+    } finally {
+      setTimeout(() => {
+        setChangePinAlert("");
+        setChangePinMsg("");
+        setIsChangePinError("");
+      }, 3000);
+    }
     setSavingPin(false);
     setNewPin("");
     setShowPinForm(false);
@@ -280,7 +331,16 @@ export default function DeviceSettings({ deviceId }: DeviceSettingsProps) {
                 />
               </label>
 
-              <div className="flex justify-end">
+              <div className="flex items-center justify-between gap-2">
+                <span
+                  className={`text-xs ${
+                    nameFeedback?.type === "error"
+                      ? "text-rose-300"
+                      : "text-emerald-300"
+                  }`}
+                >
+                  {nameFeedback?.msg ?? ""}
+                </span>
                 <button
                   type="submit"
                   disabled={!nameChanged || savingName}
@@ -301,14 +361,30 @@ export default function DeviceSettings({ deviceId }: DeviceSettingsProps) {
                   Security & PIN
                 </h2>
               </div>
-              <span className="rounded-md border border-brand-border/40 bg-brand-card px-2 py-0.5 text-[11px] text-slate-300">
-                {device.hasPin ? "PIN Set" : "No PIN"}
+              <span
+                className={`rounded-md border px-2 py-0.5 text-[11px] transition-colors ${
+                  isChangePinError === "error"
+                    ? "border-rose-500/40 bg-rose-500/15 text-rose-300"
+                    : isChangePinError === "success"
+                      ? "border-emerald-500/40 bg-emerald-500/15 text-emerald-300"
+                      : "border-brand-border/40 bg-brand-base text-slate-300"
+                }`}
+              >
+                {changePinAlert || (device.hasPin ? "PIN Set" : "No PIN")}
               </span>
             </div>
 
-            <p className="text-xs text-slate-400">
-              Your 4-digit PIN locks remote tool execution and private screen
-              captures on this PC.
+            <p
+              className={`text-xs transition-colors ${
+                isChangePinError === "error"
+                  ? "text-rose-300"
+                  : isChangePinError === "success"
+                    ? "text-emerald-300"
+                    : "text-slate-400"
+              }`}
+            >
+              {changePinMsg ||
+                "Your 4-digit PIN locks remote tool execution and private screen captures on this PC."}
             </p>
 
             {!showPinForm ? (
@@ -338,6 +414,8 @@ export default function DeviceSettings({ deviceId }: DeviceSettingsProps) {
                     type="password"
                     inputMode="numeric"
                     maxLength={4}
+                    autoComplete="off"
+                    autoCorrect="off"
                     value={newPin}
                     onChange={(e) =>
                       setNewPin(e.target.value.replace(/\D/g, "").slice(0, 4))

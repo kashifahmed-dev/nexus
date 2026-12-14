@@ -51,4 +51,12 @@ export type DeviceState = {
     service: boolean,
   ) => void;
   fetchDevices: () => Promise<Device[] | null>;
+  changeDevicePin: (
+    deviceId: string,
+    pin: string,
+  ) => Promise<{ success: boolean; data?: unknown; msg?: string }>;
+  changeDeviceSettings: (
+    deviceId: string,
+    settings: { deviceName?: string },
+  ) => Promise<{ success: boolean; data?: unknown; msg?: string }>;
 };
