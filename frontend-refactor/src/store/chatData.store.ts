@@ -1,14 +1,64 @@
 import { create } from "zustand";
-import { ChatSession, ChatState } from "./types/chatStore.types";
+import {
+  ChatMessage,
+  ChatSession,
+  ChatState,
+  DbChatSessionResponse,
+  WorkingOnStepStatus,
+} from "./types/chatStore.types";
 import { apiRequest } from "@/lib/api";
 
-export const useChatStore = create<ChatState>((set) => ({
+export const useChatStore = create<ChatState>((set, get) => ({
   activeSessionId: null,
   messagesBySession: {},
   isWorking: false,
   pendingMessage: null,
   sessions: [],
-
+  loadChatSession: async () => {
+    const currentActiveSessionId = get().activeSessionId;
+    if (!currentActiveSessionId) return;
+    const res = await apiRequest<DbChatSessionResponse>(
+      `/chat/${currentActiveSessionId}`,
+      { method: "GET" },
+    );
+    if (!res.success || !res.data?.messages) return;
+    const mapped: ChatMessage[] = res.data.messages.map((m) =>
+      m.role === "user"
+        ? {
+            id: m.id,
+            role: "user",
+            content: m.content,
+            sessionId: currentActiveSessionId,
+            status: "success",
+          }
+        : {
+            id: m.id,
+            role: "assistant",
+            content: m.content,
+            sessionId: currentActiveSessionId,
+            stage: m.isAborted ? "aborted" : "completed",
+            workSeconds: m.workSeconds ?? 0,
+            executions: (m.executions ?? []).map((e) => {
+              const status: WorkingOnStepStatus =
+                e.status === "completed"
+                  ? "success"
+                  : e.status === "failed"
+                    ? "error"
+                    : "running";
+              return {
+                stepId: e.id,
+                toolName: e.toolName,
+                status,
+                label: e.summary,
+                durationMs: e.durationMs ?? undefined,
+                display: e.display ?? undefined,
+              };
+            }),
+          },
+    );
+    get().setMessages(currentActiveSessionId, mapped);
+    return;
+  },
   fetchChatSessions: async () => {
     try {
       const res = await apiRequest<ChatSession[]>("/chat/sessions", {

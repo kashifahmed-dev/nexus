@@ -3,38 +3,8 @@
 import { useEffect, useState } from "react";
 import { useRouter } from "next/navigation";
 import { useAuthStore } from "@/store/userData.store";
-import { useDeviceStore } from "@/store/device.store";
 import { wsService } from "@/services/websocket/ws.service";
 import { useChatStore } from "@/store/chatData.store";
-import {
-  ChatMessage,
-  WorkingOnDisplay,
-  WorkingOnStepStatus,
-} from "@/store/types/chatStore.types";
-import { apiRequest } from "@/lib/api";
-
-interface DbExecution {
-  id: string;
-  toolName: string;
-  status: string;
-  summary: string;
-  durationMs?: number | null;
-  display?: WorkingOnDisplay | null;
-}
-
-interface DbMessage {
-  id: string;
-  role: "user" | "assistant";
-  content: string;
-  workSeconds?: number | null;
-  isAborted?: boolean;
-  executions?: DbExecution[];
-}
-
-interface DbChatSessionResponse {
-  id: string;
-  messages: DbMessage[];
-}
 
 export default function ChatLayout({
   children,
@@ -42,12 +12,9 @@ export default function ChatLayout({
   children: React.ReactNode;
 }) {
   const { token, _hasHydrated } = useAuthStore();
-
   const router = useRouter();
-  const fetchDevices = useDeviceStore((state) => state.fetchDevices);
-  const activeSessionId = useChatStore((state) => state.activeSessionId);
-  const setMessages = useChatStore((state) => state.setMessages);
 
+  const { activeSessionId, loadChatSession } = useChatStore();
   const [isLoading, setIsLoading] = useState(false);
 
   // 1. WebSocket chat listeners
@@ -125,27 +92,7 @@ export default function ChatLayout({
     };
   }, [_hasHydrated, token, router]);
 
-  // 2. Auth & device setup check
-  useEffect(() => {
-    if (!_hasHydrated) return;
-
-    if (!token) {
-      router.push("/auth");
-      return;
-    }
-
-    fetchDevices().then((devices) => {
-      if (devices.length === 0) {
-        router.push("/device-setup");
-      } else if (devices.some((d) => !d.hasPin)) {
-        router.push("/device-setup?step=pin");
-      }
-    });
-
-    wsService.connect();
-  }, [token, _hasHydrated, router, fetchDevices]);
-
-  // 3. Load chat history when activeSessionId changes
+  // 2. Load chat history when activeSessionId changes
   useEffect(() => {
     if (!_hasHydrated || !token || !activeSessionId) return;
 
@@ -160,50 +107,7 @@ export default function ChatLayout({
       if (isCancelled) return;
       setIsLoading(true);
       try {
-        const res = await apiRequest<DbChatSessionResponse>(
-          `/chat/${activeSessionId}`,
-          { method: "GET" },
-        );
-
-        if (isCancelled) return;
-        if (!res.success || !res.data?.messages) return;
-
-        const mapped: ChatMessage[] = res.data.messages.map((m) =>
-          m.role === "user"
-            ? {
-                id: m.id,
-                role: "user",
-                content: m.content,
-                sessionId: activeSessionId,
-                status: "success",
-              }
-            : {
-                id: m.id,
-                role: "assistant",
-                content: m.content,
-                sessionId: activeSessionId,
-                stage: m.isAborted ? "aborted" : "completed",
-                workSeconds: m.workSeconds ?? 0,
-                executions: (m.executions ?? []).map((e) => {
-                  const status: WorkingOnStepStatus =
-                    e.status === "completed"
-                      ? "success"
-                      : e.status === "failed"
-                        ? "error"
-                        : "running";
-                  return {
-                    stepId: e.id,
-                    toolName: e.toolName,
-                    status,
-                    label: e.summary,
-                    durationMs: e.durationMs ?? undefined,
-                    display: e.display ?? undefined,
-                  };
-                }),
-              },
-        );
-
-        setMessages(activeSessionId, mapped);
+        await loadChatSession();
       } catch (error) {
         if (!isCancelled) {
           console.error("Failed to load chat history:", error);
@@ -220,7 +124,7 @@ export default function ChatLayout({
     return () => {
       isCancelled = true;
     };
-  }, [_hasHydrated, token, activeSessionId, setMessages]);
+  }, [_hasHydrated, token, activeSessionId, loadChatSession]);
 
   return (
     <div className="flex-1 min-h-0 w-full flex overflow-hidden">

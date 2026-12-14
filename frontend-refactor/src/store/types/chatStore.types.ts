@@ -29,6 +29,29 @@ export interface AIChatMessage {
   workSeconds: number;
   executions?: WorkingOnStep[]; // WOrking on step Typelater after normal text message connection setup
 }
+
+interface DbExecution {
+  id: string;
+  toolName: string;
+  status: string;
+  summary: string;
+  durationMs?: number | null;
+  display?: WorkingOnDisplay | null;
+}
+
+interface DbMessage {
+  id: string;
+  role: "user" | "assistant";
+  content: string;
+  workSeconds?: number | null;
+  isAborted?: boolean;
+  executions?: DbExecution[];
+}
+
+export interface DbChatSessionResponse {
+  id: string;
+  messages: DbMessage[];
+}
 export type ChatMessage = UserMessage | AIChatMessage;
 export type ChatSession = { id: string; title: string };
 export interface ChatState {
@@ -37,7 +60,7 @@ export interface ChatState {
   isWorking: boolean;
   pendingMessage: UserMessage | null;
   sessions: ChatSession[];
-
+  loadChatSession: () => Promise<void>;
   fetchChatSessions: () => Promise<void>;
   upsertLiveStep: (sessionId: string, step: WorkingOnStep) => void;
   finalizeAIMessage: (
