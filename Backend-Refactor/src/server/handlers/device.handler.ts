@@ -13,6 +13,7 @@ import redis from "../../DB/redis.db.js";
 import { WebSocketService } from "../../services/websocket/websocket.main.service.js";
 import { Device } from "../../services/websocket/Types/ws.frontend.types.js";
 import {
+  CheckSudoStatus,
   ClearDeviceRedisState,
   LockDeviceSudo,
   UnlockDeviceSudo,
@@ -80,8 +81,18 @@ export const setDevicePinHandler = async (req: AuthRequest, res: Response) => {
       data: { deviceName },
     });
   }
+  const checkUnlockState = await CheckSudoStatus(req.userId!, deviceId);
+  if (!checkUnlockState.data?.isUnlocked) {
+    return normalResponse(res, 403, {
+      success: false,
+      msg: "Device is Currently Locked , Can't Reset Pin. Please unlock the device",
+      data: null,
+    });
+  }
+
   const result = await ResetDeviceSecret(deviceId, req.userId!, String(pin));
   if (result.success) await redis.del(`pending_pin:${req.userId!}`);
+  await UnlockDeviceSudo(req.userId!, deviceId, pin);
   return normalResponse(res, result.success ? 200 : 400, result);
 };
 /**
@@ -201,6 +212,90 @@ export const revokeDeviceHandler = async (req: AuthRequest, res: Response) => {
     return normalResponse(res, 500, {
       success: false,
       msg: "Internal server error during device revocation.",
+      data: null,
+    });
+  }
+};
+
+export const changeDeviceSettingsHandler = async (
+  req: AuthRequest,
+  res: Response,
+) => {
+  const {
+    deviceId,
+    deviceName,
+  }: { deviceId?: string; deviceName?: string } = req.body;
+
+  if (!deviceId) {
+    return normalResponse(res, 400, {
+      success: false,
+      msg: "Device ID is required!",
+      data: null,
+    });
+  }
+
+  const trimmedName =
+    typeof deviceName === "string" ? deviceName.trim() : undefined;
+
+  if (deviceName !== undefined && !trimmedName) {
+    return normalResponse(res, 400, {
+      success: false,
+      msg: "Device name cannot be empty.",
+      data: null,
+    });
+  }
+
+  try {
+    const updateData: { deviceName?: string } = {};
+    if (trimmedName) updateData.deviceName = trimmedName;
+
+    if (Object.keys(updateData).length === 0) {
+      return normalResponse(res, 400, {
+        success: false,
+        msg: "No valid settings provided to update.",
+        data: null,
+      });
+    }
+
+    const updated = await prisma.device.updateMany({
+      where: { id: deviceId, userId: req.userId! },
+      data: updateData,
+    });
+
+    if (updated.count === 0) {
+      return normalResponse(res, 404, {
+        success: false,
+        msg: "Device not found.",
+        data: null,
+      });
+    }
+
+    // Sync live in-memory session name if the companion is online
+    const liveDevice = WebSocketService.getDevice(req.userId!, deviceId);
+    if (liveDevice && trimmedName) {
+      liveDevice.deviceName = trimmedName;
+    }
+
+    // Broadcast updated list so all open tabs stay in sync
+    const devices = await WebSocketService.GetDevices(req.userId!);
+    WebSocketService.sendToClient(req.userId!, {
+      type: "device_list",
+      devices,
+    });
+
+    return normalResponse(res, 200, {
+      success: true,
+      msg: "Device settings updated successfully.",
+      data: {
+        deviceId,
+        ...(trimmedName ? { deviceName: trimmedName } : {}),
+      },
+    });
+  } catch (error: any) {
+    console.error("[DEVICE SETTINGS ERROR]:", error);
+    return normalResponse(res, 500, {
+      success: false,
+      msg: "Internal server error while updating device settings.",
       data: null,
     });
   }

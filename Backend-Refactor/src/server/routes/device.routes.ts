@@ -1,6 +1,7 @@
 import { Router } from "express";
 import { userAuth } from "../middlewares/auth/user.auth.js";
 import {
+  changeDeviceSettingsHandler,
   checkPairingStatusHandler,
   getPairingCodeHandler,
   listDevicesHandler,
@@ -10,6 +11,7 @@ import {
   unlockDeviceHandler,
 } from "../handlers/device.handler.js";
 import { rateLimiter } from "../middlewares/rate_limiter.middleware.js";
+import { WebSocketService } from "../../services/websocket/websocket.main.service.js";
 
 const router = Router();
 
@@ -24,8 +26,9 @@ router.get("/pairing-status", userAuth, checkPairingStatusHandler);
 router.post("/pin", userAuth, setDevicePinHandler);
 router.post("/unlock-device", userAuth, unlockDeviceHandler);
 router.post("/lock-device", userAuth, lockDeviceHandler);
+router.post("/settings", userAuth, changeDeviceSettingsHandler);
 router.post("/revoke", userAuth, revokeDeviceHandler);
-router.delete("/:id", userAuth, revokeDeviceHandler);
+router.post("/revoke-self", WebSocketService.RevokeSelfHandler);
 router.get("/", userAuth, listDevicesHandler);
 
 export default router;
