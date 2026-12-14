@@ -8,6 +8,7 @@ import {
   deviceDisconnectionTimers,
 } from "../../stores/ws.store.js";
 import { prisma } from "../../DB/connect.db.js";
+import { logFail, logInfo } from "../../../Tests/helper.logs.js";
 
 export class ClientDeviceSession extends BaseWSSession {
   public deviceName: string = "";
@@ -104,12 +105,16 @@ export class ClientDeviceSession extends BaseWSSession {
           setTimeout(async () => {
             const lastSeen = new Date();
             // background update no waiting for to update the last seen at
-            await prisma.device.update({
-              where: { id: this.deviceId },
-              data: {
-                lastSeen: lastSeen.toISOString(),
-              },
-            });
+            try {
+              await prisma.device.update({
+                where: { id: this.deviceId },
+                data: {
+                  lastSeen,
+                },
+              });
+            } catch (error) {
+              logFail("[WS] Can't able to update the LastSeen Time");
+            }
             WebSocketService.sendToClient(this.userId, {
               type: "device_status",
               device: {

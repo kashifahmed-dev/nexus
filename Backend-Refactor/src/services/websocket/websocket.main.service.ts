@@ -244,12 +244,27 @@ export class WebSocketService {
     cmd: any,
     time: number = 45000,
   ): Promise<any> {
-    return new Promise<any>((resolve, reject) => {
+    return new Promise<any>(async (resolve, reject) => {
       const selected_device = this.getDevice(userId, selectedDeviceId);
       if (!selected_device) {
         return reject(
           new Error(
-            `Selected device (${selectedDeviceId}) is offline or not found.`,
+            `Selected device (${selectedDeviceId}) is offline or not found, ERROR: DEVICE NOT FOUND`,
+          ),
+        );
+      }
+      if (!selected_device.isService) {
+        return reject(
+          new Error(
+            `Selected device (${selectedDeviceId}) is currently disabled to run any action, ERROR: SERVICE DISABLED`,
+          ),
+        );
+      }
+      const status = await CheckSudoStatus(userId, selectedDeviceId);
+      if (!status.data?.isUnlocked) {
+        return reject(
+          new Error(
+            `Selected device (${selectedDeviceId}) is currently locked to perform any actions, ERROR: DEVICE LOCKED`,
           ),
         );
       }
