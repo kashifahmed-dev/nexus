@@ -69,6 +69,7 @@ import { CallNexus } from "../../../AI/nexus.main.js";
 import { WorkingOnStore } from "../../../stores/workingonStore.store.js";
 import { createChatSession } from "../../../DB/chatSession.db.js";
 import { CheckSudoStatus } from "../../auth/sudo.service.js";
+import WebSocket from "ws";
 
 const handleChatSend = async (
   clientFE: ClientSession,
@@ -76,7 +77,6 @@ const handleChatSend = async (
 ) => {
   const { content, deviceId } = payload;
   let targetSessionId = payload.sessionId;
-  console.log("Chat Send Content: ", payload);
   // Validate device is selected & online
   if (!deviceId) {
     clientFE.send({
@@ -84,6 +84,31 @@ const handleChatSend = async (
       sessionId: targetSessionId || "",
       stage: "aborted",
       reply: "⚠️ Please select a target companion device first.",
+      workSeconds: 0,
+      isAborted: true,
+    });
+    return;
+  }
+
+  const userDevices = deviceClients.get(clientFE.userId);
+  const targetDevice = userDevices?.get(deviceId);
+  if (!targetDevice || targetDevice.ws.readyState !== 1) {
+    clientFE.send({
+      type: "ai_done",
+      sessionId: targetSessionId || "",
+      stage: "aborted",
+      reply: `Target device "${targetDevice?.deviceName || deviceId}" is currently offline.`,
+      workSeconds: 0,
+      isAborted: true,
+    });
+    return;
+  }
+  if (!targetDevice.isService) {
+    clientFE.send({
+      type: "ai_done",
+      sessionId: targetSessionId || "",
+      stage: "aborted",
+      reply: "⚠️ Command execution service is disabled on this device.",
       workSeconds: 0,
       isAborted: true,
     });
@@ -101,20 +126,6 @@ const handleChatSend = async (
     });
     return;
   }
-  const userDevices = deviceClients.get(clientFE.userId);
-  const targetDevice = userDevices?.get(deviceId);
-  if (!targetDevice || targetDevice.ws.readyState !== 1) {
-    clientFE.send({
-      type: "ai_done",
-      sessionId: targetSessionId || "",
-      stage: "aborted",
-      reply: `Target device "${targetDevice?.deviceName || deviceId}" is currently offline.`,
-      workSeconds: 0,
-      isAborted: true,
-    });
-    return;
-  }
-
   //Abort controller on stop button
   if (!targetSessionId) {
     const title =
