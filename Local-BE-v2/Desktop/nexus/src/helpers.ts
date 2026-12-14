@@ -16,11 +16,9 @@ const AGENT_LAUNCH_COOLDOWN_MS = 10000; // 10 seconds
 let lastAgentLaunchAt = 0;
 
 const HandleEvent = (text: string): boolean => {
-  console.log("Incoming Event Text: ", text);
   if (text.startsWith("EVENT:")) {
     try {
       const evt = JSON.parse(text.slice("EVENT:".length));
-      console.log("EVENT: ", evt);
       if (evt.type === "SCREEN_CAPTURED") {
         showNotification(
           "Screen Captured",
