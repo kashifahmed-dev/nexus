@@ -49,6 +49,7 @@ export type DeviceState = {
     device: string,
     online: boolean,
     service: boolean,
+    lastSeen: string,
   ) => void;
   fetchDevices: () => Promise<Device[] | null>;
   changeDevicePin: (

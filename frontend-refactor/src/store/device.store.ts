@@ -58,7 +58,7 @@ export const useDeviceStore = create<DeviceState>((set, get) => ({
       };
     }),
 
-  updateDeviceStatus: (deviceId, online, service) =>
+  updateDeviceStatus: (deviceId, online, service, lastSeen) =>
     set((state) => ({
       liveStatus: {
         ...state.liveStatus,
@@ -71,6 +71,7 @@ export const useDeviceStore = create<DeviceState>((set, get) => ({
               ...d,
               online,
               service: service ?? d.service,
+              lastSeen,
             }
           : d,
       ),
@@ -209,7 +210,9 @@ export const useDeviceStore = create<DeviceState>((set, get) => ({
       const updatedName = res.data.deviceName;
       set((state) => ({
         devices: state.devices.map((d) =>
-          d.id === deviceId ? { ...d, deviceName: updatedName, name: updatedName } : d,
+          d.id === deviceId
+            ? { ...d, deviceName: updatedName, name: updatedName }
+            : d,
         ),
       }));
     }

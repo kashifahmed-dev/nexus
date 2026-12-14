@@ -30,6 +30,7 @@ export type WSInboundEvent =
       device: {
         id: string;
         deviceName: string;
+        lastSeen?: string;
         ipAddress?: string;
         service?: boolean;
       };

@@ -127,6 +127,7 @@ function MainSuspenseWrapper({ children }: { children: React.ReactNode }) {
             payload.device.id,
             payload.online,
             Boolean(payload.device.service),
+            payload.device.lastSeen || "",
           );
       });
 

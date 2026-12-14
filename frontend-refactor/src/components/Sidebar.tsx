@@ -9,8 +9,6 @@ import {
   IconPhoto,
   IconChevronDown,
   IconChevronUp,
-  IconWifi,
-  IconWifiOff,
   IconLock,
   IconLockOpen,
   IconDeviceDesktop,
@@ -20,7 +18,6 @@ import {
 import { Device } from "@/store/types/deviceStore.types";
 
 import { useAuthStore } from "@/store/userData.store";
-import { useDeviceStore } from "@/store/device.store";
 
 export interface SidebarChatSession {
   id: string;
@@ -101,6 +98,33 @@ interface DeviceItemProps {
   onSettings: (e: React.MouseEvent<HTMLButtonElement>) => void;
 }
 
+function formatLastSeen(value?: string) {
+  if (!value) return "Offline";
+
+  const date = new Date(value);
+  if (Number.isNaN(date.getTime())) return "Offline";
+
+  const minutes = Math.max(
+    0,
+    Math.floor((Date.now() - date.getTime()) / 60_000),
+  );
+
+  if (minutes < 1) return "Offline · just now";
+  if (minutes < 60) return `Offline · ${minutes}m ago`;
+
+  const hours = Math.floor(minutes / 60);
+  if (hours < 24) return `Offline · ${hours}h ago`;
+
+  const formattedDate = new Intl.DateTimeFormat(undefined, {
+    month: "short",
+    day: "numeric",
+    hour: "numeric",
+    minute: "2-digit",
+  }).format(date);
+
+  return `Offline · ${formattedDate}`;
+}
+
 function DeviceItem({
   device,
   selected,
@@ -110,78 +134,80 @@ function DeviceItem({
 }: DeviceItemProps) {
   const displayName = device.deviceName || device.name || "Nexus Device";
   const isLocked = device.hasPin && !device.isUnlocked;
-  const subText = device.online ? "Online" : device.lastSeen || "Offline";
+  const subText = device.online ? "Online" : formatLastSeen(device.lastSeen);
 
   return (
     <div
-      className={`group relative flex min-h-16.25 cursor-pointer items-center gap-3 rounded-lg px-3 py-2.5 transition-all duration-150 ${
+      className={`group relative flex items-center gap-1 rounded-xl px-3 transition-colors duration-150 ${
         selected
-          ? "bg-brand-overlay/90 ring-1 ring-brand/40"
-          : "hover:bg-brand-overlay/45"
+          ? "bg-brand-overlay/70 ring-1 ring-brand/30"
+          : "hover:bg-brand-overlay/40"
       }`}
-      onClick={onSelect}
-      role="button"
-      tabIndex={0}
-      aria-pressed={selected}
-      onKeyDown={(e) => {
-        if (e.key === "Enter" || e.key === " ") {
-          e.preventDefault();
-          onSelect();
-        }
-      }}
     >
-      {/* Selected device indicator */}
       <span
-        className={`absolute bottom-2.5 left-0 top-2.5 w-0.75 rounded-r-full transition-colors ${
-          selected ? "bg-brand" : "bg-transparent"
-        }`}
+        aria-hidden="true"
+        className={`absolute bottom-3 left-0 top-3 w-0.75 rounded-r-full ${selected ? "bg-brand" : "bg-transparent"}`}
       />
-
-      {/* Device information */}
-      <div className="flex min-w-0 flex-1 flex-col gap-1">
-        <span
-          className={`truncate text-[13px] font-medium ${
-            selected ? "text-white" : "text-[#d0d0d0]"
+      <button
+        type="button"
+        onClick={onSelect}
+        aria-pressed={selected}
+        title={displayName}
+        className="flex min-w-0 flex-1 items-center gap-3 rounded-lg py-2 text-left focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand-hover"
+      >
+        {/* <span
+          aria-hidden="true"
+          className={`flex h-9 w-9 shrink-0 items-center justify-center rounded-lg border ${
+            device.online
+              ? "border-emerald-400/20 bg-emerald-400/10 text-emerald-400"
+              : "border-brand-border/50 bg-brand-surface text-slate-400"
           }`}
         >
-          {displayName}
+          <IconDeviceDesktop size={18} stroke={1.7} />
+        </span> */}
+        <span className="flex min-w-0 flex-1 flex-col gap-1">
+          <span
+            className={`truncate text-[13px] font-medium ${selected ? "text-white" : "text-slate-200"}`}
+          >
+            {displayName}
+          </span>
+          <span className="flex min-w-0 items-center gap-1.5 truncate text-[11px]">
+            <span
+              className={`h-1.5 w-1.5 shrink-0 rounded-full ${device.online ? "bg-emerald-400" : "bg-slate-500"}`}
+            />
+            <span
+              className={device.online ? "text-emerald-300" : "text-slate-400"}
+            >
+              {subText}
+            </span>
+          </span>
         </span>
+      </button>
 
-        <span
-          className={`truncate text-[11px] ${
-            device.online ? "text-emerald-400" : "text-[#777]"
-          }`}
-        >
-          {subText}
-        </span>
-      </div>
-
-      {/* Device actions */}
-      <div className="flex shrink-0 items-center gap-1.5">
-        <span
-          className={device.online ? "text-emerald-400" : "text-slate-500"}
-          title={device.online ? "Online" : "Offline"}
-        >
-          {device.online ? (
-            <IconWifi size={16} stroke={1.8} />
-          ) : (
-            <IconWifiOff size={16} stroke={1.8} />
-          )}
-        </span>
-
+      <div className="flex shrink-0 items-center gap-0.5 opacity-70 transition-opacity group-hover:opacity-100 group-focus-within:opacity-100">
         <button
           type="button"
           onClick={onToggleLock}
-          className={`flex h-7 w-7 items-center justify-center rounded-md transition-colors hover:bg-white/10 ${
+          className={`flex h-8 w-8 items-center justify-center rounded-md transition-colors hover:bg-brand-surface focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand-hover ${
             isLocked
               ? "text-rose-400"
               : device.hasPin
                 ? "text-emerald-400"
-                : "text-[#666]"
+                : "text-slate-500"
           }`}
-          title={isLocked ? "Unlock device" : "Device unlocked"}
+          title={
+            isLocked
+              ? "Unlock device"
+              : device.hasPin
+                ? "Device unlocked"
+                : "No device PIN"
+          }
           aria-label={
-            isLocked ? `Unlock ${displayName}` : `${displayName} unlocked`
+            isLocked
+              ? `Unlock ${displayName}`
+              : device.hasPin
+                ? `${displayName} unlocked`
+                : `${displayName} has no PIN`
           }
         >
           {isLocked ? (
@@ -190,10 +216,9 @@ function DeviceItem({
             <IconLockOpen size={15} stroke={1.8} />
           )}
         </button>
-
         <button
           type="button"
-          className="flex h-7 w-7 items-center justify-center rounded-md text-slate-300 opacity-50 transition-all hover:bg-brand-overlay/70 hover:text-white group-hover:opacity-100 focus:opacity-100"
+          className="flex h-8 w-8 items-center justify-center rounded-md text-slate-400 transition-colors hover:bg-brand-surface hover:text-white focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand-hover"
           title="Device settings"
           aria-label={`Settings for ${displayName}`}
           onClick={onSettings}
@@ -230,6 +255,7 @@ export default function Sidebar({
 
   const activeId = selectedDeviceId ?? internalSelectedId;
   const selectedDevice = devices.find((d) => d.id === activeId);
+  const onlineDeviceCount = devices.filter((device) => device.online).length;
 
   const selectDevice = (device: Device) => {
     setInternalSelectedId(device.id);
@@ -378,25 +404,30 @@ export default function Sidebar({
         <div className="mt-1 flex flex-col">
           <button
             type="button"
-            className={`flex min-h-10.5 w-full items-center gap-3 rounded-lg px-3 py-2.5 text-[14px] font-medium transition-colors hover:bg-brand-overlay/70 ${
+            className={`flex min-h-10.5 w-full items-center gap-3 rounded-lg px-3 py-2.5 text-[14px] font-medium transition-colors hover:bg-brand-overlay/70 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand-hover ${
               devicesOpen ? "bg-brand-overlay/60 text-white" : "text-slate-300"
             }`}
             onClick={() => setDevicesOpen(!devicesOpen)}
             aria-expanded={devicesOpen}
+            aria-controls="sidebar-device-list"
           >
             <IconDeviceDesktop size={21} stroke={1.8} />
 
             <span>Devices</span>
 
-            {selectedDevice && (
+            <span
+              className={`ml-auto inline-flex items-center gap-1.5 rounded-full border px-2 py-0.5 text-[10px] font-medium ${
+                onlineDeviceCount > 0
+                  ? "border-emerald-400/20 bg-emerald-400/10 text-emerald-300"
+                  : "border-brand-border/50 bg-brand-surface text-slate-400"
+              }`}
+              aria-label={`${onlineDeviceCount} of ${devices.length} devices online`}
+            >
               <span
-                className={`ml-auto h-2 w-2 rounded-full ${
-                  selectedDevice.online
-                    ? "bg-emerald-400 shadow-[0_0_7px_rgba(52,211,153,0.4)]"
-                    : "bg-slate-500"
-                }`}
+                className={`h-1.5 w-1.5 rounded-full ${onlineDeviceCount > 0 ? "bg-emerald-400" : "bg-slate-500"}`}
               />
-            )}
+              {onlineDeviceCount}/{devices.length}
+            </span>
 
             <span className="ml-1 text-slate-400">
               {devicesOpen ? (
@@ -408,25 +439,31 @@ export default function Sidebar({
           </button>
 
           {devicesOpen && (
-            <div className="mt-2 overflow-hidden rounded-xl border border-brand-border/50 bg-brand-card p-2 shadow-lg shadow-purple-950/40">
-              {/* Dropdown header */}
+            <div className="mt-2 overflow-hidden rounded-xl border border-brand-border/40 bg-brand-card/80 p-2 shadow-[0_8px_30px_rgba(0,0,0,0.5)] backdrop-blur-xl">
               <div className="mb-2 flex items-center justify-between px-2 py-1">
-                <span className="text-[10px] font-semibold tracking-[1.2px] text-slate-400">
-                  YOUR DEVICES
-                </span>
-
+                <div className="flex flex-col gap-0.5">
+                  <span className="text-[10px] font-semibold uppercase tracking-wider text-slate-400">
+                    Your devices
+                  </span>
+                  <span className="text-[11px] text-slate-500">
+                    {onlineDeviceCount} online · {devices.length} total
+                  </span>
+                </div>
                 <button
                   type="button"
-                  className="flex h-7 w-7 items-center justify-center rounded-md text-slate-400 transition hover:bg-brand-overlay hover:text-white"
+                  className="flex h-8 w-8 items-center justify-center rounded-lg border border-brand-border/40 text-slate-400 transition-colors hover:border-brand/40 hover:bg-brand-overlay/70 hover:text-brand-hover focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand-hover"
                   title="Add device"
+                  aria-label="Add device"
                   onClick={() => navigate("add-device")}
                 >
                   <IconPlus size={17} stroke={1.8} />
                 </button>
               </div>
 
-              {/* Device list */}
-              <div className="flex max-h-62.5 flex-col gap-1 overflow-y-auto">
+              <div
+                id="sidebar-device-list"
+                className="flex max-h-62.5 flex-col gap-1 overflow-y-auto"
+              >
                 {devices.map((device) => (
                   <DeviceItem
                     key={device.id}
@@ -459,8 +496,18 @@ export default function Sidebar({
                 )}
 
                 {!isDeviceLoading && devices.length === 0 && (
-                  <div className="px-3 py-5 text-center text-xs text-[#777]">
-                    No devices connected
+                  <div className="rounded-lg border border-dashed border-brand-border/50 bg-brand-base/40 px-3 py-5 text-center">
+                    <IconDeviceDesktop
+                      className="mx-auto mb-2 text-slate-500"
+                      size={20}
+                      stroke={1.7}
+                    />
+                    <p className="text-xs font-medium text-slate-300">
+                      No devices connected
+                    </p>
+                    <p className="mt-1 text-[11px] text-slate-500">
+                      Add a device to get started.
+                    </p>
                   </div>
                 )}
               </div>
@@ -480,7 +527,7 @@ export default function Sidebar({
             <button
               type="button"
               key={chat.id}
-              className={`w-full truncate rounded-lg px-3 py-2.5 text-left text-[13px] transition-colors hover:bg-brand-overlay/60 hover:text-white ${
+              className={`w-full truncate rounded-lg px-3 py-2.5 text-left text-lg transition-colors hover:bg-brand-overlay/60 hover:text-white ${
                 activeChatId === chat.id
                   ? "bg-brand-overlay/80 text-white"
                   : "text-slate-300"
