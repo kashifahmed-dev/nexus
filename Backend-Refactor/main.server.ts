@@ -9,4 +9,5 @@ const server: Server = http.createServer(app);
 WebSocketService.init(server);
 server.listen(PORT, () => {
   logInfo("Main Server", "Server is Alive and Running...");
+  logInfo("Main Server", "PORT: " + PORT);
 });

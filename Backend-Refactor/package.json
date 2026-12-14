@@ -19,6 +19,7 @@
   "dependencies": {
     "@emailjs/nodejs": "^5.0.2",
     "@google/genai": "^2.32.0",
+    "@modelcontextprotocol/server": "^2.5.0",
     "@prisma/adapter-pg": "^7.10.1",
     "@prisma/client": "^7.10.1",
     "@upstash/redis": "^1.39.0",
@@ -34,14 +35,15 @@
     "pg": "^8.23.1",
     "screenshot-desktop": "^1.15.4",
     "ts-node": "^10.9.2",
-    "ws": "^8.21.0"
+    "ws": "^8.21.0",
+    "zod": "^4.6.7"
   },
   "devDependencies": {
     "@types/bcrypt": "^6.0.0",
     "@types/cors": "^2.8.19",
     "@types/express": "^5.0.6",
     "@types/jsonwebtoken": "^9.0.10",
-    "@types/node": "^26.2.0",
+    "@types/node": "^26.6.12",
     "@types/pg": "^8.23.1",
     "@types/readline-sync": "^1.4.8",
     "@types/screenshot-desktop": "^1.15.0",
@@ -56,6 +58,10 @@
   "allowScripts": {
     "@google/genai@2.22.0": true,
     "bcrypt@6.0.0": true,
-    "@emailjs/nodejs@5.0.2": true
+    "@emailjs/nodejs@5.0.2": true,
+    "@modelcontextprotocol/server@2.5.0": true,
+    "prisma@7.10.1": true,
+    "@prisma/engines@7.10.1": true,
+    "esbuild@0.28.2": true
   }
 }

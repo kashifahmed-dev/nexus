@@ -12,7 +12,8 @@ import {
   deviceClients,
   pendingTasks,
 } from "../../stores/ws.store.js";
-import { CheckSudoStatus } from "../auth/sudo.service.js";
+import { CheckSudoStatus, ReturnPayload } from "../auth/sudo.service.js";
+import { DeviceOutboundPayload } from "./Types/ws.device.types.js";
 
 export class WebSocketService {
   private static wss: WebSocketServer;
@@ -147,56 +148,26 @@ export class WebSocketService {
       });
     }
   }
-
-  public static async RevokeDeviceHandler(req: any, res: any) {
-    const userId: string = req.userId ? req.userId.toString() : "";
-    const { deviceId } = req.params;
-
-    if (!userId || !deviceId) {
-      return res.status(400).json({
-        success: false,
-        message: "Missing userId or deviceId",
+  // Kick online companion socket and notify browser tabs on revoke
+  public static kickRevokedDevice(userId: string, deviceId: string) {
+    const userDevices = deviceClients.get(userId);
+    const activeSession = userDevices?.get(deviceId);
+    if (activeSession) {
+      activeSession.send({
+        type: "RevokeResponse",
       });
+      setTimeout(() => {
+        try {
+          activeSession.ws.close(4003, "Device revoked by user");
+        } catch {}
+      }, 100);
+      userDevices?.delete(deviceId);
     }
 
-    try {
-      // Remove device using Prisma
-      await prisma.device.deleteMany({
-        where: { id: deviceId, userId },
-      });
-
-      //  Disconnect socket if the companion is currently connected
-      const userDevices = deviceClients.get(userId);
-      const activeSession = userDevices?.get(deviceId);
-      if (activeSession) {
-        activeSession.send({
-          type: "RevokeResponse",
-        });
-        setTimeout(() => {
-          try {
-            activeSession.ws.close(4003, "Device revoked by user");
-          } catch {}
-        }, 100);
-        userDevices?.delete(deviceId);
-      }
-
-      // Notify all open browser tabs to remove the device from UI
-      WebSocketService.sendToClient(userId, {
-        type: "device_removed",
-        deviceId,
-      });
-
-      return res.status(200).json({
-        success: true,
-        message: "Device revoked successfully",
-      });
-    } catch (error: any) {
-      console.error("[REVOKE DEVICE ERROR]:", error);
-      return res.status(500).json({
-        success: false,
-        message: "Internal server error during device revocation",
-      });
-    }
+    WebSocketService.sendToClient(userId, {
+      type: "device_removed",
+      deviceId,
+    });
   }
 
   public static async GetDevices(
@@ -232,8 +203,8 @@ export class WebSocketService {
           };
         }),
       );
-    } catch (err) {
-      console.error("[GetDevices ERROR]:", err);
+    } catch (err: any) {
+      console.error("[GetDevices ERROR]:", err.message);
       return [];
     }
   }
@@ -250,7 +221,7 @@ export class WebSocketService {
   public static sendToDevice(
     userId: string,
     deviceId: string,
-    data: any,
+    data: DeviceOutboundPayload,
   ): boolean {
     const device = this.getDevice(userId, deviceId);
     if (!device) return false;
@@ -327,7 +298,5 @@ export class WebSocketService {
   }
 }
 
-export const revokeDeviceHandler = (req: any, res: any) =>
-  WebSocketService.RevokeDeviceHandler(req, res);
 export const revokeSelfHandler = (req: any, res: any) =>
   WebSocketService.RevokeSelfHandler(req, res);

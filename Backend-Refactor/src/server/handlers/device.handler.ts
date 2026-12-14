@@ -13,6 +13,7 @@ import redis from "../../DB/redis.db.js";
 import { WebSocketService } from "../../services/websocket/websocket.main.service.js";
 import { Device } from "../../services/websocket/Types/ws.frontend.types.js";
 import {
+  ClearDeviceRedisState,
   LockDeviceSudo,
   UnlockDeviceSudo,
 } from "../../services/auth/sudo.service.js";
@@ -143,7 +144,7 @@ export const unlockDeviceHandler = async (req: AuthRequest, res: Response) => {
     secretpin,
   );
   const isError = !unlockResponse.success || !unlockResponse.data;
-  return normalResponse(res, isError ? 404 : 200, unlockResponse);
+  return normalResponse(res, isError ? 403 : 200, unlockResponse);
 };
 
 export const lockDeviceHandler = async (req: AuthRequest, res: Response) => {
@@ -159,4 +160,48 @@ export const lockDeviceHandler = async (req: AuthRequest, res: Response) => {
   const lockResponse = await LockDeviceSudo(req.userId!, device.id);
   const isError = !lockResponse.success || !lockResponse.data;
   return normalResponse(res, isError ? 400 : 200, lockResponse);
+};
+
+export const revokeDeviceHandler = async (req: AuthRequest, res: Response) => {
+  const deviceId =
+    (typeof req.params?.id === "string" ? req.params.id : undefined) ||
+    req.body?.deviceId;
+
+  if (!deviceId) {
+    return normalResponse(res, 400, {
+      success: false,
+      msg: "Device ID is required!",
+      data: null,
+    });
+  }
+
+  try {
+    const deleted = await prisma.device.deleteMany({
+      where: { id: deviceId, userId: req.userId! },
+    });
+
+    if (deleted.count === 0) {
+      return normalResponse(res, 404, {
+        success: false,
+        msg: "Device not found or already revoked.",
+        data: null,
+      });
+    }
+
+    await ClearDeviceRedisState(req.userId!, deviceId);
+    WebSocketService.kickRevokedDevice(req.userId!, deviceId);
+
+    return normalResponse(res, 200, {
+      success: true,
+      msg: "Device revoked successfully.",
+      data: { deviceId },
+    });
+  } catch (error: any) {
+    console.error("[REVOKE DEVICE ERROR]:", error);
+    return normalResponse(res, 500, {
+      success: false,
+      msg: "Internal server error during device revocation.",
+      data: null,
+    });
+  }
 };

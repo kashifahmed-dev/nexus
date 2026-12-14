@@ -90,17 +90,17 @@ const handleChatSend = async (
     return;
   }
   const currentLockStatus = await CheckSudoStatus(clientFE.userId, deviceId);
-  // if (!currentLockStatus.data?.isUnlocked) {
-  //   clientFE.send({
-  //     type: "ai_done",
-  //     sessionId: targetSessionId || "",
-  //     stage: "aborted",
-  //     reply: "Please Unlock 🔓 the Device to Start Executions on it.",
-  //     workSeconds: 0,
-  //     isAborted: true,
-  //   });
-  //   return;
-  // }
+  if (!currentLockStatus.data?.isUnlocked) {
+    clientFE.send({
+      type: "ai_done",
+      sessionId: targetSessionId || "",
+      stage: "aborted",
+      reply: "Please Unlock 🔓 the Device to Start Executions on it.",
+      workSeconds: 0,
+      isAborted: true,
+    });
+    return;
+  }
   const userDevices = deviceClients.get(clientFE.userId);
   const targetDevice = userDevices?.get(deviceId);
   if (!targetDevice || targetDevice.ws.readyState !== 1) {

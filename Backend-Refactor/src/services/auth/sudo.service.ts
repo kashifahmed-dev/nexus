@@ -140,7 +140,7 @@ const UnlockDeviceSudo = async (
       },
     };
   } catch (error: any) {
-    return { success: false, msg: error.message, data: null };
+    throw error;
   }
 };
 
