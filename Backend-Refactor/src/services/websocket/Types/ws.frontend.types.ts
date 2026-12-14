@@ -170,6 +170,7 @@ export interface WSDeviceStatusMsg {
   device: {
     id: string;
     deviceName: string;
+    lastSeen?: string;
     ipAddress?: string;
     service?: boolean;
   };

@@ -196,6 +196,7 @@ export class WebSocketService {
             online: isOnline,
             isConnected: isOnline,
             isUnlocked,
+            lastSeen: d.lastSeen.toISOString(),
             unlockedUntil,
             ipAddress: liveDevice?.IpAddress || "",
             service: liveDevice?.isService ?? false,

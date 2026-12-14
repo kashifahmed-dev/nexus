@@ -7,6 +7,7 @@ import {
   deviceClients,
   deviceDisconnectionTimers,
 } from "../../stores/ws.store.js";
+import { prisma } from "../../DB/connect.db.js";
 
 export class ClientDeviceSession extends BaseWSSession {
   public deviceName: string = "";
@@ -100,12 +101,21 @@ export class ClientDeviceSession extends BaseWSSession {
         // We have to apply delay to change the status on the frontend with 2 second delay to prevent the status change for the network hickups
         deviceDisconnectionTimers.set(
           this.deviceId,
-          setTimeout(() => {
+          setTimeout(async () => {
+            const lastSeen = new Date();
+            // background update no waiting for to update the last seen at
+            await prisma.device.update({
+              where: { id: this.deviceId },
+              data: {
+                lastSeen: lastSeen.toISOString(),
+              },
+            });
             WebSocketService.sendToClient(this.userId, {
               type: "device_status",
               device: {
                 id: this.deviceId,
                 deviceName: this.deviceName,
+                lastSeen: lastSeen.toISOString(),
                 ipAddress: this.IpAddress,
                 service: this.isService,
               },
