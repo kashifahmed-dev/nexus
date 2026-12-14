@@ -20,6 +20,7 @@ import {
 import { Device } from "@/store/types/deviceStore.types";
 
 import { useAuthStore } from "@/store/userData.store";
+import { useDeviceStore } from "@/store/device.store";
 
 export interface SidebarChatSession {
   id: string;
@@ -29,6 +30,7 @@ export interface SidebarChatSession {
 
 interface SidebarProps {
   devices?: Device[];
+  isDeviceLoading?: boolean;
   chats?: SidebarChatSession[];
   selectedDeviceId?: string | null;
   activeChatId?: string | null;
@@ -205,6 +207,7 @@ function DeviceItem({
 
 export default function Sidebar({
   devices = defaultDevices,
+  isDeviceLoading = false,
   chats = defaultChats,
   selectedDeviceId,
   activeChatId,
@@ -448,7 +451,14 @@ export default function Sidebar({
                   />
                 ))}
 
-                {devices.length === 0 && (
+                {isDeviceLoading && devices.length === 0 && (
+                  <div className="flex items-center justify-center gap-2 px-3 py-5 text-xs text-slate-400">
+                    <span className="h-3.5 w-3.5 animate-spin rounded-full border-2 border-brand/40 border-t-brand-glow" />
+                    <span>Loading devices...</span>
+                  </div>
+                )}
+
+                {!isDeviceLoading && devices.length === 0 && (
                   <div className="px-3 py-5 text-center text-xs text-[#777]">
                     No devices connected
                   </div>

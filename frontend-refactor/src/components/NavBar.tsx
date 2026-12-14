@@ -80,7 +80,7 @@ const NavBar = ({
             </Link>
           )}
 
-          {!isLanding && !isAuthPage && onToggleLeftSidebar && (
+          {/* {!isLanding && !isAuthPage && onToggleLeftSidebar && (
             <button
               type="button"
               onClick={onToggleLeftSidebar}
@@ -91,7 +91,7 @@ const NavBar = ({
             >
               <IconLayoutSidebar size={18} stroke={1.8} />
             </button>
-          )}
+          )} */}
         </div>
 
         {visibleLinks.length > 0 && (

@@ -1,6 +1,6 @@
 import { useAuthStore } from "@/store/userData.store";
 
-const BASE_URL = process.env.NEXT_PUBLIC_API_URL || "http://localhost:3100/api";
+const BASE_URL = process.env.NEXT_PUBLIC_API_URL || "http://localhost:3100";
 
 type EndPoints =
   | "/auth/login"
@@ -13,6 +13,7 @@ type EndPoints =
   | "/devices"
   | "/devices/unlock-device"
   | "/devices/lock-device"
+  | "/devices/revoke"
   | "/chat/sessions"
   | `/chat/${string}`;
 
@@ -44,7 +45,9 @@ export async function apiRequest<T = unknown>(
     ...options.headers,
   };
   try {
-    const res = await fetch(`${BASE_URL}${endpoint}`, {
+    const urlToFetch = `${BASE_URL}/api${endpoint}`;
+
+    const res = await fetch(urlToFetch, {
       method: options.method,
       headers,
       body: options.body ? JSON.stringify(options.body) : undefined,

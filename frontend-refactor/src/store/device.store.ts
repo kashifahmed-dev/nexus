@@ -12,6 +12,8 @@ export const useDeviceStore = create<DeviceState>((set, get) => ({
   selectedDeviceId: null,
   liveStatus: {},
   unlockingDevice: null,
+  isDeviceLoading: false,
+  setIsDeviceLoading: (isDeviceLoading) => set({ isDeviceLoading }),
 
   setUnlockingDevice: (device) => set({ unlockingDevice: device }),
   syncDeviceList: (list) =>
@@ -77,34 +79,44 @@ export const useDeviceStore = create<DeviceState>((set, get) => ({
   setSelectedDevice: (id) => set({ selectedDeviceId: id }),
 
   fetchDevices: async () => {
-    const res = await apiRequest<Device[]>("/devices");
-    const fetchedDevices = res.data || [];
+    try {
+      set({ isDeviceLoading: true });
+      const res = await apiRequest<Device[]>("/devices");
+      const fetchedDevices = res.data || [];
 
-    set((state) => {
-      const existingMap = new Map(state.devices.map((d) => [d.id, d]));
+      set((state) => {
+        const existingMap = new Map(state.devices.map((d) => [d.id, d]));
 
-      const devices = fetchedDevices.map((item) => ({
-        ...existingMap.get(item.id),
-        ...item,
-      }));
+        const devices = fetchedDevices.map((item) => ({
+          ...existingMap.get(item.id),
+          ...item,
+        }));
 
-      const currentDeviceId =
-        state.selectedDeviceId &&
-        devices.some((d) => d.id === state.selectedDeviceId)
-          ? state.selectedDeviceId
-          : (devices.find((d) => d.online)?.id ?? devices[0]?.id ?? null);
+        const currentDeviceId =
+          state.selectedDeviceId &&
+          devices.some((d) => d.id === state.selectedDeviceId)
+            ? state.selectedDeviceId
+            : (devices.find((d) => d.online)?.id ?? devices[0]?.id ?? null);
 
-      return {
-        devices,
-        selectedDeviceId: currentDeviceId,
-        liveStatus: {
-          ...state.liveStatus,
-          ...Object.fromEntries(devices.map((d) => [d.id, d.online ?? false])),
-        },
-      };
-    });
+        return {
+          devices,
+          selectedDeviceId: currentDeviceId,
+          liveStatus: {
+            ...state.liveStatus,
+            ...Object.fromEntries(
+              devices.map((d) => [d.id, d.online ?? false]),
+            ),
+          },
+        };
+      });
 
-    return get().devices;
+      return get().devices;
+    } catch (error: any) {
+      console.error("Unable to fetch the Devices: \n", error.message);
+      return null;
+    } finally {
+      set({ isDeviceLoading: false });
+    }
   },
   unlockDevice: async (pin: string, device: Device) => {
     if (!pin || !device)

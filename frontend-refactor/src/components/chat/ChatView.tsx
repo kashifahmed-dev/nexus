@@ -50,17 +50,17 @@ export default function ChatView({
     const content = input.trim();
     const device = devices.find((d) => d.id === activeDeviceId);
     console.log(device);
-    // if (!device?.isUnlocked) {
-    //   setPendingMessage({
-    //     id: `u-${Date.now()}`,
-    //     role: "user",
-    //     content,
-    //     sessionId: activeSessionId,
-    //     status: "error",
-    //     error: "Device is Currently Locked",
-    //   });
-    //   return;
-    // }
+    if (!device?.isUnlocked) {
+      setPendingMessage({
+        id: `u-${Date.now()}`,
+        role: "user",
+        content,
+        sessionId: activeSessionId,
+        status: "error",
+        error: "Device is Currently Locked",
+      });
+      return;
+    }
     if (!content || isWorking) return;
     setPendingMessage({
       id: `u-${Date.now()}`,
@@ -99,7 +99,7 @@ export default function ChatView({
               />
             ),
           )}
-          {pendingMessage && (
+          {pendingMessage && pendingMessage.sessionId === activeSessionId && (
             <div className="flex flex-col items-end gap-1">
               <UserMsg
                 status={pendingMessage.status}
@@ -112,20 +112,22 @@ export default function ChatView({
               )}
             </div>
           )}
-          {isWorking && messages[messages.length - 1]?.role !== "assistant" && (
-            <AIMsgBox
-              textMsg=""
-              isWorking
-              steps={[
-                {
-                  stepId: "think",
-                  toolName: "think",
-                  label: "Thinking...",
-                  status: "running",
-                },
-              ]}
-            />
-          )}
+          {isWorking &&
+            activeSessionId === sessionId &&
+            messages[messages.length - 1]?.role !== "assistant" && (
+              <AIMsgBox
+                textMsg=""
+                isWorking
+                steps={[
+                  {
+                    stepId: "think",
+                    toolName: "think",
+                    label: "Thinking...",
+                    status: "running",
+                  },
+                ]}
+              />
+            )}
           <div ref={bottomRef} />
         </div>
       </div>

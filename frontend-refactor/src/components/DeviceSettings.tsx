@@ -70,6 +70,7 @@ interface DeviceSettingsProps {
 export default function DeviceSettings({ deviceId }: DeviceSettingsProps) {
   const router = useRouter();
   const devices = useDeviceStore((s) => s.devices);
+  const isDeviceLoading = useDeviceStore((s) => s.isDeviceLoading);
   const syncDeviceList = useDeviceStore((s) => s.syncDeviceList);
   const setUnlockingDevice = useDeviceStore((s) => s.setUnlockingDevice);
   const device = devices.find((d) => d.id === deviceId);
@@ -105,6 +106,19 @@ export default function DeviceSettings({ deviceId }: DeviceSettingsProps) {
   };
 
   if (!device) {
+    if (isDeviceLoading) {
+      return (
+        <div className="flex-1 overflow-y-auto bg-brand-base px-4 py-10 text-white sm:px-6 lg:px-8">
+          <div className="mx-auto flex max-w-2xl flex-col items-center justify-center gap-3 rounded-2xl border border-brand-border/50 bg-brand-surface p-10 text-center">
+            <span className="h-6 w-6 animate-spin rounded-full border-2 border-brand/40 border-t-brand-glow" />
+            <p className="text-sm font-medium text-slate-300">
+              Loading device settings...
+            </p>
+          </div>
+        </div>
+      );
+    }
+
     return (
       <div className="flex-1 overflow-y-auto bg-brand-base px-4 py-10 text-white sm:px-6 lg:px-8">
         <div className="mx-auto max-w-2xl rounded-2xl border border-brand-border/50 bg-brand-surface p-10 text-center">

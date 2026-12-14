@@ -5,6 +5,7 @@ import { useDeviceStore } from "@/store/device.store";
 
 export default function DevicesPage() {
   const devices = useDeviceStore((state) => state.devices);
+  const isDeviceLoading = useDeviceStore((state) => state.isDeviceLoading);
 
   return (
     <div className="min-h-screen bg-brand-base px-4 py-8 text-white sm:px-6 lg:px-8">
@@ -27,7 +28,14 @@ export default function DevicesPage() {
         </div>
 
         {/* Device Grid */}
-        {devices.length > 0 ? (
+        {isDeviceLoading && devices.length === 0 ? (
+          <div className="flex flex-col items-center justify-center gap-3 rounded-xl border border-brand-border bg-brand-surface p-12 text-center">
+            <span className="h-6 w-6 animate-spin rounded-full border-2 border-brand/40 border-t-brand-glow" />
+            <p className="text-sm font-medium text-slate-300">
+              Loading devices...
+            </p>
+          </div>
+        ) : devices.length > 0 ? (
           <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-3">
             {devices.map((device) => (
               <DeviceCard key={device.id} device={device} />

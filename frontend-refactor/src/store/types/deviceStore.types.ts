@@ -27,7 +27,8 @@ export type DeviceState = {
   selectedDeviceId: string | null;
   liveStatus: Record<string, boolean>;
   unlockingDevice: Device | null;
-
+  isDeviceLoading: boolean;
+  setIsDeviceLoading: (isDeviceLoading: boolean) => void;
   setUnlockingDevice: (device: Device | null) => void;
   unlockDevice: (
     pin: string,
@@ -49,5 +50,5 @@ export type DeviceState = {
     online: boolean,
     service: boolean,
   ) => void;
-  fetchDevices: () => Promise<Device[]>;
+  fetchDevices: () => Promise<Device[] | null>;
 };

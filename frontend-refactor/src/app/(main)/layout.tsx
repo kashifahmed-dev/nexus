@@ -18,8 +18,13 @@ function SidebarGuard({
   collapsed: boolean;
   onToggleCollapse: () => void;
 }) {
-  const { devices, setUnlockingDevice, selectedDeviceId, setSelectedDevice } =
-    useDeviceStore();
+  const {
+    devices,
+    isDeviceLoading,
+    setUnlockingDevice,
+    selectedDeviceId,
+    setSelectedDevice,
+  } = useDeviceStore();
   const { activeSessionId, fetchChatSessions, sessions } = useChatStore();
   const router = useRouter();
 
@@ -27,10 +32,11 @@ function SidebarGuard({
     <Sidebar
       collapsed={collapsed}
       devices={devices}
+      isDeviceLoading={isDeviceLoading}
       selectedDeviceId={selectedDeviceId}
       onDeviceSelect={(d) => setSelectedDevice(d.id)}
       onDeviceLockToggle={(d) => setUnlockingDevice(d)}
-      onDeviceSettings={() => router.push("/devices")}
+      onDeviceSettings={(d) => router.push("/devices/" + d.id)}
       onToggleCollapse={onToggleCollapse}
       // Navigation and Chat
       activeChatId={activeSessionId}
@@ -52,8 +58,15 @@ function MainSuspenseWrapper({ children }: { children: React.ReactNode }) {
   const router = useRouter();
 
   //Unlocking Device
-  const { unlockingDevice, setUnlockingDevice, unlockDevice, lockDevice } =
-    useDeviceStore();
+  const {
+    devices,
+    unlockingDevice,
+    setUnlockingDevice,
+    unlockDevice,
+    lockDevice,
+    fetchDevices,
+    syncDeviceList,
+  } = useDeviceStore();
   const [unlockError, setUnlockError] = useState<string | null>(null);
   const [unlockSuccess, setUnlockSuccess] = useState<string | null>(null);
   const [unlockLoading, setUnlockLoading] = useState(false);
@@ -94,6 +107,16 @@ function MainSuspenseWrapper({ children }: { children: React.ReactNode }) {
 
     if (token) {
       wsService.connect();
+      if (!isAuthRoute) {
+        fetchDevices().then((devices) => {
+          if (!devices) return;
+          if (devices.length === 0) {
+            router.push("/auth/device-setup");
+          } else if (devices.some((d) => !d.hasPin)) {
+            router.push("/auth/device-setup?step=pin");
+          }
+        });
+      }
       const offList = wsService.on("device_list", (payload) => {
         useDeviceStore.getState().syncDeviceList(payload.devices);
       });
@@ -106,14 +129,23 @@ function MainSuspenseWrapper({ children }: { children: React.ReactNode }) {
             Boolean(payload.device.service),
           );
       });
+
+      const offUnpaired = wsService.on("device_removed", (payload) => {
+        const removedDeviceId = payload.deviceId;
+        const { devices, syncDeviceList } = useDeviceStore.getState();
+        const updatedDevices = devices.filter((d) => d.id !== removedDeviceId);
+        syncDeviceList(updatedDevices);
+      });
       return () => {
         offList();
         offStatus();
+
+        offUnpaired();
       };
     } else {
       wsService.disconnect(false);
     }
-  }, [token, _hasHydrated]);
+  }, [token, _hasHydrated, isAuthRoute, fetchDevices, router]);
 
   if (isAuthRoute) {
     return (

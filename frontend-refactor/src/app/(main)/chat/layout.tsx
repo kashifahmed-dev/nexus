@@ -17,7 +17,7 @@ export default function ChatLayout({
   const { activeSessionId, loadChatSession } = useChatStore();
   const [isLoading, setIsLoading] = useState(false);
 
-  // 1. WebSocket chat listeners
+  //  WebSocket chat listeners
   useEffect(() => {
     if (!_hasHydrated || !token) return;
 

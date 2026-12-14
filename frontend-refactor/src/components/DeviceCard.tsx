@@ -1,9 +1,13 @@
+import { useDeviceStore } from "@/store/device.store";
 import { Device } from "@/store/types/deviceStore.types";
-import { IconLockOpen } from "@tabler/icons-react";
+import { IconLock, IconLockOpen } from "@tabler/icons-react";
+import { useRouter } from "next/navigation";
 import { useState } from "react";
 
 function DeviceCard({ device }: { device: Device }) {
+  const router = useRouter();
   const [copied, setCopied] = useState(false);
+  const setUnlockingDevice = useDeviceStore((s) => s.setUnlockingDevice);
 
   const handleCopyId = () => {
     navigator.clipboard.writeText(device.id);
@@ -12,11 +16,11 @@ function DeviceCard({ device }: { device: Device }) {
   };
 
   const handleUnlock = () => {
-    console.log("Unlocking device:", device.id);
+    setUnlockingDevice(device);
   };
 
   const handleManage = () => {
-    console.log("Selected device:", device);
+    router.push("/devices/" + device.id);
   };
 
   const isOnline = device.online ?? false;
@@ -155,10 +159,14 @@ function DeviceCard({ device }: { device: Device }) {
             <button
               type="button"
               onClick={handleUnlock}
-              className="flex items-center gap-1.5 font-medium text-brand-glow transition-colors hover:text-brand-hover"
+              className={`flex items-center gap-1.5 font-medium text-brand-glow transition-colors hover:text-brand-hover hover:bg-brand-border p-2 rounded`}
             >
-              <IconLockOpen size={15} stroke={1.8} />
-              Unlock
+              {!device.isUnlocked ? (
+                <IconLockOpen size={15} stroke={1.8} />
+              ) : (
+                <IconLock size={15} stroke={1.8} />
+              )}
+              {!device.isUnlocked ? "Unlock Device" : "Locked Device"}
             </button>
           )}
 
