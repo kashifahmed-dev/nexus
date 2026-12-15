@@ -66,6 +66,7 @@ function MainSuspenseWrapper({ children }: { children: React.ReactNode }) {
     lockDevice,
     fetchDevices,
     syncDeviceList,
+    expireDeviceUnlock,
   } = useDeviceStore();
   const [unlockError, setUnlockError] = useState<string | null>(null);
   const [unlockSuccess, setUnlockSuccess] = useState<string | null>(null);
@@ -99,6 +100,33 @@ function MainSuspenseWrapper({ children }: { children: React.ReactNode }) {
   }, []);
 
   useEffect(() => {
+    const timers: NodeJS.Timeout[] = [];
+    const now = Date.now();
+
+    for (const device of devices) {
+      if (!device.isUnlocked || typeof device.unlockedUntil !== "number") {
+        continue;
+      }
+
+      const remainingMs = device.unlockedUntil - now;
+      if (remainingMs <= 0) {
+        expireDeviceUnlock(device.id);
+        continue;
+      }
+
+      timers.push(
+        setTimeout(() => {
+          expireDeviceUnlock(device.id);
+        }, remainingMs),
+      );
+    }
+
+    return () => {
+      timers.forEach((t) => clearTimeout(t));
+    };
+  }, [devices, expireDeviceUnlock]);
+
+  useEffect(() => {
     if (!token && _hasHydrated) router.push("/auth/login");
   }, [router, token, _hasHydrated]);
 
@@ -121,14 +149,10 @@ function MainSuspenseWrapper({ children }: { children: React.ReactNode }) {
         useDeviceStore.getState().syncDeviceList(payload.devices);
       });
       const offStatus = wsService.on("device_status", (payload) => {
-        useDeviceStore
-          .getState()
-          .updateDeviceStatus(
-            payload.device.id,
-            payload.online,
-            Boolean(payload.device.service),
-            payload.device.lastSeen || "",
-          );
+        useDeviceStore.getState().updateDeviceStatus(payload.device.id, {
+          ...payload.device,
+          online: payload.online,
+        });
       });
 
       const offUnpaired = wsService.on("device_removed", (payload) => {

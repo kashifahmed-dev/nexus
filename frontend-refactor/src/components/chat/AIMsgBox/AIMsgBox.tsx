@@ -150,7 +150,7 @@ const AIMsgBox = ({
             <IconRobot size={19} />
           </div>
 
-          <div className="pr-4 prose prose-invert prose-sm max-w-none min-w-0 flex-1 overflow-x-auto prose-headings:text-white prose-h1:text-lg prose-h2:text-base prose-p:text-zinc-200 prose-a:text-brand-glow hover:prose-a:text-brand-hover prose-code:before:content-none prose-code:after:content-none [&_:not(pre)>code]:bg-white/10 [&_:not(pre)>code]:text-zinc-100 [&_:not(pre)>code]:px-1.5 [&_:not(pre)>code]:py-0.5 [&_:not(pre)>code]:rounded prose-pre:bg-[#0d1117] prose-pre:border prose-pre:border-white/10 prose-pre:rounded-xl prose-blockquote:border-l-brand prose-blockquote:text-zinc-300 prose-blockquote:not-italic prose-blockquote:before:content-none prose-blockquote:after:content-none [&_ul.contains-task-list]:list-none [&_ul.contains-task-list]:pl-1">
+          <div className=" text-xl  pr-4 prose prose-invert prose-sm max-w-none min-w-0 flex-1 overflow-x-auto prose-headings:text-white prose-h1:text-lg prose-h2:text-base prose-p:text-zinc-200 prose-a:text-brand-glow hover:prose-a:text-brand-hover prose-code:before:content-none prose-code:after:content-none [&_:not(pre)>code]:bg-white/10 [&_:not(pre)>code]:text-zinc-100 [&_:not(pre)>code]:px-1.5 [&_:not(pre)>code]:py-0.5 [&_:not(pre)>code]:rounded prose-pre:bg-[#0d1117] prose-pre:border prose-pre:border-white/10 prose-pre:rounded-xl prose-blockquote:border-l-brand prose-blockquote:text-zinc-300 prose-blockquote:not-italic prose-blockquote:before:content-none prose-blockquote:after:content-none [&_ul.contains-task-list]:list-none [&_ul.contains-task-list]:pl-1">
             <ReactMarkdown
               remarkPlugins={[remarkGfm]}
               rehypePlugins={[rehypeHighlight]}

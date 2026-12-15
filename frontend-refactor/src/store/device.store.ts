@@ -58,21 +58,29 @@ export const useDeviceStore = create<DeviceState>((set, get) => ({
       };
     }),
 
-  updateDeviceStatus: (deviceId, online, service, lastSeen) =>
-    set((state) => ({
-      liveStatus: {
-        ...state.liveStatus,
-        [deviceId]: online,
-      },
+  updateDeviceStatus: (deviceId, patch) =>
+    set((state) => {
+      const cleanPatch = Object.fromEntries(
+        Object.entries(patch).filter(([, value]) => value !== undefined),
+      ) as Partial<Device>;
 
+      return {
+        liveStatus:
+          typeof cleanPatch.online === "boolean"
+            ? { ...state.liveStatus, [deviceId]: cleanPatch.online }
+            : state.liveStatus,
+
+        devices: state.devices.map((d) =>
+          d.id === deviceId ? { ...d, ...cleanPatch } : d,
+        ),
+      };
+    }),
+
+  expireDeviceUnlock: (deviceId) =>
+    set((state) => ({
       devices: state.devices.map((d) =>
         d.id === deviceId
-          ? {
-              ...d,
-              online,
-              service: service ?? d.service,
-              lastSeen,
-            }
+          ? { ...d, isUnlocked: false, unlockedUntil: null }
           : d,
       ),
     })),

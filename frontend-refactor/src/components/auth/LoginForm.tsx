@@ -53,6 +53,7 @@ export const LoginForm = ({
 
     if (res.data?.token) {
       onSuccess("Login Successful! Welcome back.");
+      console.log("USER: ", res.data.user);
       useAuthStore.getState().setAuth(res.data.token, res.data.user);
       setTimeout(() => {
         router.push("/dashboard");

@@ -9,7 +9,11 @@ import {
   IconTerminal2,
 } from "@tabler/icons-react";
 
-const MODEL_OPTIONS = ["Nexus (Smart)", "Nexus (Fast)", "Nexus (Live)"] as const;
+const MODEL_OPTIONS = [
+  "Nexus (Free, 1M)",
+  "Nexus (Pro)",
+  "Nexus (Ultra)",
+] as const;
 
 export type InputSendBoxProps = {
   value: string;

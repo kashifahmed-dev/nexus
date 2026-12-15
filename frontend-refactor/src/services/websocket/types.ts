@@ -33,6 +33,8 @@ export type WSInboundEvent =
         lastSeen?: string;
         ipAddress?: string;
         service?: boolean;
+        isUnlocked?: boolean;
+        unlockedUntil?: number | null;
       };
       online: boolean;
       status?: "online" | "offline" | "reconnecting";

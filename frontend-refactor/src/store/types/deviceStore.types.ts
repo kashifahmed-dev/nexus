@@ -45,12 +45,8 @@ export type DeviceState = {
   }>;
   setSelectedDevice: (id: string | null) => void;
   syncDeviceList: (list: Device[]) => void;
-  updateDeviceStatus: (
-    device: string,
-    online: boolean,
-    service: boolean,
-    lastSeen: string,
-  ) => void;
+  updateDeviceStatus: (deviceId: string, patch: Partial<Device>) => void;
+  expireDeviceUnlock: (deviceId: string) => void;
   fetchDevices: () => Promise<Device[] | null>;
   changeDevicePin: (
     deviceId: string,

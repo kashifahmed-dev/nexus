@@ -14,6 +14,7 @@ import {
   IconDeviceDesktop,
   IconSettings,
   IconPlus,
+  IconManualGearbox,
 } from "@tabler/icons-react";
 import { Device } from "@/store/types/deviceStore.types";
 
@@ -146,14 +147,14 @@ function DeviceItem({
     >
       <span
         aria-hidden="true"
-        className={`absolute bottom-3 left-0 top-3 w-0.75 rounded-r-full ${selected ? "bg-brand" : "bg-transparent"}`}
+        className={`absolute h-full left-0 w-0.75 rounded-full ${selected ? "bg-brand" : "bg-transparent"}`}
       />
       <button
         type="button"
         onClick={onSelect}
         aria-pressed={selected}
         title={displayName}
-        className="flex min-w-0 flex-1 items-center gap-3 rounded-lg py-2 text-left focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand-hover"
+        className="flex min-w-0 flex-1 items-center gap-3 rounded-lg py-1 text-left focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand-hover"
       >
         {/* <span
           aria-hidden="true"
@@ -185,6 +186,18 @@ function DeviceItem({
       </button>
 
       <div className="flex shrink-0 items-center gap-0.5 opacity-70 transition-opacity group-hover:opacity-100 group-focus-within:opacity-100">
+        <span className="hover:bg-brand-border p-1 rounded-full">
+          {device.service ? (
+            <IconSettings title="Service Enabled" size={20} stroke={1.8} />
+          ) : (
+            <IconSettings
+              title="Service Disabled"
+              size={20}
+              stroke={1.8}
+              color="gray"
+            />
+          )}
+        </span>
         <button
           type="button"
           onClick={onToggleLock}
@@ -272,6 +285,8 @@ export default function Sidebar({
     };
     loadChats();
   }, [token, _hasHydrated, onReloadChat]);
+  const user = useAuthStore((state) => state.user);
+  const nameChar = user?.name?.trim().slice(0, 2).toUpperCase() || "NX";
   if (collapsed) {
     return (
       <aside className="flex h-full w-14 shrink-0 flex-col items-center justify-between border-r border-brand-border/40 bg-brand-surface py-3 text-brand transition-all duration-200">
@@ -342,10 +357,10 @@ export default function Sidebar({
         <button
           type="button"
           className="flex h-9 w-9 items-center justify-center rounded-full border border-brand-border/60 bg-brand-overlay text-xs font-semibold text-brand-glow transition hover:border-brand hover:text-white"
-          title="Expand sidebar"
+          title={user?.name ? `${user.name} — Expand sidebar` : "Expand sidebar"}
           onClick={onToggleCollapse}
         >
-          KA
+          {nameChar}
         </button>
       </aside>
     );
@@ -462,7 +477,7 @@ export default function Sidebar({
 
               <div
                 id="sidebar-device-list"
-                className="flex max-h-62.5 flex-col gap-1 overflow-y-auto"
+                className="flex flex-col gap-1 overflow-y-auto"
               >
                 {devices.map((device) => (
                   <DeviceItem
@@ -546,26 +561,28 @@ export default function Sidebar({
       </div>
 
       {/* BOTTOM PROFILE */}
-      <div className="mt-2 flex shrink-0 items-center justify-between border-t border-brand-border/40 px-2 pb-1 pt-3">
-        <div className="flex min-w-0 items-center gap-2.5">
-          <div className="flex h-9 w-9 shrink-0 items-center justify-center rounded-full bg-brand-overlay border border-brand-border/60 text-xs font-semibold text-brand-glow">
-            KA
+      <div className="mt-2 flex shrink-0 items-center justify-between gap-2 border-t border-brand-border/40 px-2 pb-1 pt-3">
+        <div className="flex min-w-0 flex-1 items-center gap-2.5">
+          <div className="flex h-9 w-9 shrink-0 items-center justify-center rounded-full border border-brand-border/60 bg-brand-overlay text-xs font-semibold text-brand-glow">
+            {nameChar}
           </div>
 
-          <div className="flex min-w-0 flex-col gap-0.5">
+          <div className="flex min-w-0 flex-1 flex-col gap-0.5">
             <span className="truncate text-[13px] font-medium text-white">
-              Kashif
+              {user?.name || "Nexus User"}
             </span>
-            <span className="text-[11px] text-slate-400">Free</span>
+            <span className="truncate text-[11px] text-slate-400">
+              {user?.email || ""}
+            </span>
           </div>
         </div>
 
         <button
           type="button"
-          className="rounded-lg border border-brand-border/60 px-3 py-1.5 text-[11px] font-medium text-brand-glow transition hover:border-brand hover:bg-brand/15 hover:text-white"
-          onClick={() => navigate("upgrade")}
+          className="shrink-0 rounded-lg border border-brand-border/60 px-2.5 py-1.5 text-[11px] font-medium text-brand-glow transition hover:border-brand hover:bg-brand/15 hover:text-white cursor-pointer"
+          onClick={() => navigate("settings")}
         >
-          Upgrade
+          Settings
         </button>
       </div>
     </aside>

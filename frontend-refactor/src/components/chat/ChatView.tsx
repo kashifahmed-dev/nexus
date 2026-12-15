@@ -49,19 +49,23 @@ export default function ChatView({
   const handleSend = () => {
     const content = input.trim();
     const device = devices.find((d) => d.id === activeDeviceId);
-    console.log(device);
-    if (!device?.isUnlocked) {
+    if (!content || isWorking) return;
+    if (!device || !device.online || !device.service || !device.isUnlocked) {
       setPendingMessage({
         id: `u-${Date.now()}`,
         role: "user",
         content,
         sessionId: activeSessionId,
         status: "error",
-        error: "Device is Currently Locked",
+        error: !device?.online
+          ? "Device is offline"
+          : !device.service
+            ? "Service is disabled on this device"
+            : "Device is currently locked",
       });
       return;
     }
-    if (!content || isWorking) return;
+
     setPendingMessage({
       id: `u-${Date.now()}`,
       role: "user",
