@@ -171,6 +171,8 @@ export interface WSDeviceStatusMsg {
     id: string;
     deviceName: string;
     lastSeen?: string;
+    isUnlocked?: boolean;
+    unlockedUntil?: number | null;
     ipAddress?: string;
     service?: boolean;
   };

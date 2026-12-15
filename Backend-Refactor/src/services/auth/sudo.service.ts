@@ -131,7 +131,7 @@ const UnlockDeviceSudo = async (
 
     return {
       success: true,
-      msg: "Device successfully unlocked for 30 minutes!",
+      msg: "Device successfully unlocked for 30 minutes if device remaine idle! (Refresh on Each command)",
       data: {
         deviceId,
         isUnlocked: true,

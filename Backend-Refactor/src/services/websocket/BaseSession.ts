@@ -6,7 +6,9 @@ export abstract class BaseWSSession {
     public ws: WebSocket,
     public userId: string,
   ) {
-    this.ws.on("message", (raw) => this.onMessage(raw));
+    this.ws.on("message", (raw) =>
+      this.onMessage(raw).catch((err: any) => console.log(err.message)),
+    );
     this.ws.on("close", () => this.onClose());
   }
   public send(payload: any) {

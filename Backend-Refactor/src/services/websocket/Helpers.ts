@@ -123,6 +123,7 @@ export const AuthenticateDevice = async (
     );
     return;
   }
+
   const userId = (decoded.token_data.userId || decoded.token_data.id) as string;
   const deviceId = decoded.token_data.deviceId as string | undefined;
   if (!deviceId) {

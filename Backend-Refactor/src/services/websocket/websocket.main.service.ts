@@ -12,7 +12,11 @@ import {
   deviceClients,
   pendingTasks,
 } from "../../stores/ws.store.js";
-import { CheckSudoStatus, ReturnPayload } from "../auth/sudo.service.js";
+import {
+  CheckSudoStatus,
+  RefreshSudoSession,
+  ReturnPayload,
+} from "../auth/sudo.service.js";
 import { DeviceOutboundPayload } from "./Types/ws.device.types.js";
 
 export class WebSocketService {
@@ -186,7 +190,7 @@ export class WebSocketService {
           const isOnline =
             !!liveDevice && liveDevice.ws.readyState === WebSocket.OPEN;
           const deviceStatus = await CheckSudoStatus(userId, d.id);
-          const unlockedUntil = deviceStatus.data?.remainingSeconds;
+          const unlockedUntil = deviceStatus.data?.expiresAt;
           const isUnlocked = deviceStatus.data?.isUnlocked;
           const hasPin = d.secretHash ? true : false;
           return {
@@ -246,6 +250,7 @@ export class WebSocketService {
   ): Promise<any> {
     return new Promise<any>(async (resolve, reject) => {
       const selected_device = this.getDevice(userId, selectedDeviceId);
+
       if (!selected_device) {
         return reject(
           new Error(
@@ -260,18 +265,31 @@ export class WebSocketService {
           ),
         );
       }
-      const status = await CheckSudoStatus(userId, selectedDeviceId);
-      if (!status.data?.isUnlocked) {
+
+      const status = await RefreshSudoSession(userId, selectedDeviceId);
+      if (!status.isUnlocked) {
         return reject(
           new Error(
-            `Selected device (${selectedDeviceId}) is currently locked to perform any actions, ERROR: DEVICE LOCKED`,
+            `Selected device (${selectedDeviceId}) is currently locked to perform any actions. Unlock the Device first on the Device Page, ERROR: DEVICE LOCKED`,
           ),
         );
+      }
+      if (status.refreshed) {
+        this.sendToClient(userId, {
+          type: "device_status",
+          device: {
+            id: selectedDeviceId,
+            deviceName: selected_device.deviceName,
+            isUnlocked: true,
+            unlockedUntil: status.expiresAt,
+          },
+          online: true,
+          status: "online",
+        });
       }
 
       const requestId = randomUUID().replaceAll("-", "").slice(0, 10);
       const parsedCmd = typeof cmd === "string" ? JSON.parse(cmd) : cmd;
-
       const timer = setTimeout(() => {
         if (selected_device.pendingRequest) {
           selected_device.pendingRequest.reject(
