@@ -21,7 +21,6 @@ function safeStringify(obj: unknown): string {
     2,
   );
 }
-
 export function createMcpServer(
   userId: string = process.env.DEFAULT_USER_ID || "default-user",
 ): McpServer {
@@ -38,7 +37,7 @@ export function createMcpServer(
     },
   );
 
-  // 1. Apne banaye hue tools load karo
+  // Apne banaye hue tools load karo
   const tools = getMcpTools(userId);
 
   // 2. Har tool ko MCP server me register karo

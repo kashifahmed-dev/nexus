@@ -108,7 +108,13 @@ function formatToolResponse(
 // In-memory registry for tracking daemon tasks spawned through MCP
 const trackedDaemonTasks = new Map<
   string,
-  { taskId: string; command: string; startedAt: string; deviceId: string; goal?: string }
+  {
+    taskId: string;
+    command: string;
+    startedAt: string;
+    deviceId: string;
+    goal?: string;
+  }
 >();
 
 export const untrackDaemonTask = (taskId: string) => {
@@ -141,7 +147,11 @@ const terminalTool = async (
 
   const res = await commandParser(
     userId,
-    { action: "terminal", param: { command: cmd, task_goal: taskGoal }, isDaemon },
+    {
+      action: "terminal",
+      param: { command: cmd, task_goal: taskGoal },
+      isDaemon,
+    },
     [],
     deviceId,
   );
@@ -477,7 +487,7 @@ const getRunningTasksTool = async (userId: string, deviceId: string) => {
 export const getMcpTools = (userId: string) => {
   return [
     // ------------------------------------------------------------------------
-    // 1. GET DEVICES STATUS (PRIMARY DISCOVERY TOOL)
+    // GET DEVICES STATUS (PRIMARY DISCOVERY TOOL)
     // ------------------------------------------------------------------------
     {
       name: "get_devices_status",
@@ -566,7 +576,13 @@ export const getMcpTools = (userId: string) => {
         isDaemon?: boolean;
         task_goal?: string;
       }) => {
-        return await terminalTool(userId, deviceId, command, isDaemon, task_goal);
+        return await terminalTool(
+          userId,
+          deviceId,
+          command,
+          isDaemon,
+          task_goal,
+        );
       },
     },
 

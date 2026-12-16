@@ -58,7 +58,7 @@ const Models: ModelType[] = [
   },
 ];
 
-const SendMsg = ({ sendingUrl }: { sendingUrl?: string }) => {
+const SendMsg = () => {
   const [msg, setMsg] = useState<string>("");
   const [isSending, setIsSending] = useState<boolean>(false);
   const [isStopping, setIsStopping] = useState<boolean>(false);
@@ -100,8 +100,6 @@ const SendMsg = ({ sendingUrl }: { sendingUrl?: string }) => {
   }, [router]);
 
   const handleSendMsg = async (isStop?: boolean) => {
-    // const deviceSelected = devices.find((d) => d.id === selectedDeviceId);
-    // console.log("SelectedDevice: ", deviceSelected);
     const actualMessage = msg.trim();
     if (isStop) {
       if (!sessionId || isStopping) return;
@@ -117,7 +115,7 @@ const SendMsg = ({ sendingUrl }: { sendingUrl?: string }) => {
     }
     if (!actualMessage || isSending) return;
 
-    // 1. Optimistically display user's message right away
+    // Optimistically display user's message right away
     addChat({
       role: "user",
       content: actualMessage,
@@ -164,7 +162,7 @@ const SendMsg = ({ sendingUrl }: { sendingUrl?: string }) => {
 
             {/* Model Dropdown Menu */}
             <div
-              className={`absolute z-[999] bottom-full left-0 mb-2 w-60 bg-brand-surface/95 border border-brand-border/60 rounded-xl overflow-hidden shadow-2xl backdrop-blur-xl ${
+              className={`absolute z-999 bottom-full left-0 mb-2 w-60 bg-brand-surface/95 border border-brand-border/60 rounded-xl overflow-hidden shadow-2xl backdrop-blur-xl ${
                 isModelSelectOpen
                   ? "opacity-100 visible"
                   : "opacity-0 invisible transition-all duration-200"
@@ -215,7 +213,7 @@ const SendMsg = ({ sendingUrl }: { sendingUrl?: string }) => {
               <Laptop className="h-3 w-3 text-zinc-400" />
               {selectedDevice ? (
                 <span className="flex items-center gap-1.5">
-                  <span className="truncate max-w-[130px]">
+                  <span className="truncate max-w-32.5">
                     {selectedDevice.deviceName}
                   </span>
                   <span
@@ -238,7 +236,7 @@ const SendMsg = ({ sendingUrl }: { sendingUrl?: string }) => {
 
             {/* Device Dropdown Menu */}
             <div
-              className={`absolute z-[999] bottom-full left-0 mb-2 w-64 bg-brand-surface/95 border border-brand-border/60 rounded-xl overflow-hidden shadow-2xl backdrop-blur-xl ${
+              className={`absolute z-999 bottom-full left-0 mb-2 w-64 bg-brand-surface/95 border border-brand-border/60 rounded-xl overflow-hidden shadow-2xl backdrop-blur-xl ${
                 isDeviceSelectOpen
                   ? "opacity-100 visible"
                   : "opacity-0 invisible transition-all duration-200"
@@ -328,7 +326,7 @@ const SendMsg = ({ sendingUrl }: { sendingUrl?: string }) => {
             className={`flex h-10 w-10 shrink-0 items-center justify-center rounded-xl text-white transition-all duration-200 hover:scale-105 hover:shadow-lg active:scale-95 disabled:opacity-50 disabled:hover:scale-100 disabled:cursor-not-allowed cursor-pointer ${
               isWorking
                 ? "bg-rose-500/90 hover:bg-rose-600 hover:shadow-rose-500/40"
-                : "bg-gradient-to-r from-brand to-brand-hover hover:shadow-brand/40"
+                : "bg-linear-to-r from-brand to-brand-hover hover:shadow-brand/40"
             }`}
             title={
               isStopping
