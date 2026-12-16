@@ -75,24 +75,43 @@ export const setDevicePinHandler = async (req: AuthRequest, res: Response) => {
       data: null,
     });
   }
+
+  const device = await prisma.device.findFirst({
+    where: { id: deviceId, userId: req.userId! },
+    select: { secretHash: true },
+  });
+  if (!device) {
+    return normalResponse(res, 404, {
+      success: false,
+      msg: "Device not found!",
+      data: null,
+    });
+  }
+
+  // Only require the device to be unlocked when resetting an existing PIN
+  if (device.secretHash) {
+    const checkUnlockState = await CheckSudoStatus(req.userId!, deviceId);
+    if (!checkUnlockState.data?.isUnlocked) {
+      return normalResponse(res, 403, {
+        success: false,
+        msg: "Device is Currently Locked , Can't Reset Pin. Please unlock the device",
+        data: null,
+      });
+    }
+  }
+
   if (deviceName) {
     await prisma.device.update({
       where: { id: deviceId, userId: req.userId! },
       data: { deviceName },
     });
   }
-  const checkUnlockState = await CheckSudoStatus(req.userId!, deviceId);
-  if (!checkUnlockState.data?.isUnlocked) {
-    return normalResponse(res, 403, {
-      success: false,
-      msg: "Device is Currently Locked , Can't Reset Pin. Please unlock the device",
-      data: null,
-    });
-  }
 
   const result = await ResetDeviceSecret(deviceId, req.userId!, String(pin));
-  if (result.success) await redis.del(`pending_pin:${req.userId!}`);
-  await UnlockDeviceSudo(req.userId!, deviceId, pin);
+  if (result.success) {
+    await redis.del(`pending_pin:${req.userId!}`);
+    await UnlockDeviceSudo(req.userId!, deviceId, pin);
+  }
   return normalResponse(res, result.success ? 200 : 400, result);
 };
 /**
@@ -221,10 +240,8 @@ export const changeDeviceSettingsHandler = async (
   req: AuthRequest,
   res: Response,
 ) => {
-  const {
-    deviceId,
-    deviceName,
-  }: { deviceId?: string; deviceName?: string } = req.body;
+  const { deviceId, deviceName }: { deviceId?: string; deviceName?: string } =
+    req.body;
 
   if (!deviceId) {
     return normalResponse(res, 400, {
@@ -296,6 +313,176 @@ export const changeDeviceSettingsHandler = async (
     return normalResponse(res, 500, {
       success: false,
       msg: "Internal server error while updating device settings.",
+      data: null,
+    });
+  }
+};
+
+export const listDeviceImagesHandler = async (
+  req: AuthRequest,
+  res: Response,
+) => {
+  const deviceId =
+    typeof req.query.deviceId === "string" ? req.query.deviceId : undefined;
+  const cursor =
+    typeof req.query.cursor === "string" ? req.query.cursor : undefined;
+  const rawLimit = Number(req.query.limit ?? 10);
+  const limit = Number.isFinite(rawLimit)
+    ? Math.min(Math.max(Math.trunc(rawLimit), 1), 10)
+    : 10;
+
+  try {
+    const rows = await prisma.image.findMany({
+      where: {
+        device: { userId: req.userId! },
+        ...(deviceId ? { deviceId } : {}),
+        isDeleted: false,
+      },
+      orderBy: { createdAt: "desc" },
+      take: limit + 1,
+      ...(cursor ? { cursor: { imageId: cursor }, skip: 1 } : {}),
+      select: {
+        imageId: true,
+        deviceId: true,
+        size: true,
+        createdAt: true,
+        device: {
+          select: {
+            deviceName: true,
+          },
+        },
+      },
+    });
+
+    const hasMore = rows.length > limit;
+    const items = (hasMore ? rows.slice(0, limit) : rows).map((r) => ({
+      imageId: r.imageId,
+      deviceId: r.deviceId,
+      deviceName: r.device.deviceName,
+      size: r.size,
+      createdAt: r.createdAt,
+    }));
+    const nextCursor = hasMore
+      ? (items[items.length - 1]?.imageId ?? null)
+      : null;
+
+    return normalResponse(res, 200, {
+      success: true,
+      msg: "Fetched device images.",
+      data: {
+        items,
+        hasMore,
+        nextCursor,
+      },
+    });
+  } catch (error: any) {
+    console.error("[LIST IMAGES ERROR]:", error);
+    return normalResponse(res, 500, {
+      success: false,
+      msg: "Failed to fetch device images.",
+      data: null,
+    });
+  }
+};
+
+export const getDeviceImagesHandler = async (
+  req: AuthRequest,
+  res: Response,
+) => {
+  const { deviceId, imageIds }: { deviceId?: string; imageIds?: string[] } =
+    req.body;
+
+  if (!deviceId || !Array.isArray(imageIds) || imageIds.length === 0) {
+    return normalResponse(res, 400, {
+      success: false,
+      msg: "deviceId and non-empty imageIds array are required.",
+      data: null,
+    });
+  }
+
+  if (imageIds.length > 10) {
+    return normalResponse(res, 400, {
+      success: false,
+      msg: "A maximum of 10 imageIds can be requested at once.",
+      data: null,
+    });
+  }
+
+  try {
+    const ownedDevice = await prisma.device.findFirst({
+      where: { id: deviceId, userId: req.userId! },
+      select: { id: true },
+    });
+
+    if (!ownedDevice) {
+      return normalResponse(res, 404, {
+        success: false,
+        msg: "Device not found.",
+        data: null,
+      });
+    }
+
+    const cmdRes = await WebSocketService.sendCmdRequest(
+      req.userId!,
+      deviceId,
+      {
+        action: "get_images",
+        param: { imageIds },
+      },
+    );
+
+    const rawImages: string[] = Array.isArray(cmdRes?.images)
+      ? cmdRes.images
+      : [];
+    const deletedIds: string[] = [];
+
+    const images = imageIds.map((imageId, idx) => {
+      const value = rawImages[idx];
+      const isDeleted =
+        !value ||
+        value.startsWith("IMAGE_DELETED") ||
+        value.startsWith("CURRUPTED IMAGE_ID");
+
+      if (isDeleted) {
+        deletedIds.push(imageId);
+        return { imageId, base64: null, isDeleted: true };
+      }
+
+      return { imageId, base64: value, isDeleted: false };
+    });
+
+    if (deletedIds.length > 0) {
+      await prisma.image.updateMany({
+        where: { deviceId, imageId: { in: deletedIds } },
+        data: { isDeleted: true },
+      });
+    }
+
+    return normalResponse(res, 200, {
+      success: true,
+      msg: cmdRes?.msg || "Images fetched.",
+      data: { images },
+    });
+  } catch (error: any) {
+    const msg = error?.message || "Failed to fetch images from device.";
+    if (msg.includes("DEVICE LOCKED")) {
+      return normalResponse(res, 403, {
+        success: false,
+        msg: "Device is locked. Unlock it first to view screenshots.",
+        data: null,
+      });
+    }
+    if (msg.includes("DEVICE NOT FOUND") || msg.includes("SERVICE DISABLED")) {
+      return normalResponse(res, 503, {
+        success: false,
+        msg,
+        data: null,
+      });
+    }
+    console.error("[GET DEVICE IMAGES ERROR]:", error);
+    return normalResponse(res, 500, {
+      success: false,
+      msg: "Failed to fetch images from device.",
       data: null,
     });
   }

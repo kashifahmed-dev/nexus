@@ -3,7 +3,9 @@ import { userAuth } from "../middlewares/auth/user.auth.js";
 import {
   changeDeviceSettingsHandler,
   checkPairingStatusHandler,
+  getDeviceImagesHandler,
   getPairingCodeHandler,
+  listDeviceImagesHandler,
   listDevicesHandler,
   lockDeviceHandler,
   revokeDeviceHandler,
@@ -27,6 +29,8 @@ router.post("/pin", userAuth, setDevicePinHandler);
 router.post("/unlock-device", userAuth, unlockDeviceHandler);
 router.post("/lock-device", userAuth, lockDeviceHandler);
 router.post("/settings", userAuth, changeDeviceSettingsHandler);
+router.get("/images", userAuth, listDeviceImagesHandler);
+router.post("/get-images", userAuth, getDeviceImagesHandler);
 router.post("/revoke", userAuth, revokeDeviceHandler);
 router.post("/revoke-self", WebSocketService.RevokeSelfHandler);
 router.get("/", userAuth, listDevicesHandler);
