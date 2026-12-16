@@ -26,6 +26,7 @@ export const DeviceSetupForm = ({ onComplete }: DeviceSetupFormProps) => {
   const [retryCooldown, setRetryCooldown] = useState(0);
   const [rateLimitMsg, setRateLimitMsg] = useState("");
   const [errorMsg, setErrorMsg] = useState("");
+  const [createPinErrorMsg, setCreatePinErrorMsg] = useState("");
   useEffect(() => {
     if (retryCooldown <= 0) return;
     const t = setInterval(() => setRetryCooldown((c) => c - 1), 1000);
@@ -106,6 +107,7 @@ export const DeviceSetupForm = ({ onComplete }: DeviceSetupFormProps) => {
       body: { deviceId, pin, deviceName: name },
     });
     if (res.success) onComplete?.();
+    if (!res.success) setCreatePinErrorMsg(res.msg || "Something went wrong");
   };
 
   return (
@@ -124,6 +126,7 @@ export const DeviceSetupForm = ({ onComplete }: DeviceSetupFormProps) => {
           defaultDeviceName="Nexus PC"
           successMsg={successMsg}
           onSubmit={handlePinSubmit}
+          errorMsg={createPinErrorMsg}
         />
       )}
 

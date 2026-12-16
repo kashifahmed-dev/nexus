@@ -5,9 +5,11 @@ const CreatePinForm = ({
   defaultDeviceName = "",
   successMsg = "",
   onSubmit,
+  errorMsg = "",
 }: {
   defaultDeviceName?: string;
   successMsg?: string;
+  errorMsg?: string;
   onSubmit: (pin: string, name: string) => Promise<void> | void;
 }) => {
   const [pin, setPin] = useState(["", "", "", ""]);
@@ -46,10 +48,11 @@ const CreatePinForm = ({
       <p className="text-xs text-pink-400 font-bold uppercase tracking-wider">
         Do not Forget It
       </p>
-      <p className="text-sm font-bold text-white mb-4">
-        Create The Pin for the Device
+      <p
+        className={`text-lg font-bold ${errorMsg ? "text-red-400" : "text-white"}  mb-4`}
+      >
+        {errorMsg ? errorMsg : "Create The Pin for the Device"}
       </p>
-
       {/* 4 PIN Boxes */}
       <div className="flex justify-center gap-2 sm:gap-3 mb-5">
         {[0, 1, 2, 3].map((i) => (
@@ -58,6 +61,9 @@ const CreatePinForm = ({
             id={`pin-${i}`}
             type="password"
             maxLength={1}
+            autoComplete="off"
+            autoCorrect="off"
+            autoSave="off"
             value={pin[i]}
             onChange={(e) => handlePinChange(i, e.target.value)}
             onKeyDown={(e) => handleKeyDown(i, e)}
