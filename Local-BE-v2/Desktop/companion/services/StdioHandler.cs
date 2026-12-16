@@ -27,10 +27,9 @@ public static class ProcessHandler
         {
             await writer.WriteLineAsync($"EVENT:{json}");
         }
-        catch
+        catch (Exception ex)
         {
-
-
+            Console.WriteLine($"Cannot able to send the EVENT !\nError:  {ex.Message}");
         }
         finally
         {

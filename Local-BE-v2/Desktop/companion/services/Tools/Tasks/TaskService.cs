@@ -12,7 +12,6 @@ namespace Nexus.Agent.Services.Tools.Tasks;
 public static class TaskService
 
 {
-
     private delegate Task<CommandResponse?> TaskHandler(JsonNode? cmdNode, string rawCmd);
     private static readonly Dictionary<string, TaskHandler> _taskHandlers = new(StringComparer.OrdinalIgnoreCase)
     {

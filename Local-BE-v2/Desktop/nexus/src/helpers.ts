@@ -16,19 +16,44 @@ const AGENT_LAUNCH_COOLDOWN_MS = 10000; // 10 seconds
 let lastAgentLaunchAt = 0;
 
 const HandleEvent = (text: string): boolean => {
-  if (text.startsWith("EVENT:")) {
-    try {
-      const evt = JSON.parse(text.slice("EVENT:".length));
-      if (evt.type === "SCREEN_CAPTURED") {
+  if (!text.startsWith("EVENT:")) return false;
+
+  try {
+    const evt = JSON.parse(text.slice("EVENT:".length));
+    console.log(evt);
+    switch (evt.type) {
+      case "SCREEN_CAPTURED":
         showNotification(
           "Screen Captured",
-          evt.data.msg ?? "Nexus just captured your screen.",
+          evt.data?.msg ?? "Nexus just captured your screen.",
         );
+        break;
+
+      case "TERMINAL": {
+        const title = evt.data?.msg ?? "Using Terminal Command";
+        const body = evt.data?.cmd ?? "";
+        showNotification(title, body);
+        break;
       }
-    } catch {}
-    return true;
+      case "ERROR": {
+        showNotification(
+          "CRITICAL ERROR",
+          evt?.data?.msg || "Something Went Wrong in Nexus Companion",
+        );
+        break;
+      }
+      case "LAUNCHING_APP": {
+        const title = evt.data?.msg ?? "Launching the app";
+        const body = evt.data?.targetApp;
+        showNotification(title, body);
+        break;
+      }
+    }
+  } catch (err) {
+    console.error("Failed to parse pipe event:", err);
   }
-  return false;
+
+  return true;
 };
 
 export const initPipeClient = () => {

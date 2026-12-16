@@ -171,7 +171,7 @@ public class WebSocketClientService : BackgroundService
                 }
                 else if (type == "PairingFailed")
                 {
-                    AuthClient.HandlePairingFailed(json);
+                    await AuthClient.HandlePairingFailed(json);
                     continue;
                 }
                 else if (type == "RevokeResponse")

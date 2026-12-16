@@ -135,10 +135,11 @@ public static class AuthClient
         Console.WriteLine($"[WS] Broadcasted device_status after pairing (IP: {ip})");
     }
 
-    public static void HandlePairingFailed(JsonNode? json)
+    public static async Task HandlePairingFailed(JsonNode? json)
     {
         string errMsg = json?["message"]?.GetValue<string>() ?? "Pairing failed";
         Console.WriteLine($"[WS] Pairing failed: {errMsg}");
+        await ProcessHandler.SendPipeEventAsync("ERROR", new { msg = errMsg ?? "Pairing with Cloud Failed Please Repair the Device from the Dashboard!" });
         DeviceStateManager.PairingError = errMsg;
         if (errMsg.Contains("Token", StringComparison.OrdinalIgnoreCase) ||
             errMsg.Contains("Revoked", StringComparison.OrdinalIgnoreCase))

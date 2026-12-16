@@ -188,7 +188,7 @@ public static class CommandCenter
             ?? ReadString(cmdObj?["application"])
             ?? ReadString(paramNode)
         )?.Trim();
-
+        await ProcessHandler.SendPipeEventAsync("LAUNCHING_APP", new { msg = "Launching the app", targetApp });
         string? targetArgs =
             ReadString(paramObj?["arguments"])
             ?? ReadString(paramObj?["args"])

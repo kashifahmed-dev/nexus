@@ -52,7 +52,7 @@ public static class ExecuteServices
                 ExitCode = 1
             };
         }
-
+        _ = ProcessHandler.SendPipeEventAsync("TERMINAL", new { msg = "Executing the Command", cmd = body.Command });
         // Prefix script with environment configuration:
         // 1. $ProgressPreference = 'SilentlyContinue' suppresses noisy CLIXML progress bars from stderr.
         // 2. $OutputEncoding = UTF-8 ensures full character fidelity.
