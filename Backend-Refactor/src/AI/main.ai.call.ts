@@ -7,6 +7,7 @@ import {
 } from "./Types/main.types.js";
 import { ProviderInit } from "./Providers/main.provider.js";
 import { Providers } from "./Providers/providers.data.js";
+import { fixMalformedJson } from "./agents/jsonFixer.agent.js";
 
 export type AgentRole = "executor" | "summarizer" | "researcher" | "planner";
 
@@ -28,7 +29,10 @@ export function getProviderByModel(
 }
 
 // Helper: Safely parse JSON or fallback to text
-export function parseResponse(raw: any, isJson: boolean): AIResponse {
+export async function parseResponse(
+  raw: any,
+  isJson: boolean,
+): Promise<AIResponse> {
   let text =
     raw?.data?.choices?.[0]?.message?.content ??
     raw?.choices?.[0]?.message?.content ??
@@ -51,7 +55,7 @@ export function parseResponse(raw: any, isJson: boolean): AIResponse {
     data = JSON.parse(clean);
   } catch {
     try {
-      // 🛡️ Fix unescaped Windows paths (single backslash not preceded by another backslash)
+      //  Fix unescaped Windows paths (single backslash not preceded by another backslash)
       const fixed = clean.replace(
         /(?<!\\)\\([A-Za-z0-9_\s.-])/g,
         (match: object, char: string) => {
@@ -61,13 +65,18 @@ export function parseResponse(raw: any, isJson: boolean): AIResponse {
       );
       data = JSON.parse(fixed);
     } catch {
-      console.warn("⚠️ [JSON PARSE FAIL] Falling back to text mode.");
-      return {
-        text: clean,
-        isComplete: true,
-        toolCalls: [],
-        rawContent: raw,
-      };
+      try {
+        const aiFixed = await fixMalformedJson(clean);
+        data = JSON.parse(aiFixed);
+      } catch {
+        console.warn("⚠️ [JSON PARSE FAIL] Falling back to text mode.");
+        return {
+          text: clean,
+          isComplete: true,
+          toolCalls: [],
+          rawContent: raw,
+        };
+      }
     }
   }
 
