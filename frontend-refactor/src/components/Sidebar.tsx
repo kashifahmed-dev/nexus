@@ -2,22 +2,22 @@
 
 import React, { useEffect, useState } from "react";
 import {
-  IconSearch,
-  IconLayoutSidebarLeftCollapse,
-  IconLayoutSidebarLeftExpand,
-  IconEdit,
-  IconPhoto,
+  IconBolt,
   IconChevronDown,
   IconChevronUp,
+  IconDeviceDesktop,
+  IconEdit,
+  IconLayoutSidebarLeftCollapse,
+  IconLayoutSidebarLeftExpand,
   IconLock,
   IconLockOpen,
-  IconDeviceDesktop,
-  IconSettings,
+  IconMessageCircle,
+  IconPhoto,
   IconPlus,
-  IconManualGearbox,
+  IconSearch,
+  IconSettings,
 } from "@tabler/icons-react";
 import { Device } from "@/store/types/deviceStore.types";
-
 import { useAuthStore } from "@/store/userData.store";
 
 export interface SidebarChatSession {
@@ -77,19 +77,11 @@ const defaultChats: SidebarChatSession[] = [
   { id: "chat-8", title: "Connect ChatGPT Antigravity (8)" },
 ];
 
-const navItemClass =
-  "flex w-full items-center gap-3 rounded-lg px-3 py-2.5 text-[14px] font-medium text-slate-300 transition-colors duration-150 hover:bg-brand-overlay/70 hover:text-white";
+const iconBtnClass =
+  "flex h-8 w-8 shrink-0 items-center justify-center rounded-lg text-zinc-400 transition-all duration-150 hover:bg-brand-overlay/70 hover:text-brand-hover active:scale-95 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand-hover cursor-pointer";
 
-function DeviceSettingsIcon() {
-  return (
-    <span className="relative inline-flex">
-      <IconDeviceDesktop size={21} stroke={1.7} />
-      <span className="absolute -bottom-1 -right-1 flex h-3.5 w-3.5 items-center justify-center rounded-full bg-brand-card border border-brand-border/50">
-        <IconSettings size={10} stroke={2} />
-      </span>
-    </span>
-  );
-}
+const railBtnClass =
+  "flex h-10 w-10 shrink-0 items-center justify-center rounded-xl text-zinc-400 transition-all duration-150 hover:bg-brand-overlay/70 hover:text-brand-hover active:scale-95 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand-hover cursor-pointer";
 
 interface DeviceItemProps {
   device: Device;
@@ -139,45 +131,56 @@ function DeviceItem({
 
   return (
     <div
-      className={`group relative flex items-center gap-1 rounded-xl px-3 transition-colors duration-150 ${
+      className={`group relative flex items-center gap-1.5 rounded-xl px-2.5 py-2 transition-all duration-150 ${
         selected
-          ? "bg-brand-overlay/70 ring-1 ring-brand/30"
-          : "hover:bg-brand-overlay/40"
+          ? "bg-brand-overlay/75 border border-brand/40 shadow-[0_0_16px_rgba(167,139,250,0.08)]"
+          : "border border-transparent hover:border-brand-border/40 hover:bg-brand-overlay/40"
       }`}
     >
       <span
         aria-hidden="true"
-        className={`absolute h-full left-0 w-0.75 rounded-full ${selected ? "bg-brand" : "bg-transparent"}`}
+        className={`absolute left-0 top-2 bottom-2 w-0.5 rounded-full transition-colors ${
+          selected
+            ? "bg-brand shadow-[0_0_8px_rgba(167,139,250,0.7)]"
+            : "bg-transparent"
+        }`}
       />
+
       <button
         type="button"
         onClick={onSelect}
         aria-pressed={selected}
+        aria-label={`Select device ${displayName}`}
         title={displayName}
-        className="flex min-w-0 flex-1 items-center gap-3 rounded-lg py-1 text-left focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand-hover"
+        className="flex min-w-0 flex-1 items-center gap-2.5 rounded-lg text-left focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand-hover cursor-pointer"
       >
-        {/* <span
+        <span
           aria-hidden="true"
-          className={`flex h-9 w-9 shrink-0 items-center justify-center rounded-lg border ${
+          className={`flex h-8 w-8 shrink-0 items-center justify-center rounded-lg border transition-colors ${
             device.online
-              ? "border-emerald-400/20 bg-emerald-400/10 text-emerald-400"
-              : "border-brand-border/50 bg-brand-surface text-slate-400"
+              ? "border-emerald-500/30 bg-emerald-500/10 text-emerald-400"
+              : "border-brand-border/40 bg-brand-base/60 text-zinc-500"
           }`}
         >
-          <IconDeviceDesktop size={18} stroke={1.7} />
-        </span> */}
-        <span className="flex min-w-0 flex-1 flex-col gap-1">
+          <IconDeviceDesktop className="h-4 w-4 shrink-0" stroke={1.7} />
+        </span>
+
+        <span className="flex min-w-0 flex-1 flex-col gap-0.5">
           <span
-            className={`truncate text-[13px] font-medium ${selected ? "text-white" : "text-slate-200"}`}
+            className={`truncate text-[13px] font-semibold leading-tight ${
+              selected ? "text-white" : "text-zinc-200"
+            }`}
           >
             {displayName}
           </span>
-          <span className="flex min-w-0 items-center gap-1.5 truncate text-[11px]">
+          <span className="flex min-w-0 items-center gap-1.5 truncate font-mono text-[10px]">
             <span
-              className={`h-1.5 w-1.5 shrink-0 rounded-full ${device.online ? "bg-emerald-400" : "bg-slate-500"}`}
+              className={`h-1.5 w-1.5 shrink-0 rounded-full ${
+                device.online ? "bg-emerald-400 animate-pulse" : "bg-zinc-500"
+              }`}
             />
             <span
-              className={device.online ? "text-emerald-300" : "text-slate-400"}
+              className={device.online ? "text-emerald-400" : "text-zinc-400"}
             >
               {subText}
             </span>
@@ -185,28 +188,34 @@ function DeviceItem({
         </span>
       </button>
 
-      <div className="flex shrink-0 items-center gap-0.5 opacity-70 transition-opacity group-hover:opacity-100 group-focus-within:opacity-100">
-        <span className="hover:bg-brand-border p-1 rounded-full">
-          {device.service ? (
-            <IconSettings title="Service Enabled" size={20} stroke={1.8} />
-          ) : (
-            <IconSettings
-              title="Service Disabled"
-              size={20}
-              stroke={1.8}
-              color="gray"
-            />
-          )}
+      <div className="flex shrink-0 items-center gap-0.5 opacity-75 transition-opacity duration-150 group-hover:opacity-100 group-focus-within:opacity-100">
+        <span
+          title={
+            device.service
+              ? "Companion service active"
+              : "Companion service paused"
+          }
+          aria-label={
+            device.service
+              ? `${displayName} service active`
+              : `${displayName} service paused`
+          }
+          className={`flex h-7 w-7 shrink-0 items-center justify-center rounded-md ${
+            device.service ? "text-brand-hover" : "text-zinc-500"
+          }`}
+        >
+          <IconBolt className="h-3.5 w-3.5 shrink-0" stroke={1.8} />
         </span>
+
         <button
           type="button"
           onClick={onToggleLock}
-          className={`flex h-8 w-8 items-center justify-center rounded-md transition-colors hover:bg-brand-surface focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand-hover ${
+          className={`flex h-7 w-7 shrink-0 items-center justify-center rounded-md transition-all duration-150 hover:bg-brand-surface/80 active:scale-95 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand-hover cursor-pointer ${
             isLocked
               ? "text-rose-400"
               : device.hasPin
                 ? "text-emerald-400"
-                : "text-slate-500"
+                : "text-zinc-500"
           }`}
           title={
             isLocked
@@ -224,19 +233,20 @@ function DeviceItem({
           }
         >
           {isLocked ? (
-            <IconLock size={15} stroke={1.8} />
+            <IconLock className="h-3.5 w-3.5 shrink-0" stroke={1.9} />
           ) : (
-            <IconLockOpen size={15} stroke={1.8} />
+            <IconLockOpen className="h-3.5 w-3.5 shrink-0" stroke={1.9} />
           )}
         </button>
+
         <button
           type="button"
-          className="flex h-8 w-8 items-center justify-center rounded-md text-slate-400 transition-colors hover:bg-brand-surface hover:text-white focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand-hover"
+          className="flex h-7 w-7 shrink-0 items-center justify-center rounded-md text-zinc-400 transition-all duration-150 hover:bg-brand-surface/80 hover:text-brand-hover active:scale-95 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand-hover cursor-pointer"
           title="Device settings"
           aria-label={`Settings for ${displayName}`}
           onClick={onSettings}
         >
-          <DeviceSettingsIcon />
+          <IconSettings className="h-3.5 w-3.5 shrink-0" stroke={1.8} />
         </button>
       </div>
     </div>
@@ -278,6 +288,7 @@ export default function Sidebar({
   const navigate = (page: string) => {
     onNavigate?.(page);
   };
+
   useEffect(() => {
     const loadChats = async () => {
       if (!token || !_hasHydrated) return;
@@ -285,55 +296,62 @@ export default function Sidebar({
     };
     loadChats();
   }, [token, _hasHydrated, onReloadChat]);
+
   const user = useAuthStore((state) => state.user);
   const nameChar = user?.name?.trim().slice(0, 2).toUpperCase() || "NX";
+
   if (collapsed) {
     return (
-      <aside className="flex h-full w-14 shrink-0 flex-col items-center justify-between border-r border-brand-border/40 bg-brand-surface py-3 text-brand transition-all duration-200">
+      <aside className="flex h-full w-15 shrink-0 flex-col items-center justify-between border-r border-brand-border/40 bg-brand-surface/75 py-3 backdrop-blur-xl transition-all duration-200">
         <div className="flex flex-col items-center gap-2">
           <button
             type="button"
-            className="flex h-10 w-10 items-center justify-center rounded-lg text-brand-glow transition hover:bg-brand-overlay/70 hover:text-white"
+            className={`${railBtnClass} text-brand-glow`}
             title="Expand sidebar"
             aria-label="Expand sidebar"
             onClick={onToggleCollapse}
           >
-            <IconLayoutSidebarLeftExpand size={21} stroke={1.7} />
+            <IconLayoutSidebarLeftExpand
+              className="h-5 w-5 shrink-0"
+              stroke={1.7}
+            />
           </button>
+
+          <div className="my-0.5 h-px w-7 bg-brand-border/40" />
 
           <button
             type="button"
-            className="flex h-10 w-10 items-center justify-center rounded-lg text-slate-300 transition hover:bg-brand-overlay/70 hover:text-white"
+            className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl border border-brand/40 bg-brand/15 text-brand-glow shadow-[0_0_16px_rgba(167,139,250,0.14)] transition-all duration-150 hover:border-brand-hover hover:bg-brand/25 hover:text-white active:scale-95 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand-hover cursor-pointer"
             title="New chat"
             aria-label="New chat"
             onClick={onNewChat}
           >
-            <IconEdit size={21} stroke={1.8} />
+            <IconEdit className="h-4.5 w-4.5 shrink-0" stroke={1.8} />
           </button>
 
           <button
             type="button"
-            className="flex h-10 w-10 items-center justify-center rounded-lg text-slate-300 transition hover:bg-brand-overlay/70 hover:text-white"
+            className={railBtnClass}
             title="Search"
             aria-label="Search"
             onClick={() => (onSearch ? onSearch() : navigate("search"))}
           >
-            <IconSearch size={21} stroke={1.7} />
+            <IconSearch className="h-4.5 w-4.5 shrink-0" stroke={1.7} />
           </button>
 
           <button
             type="button"
-            className="flex h-10 w-10 items-center justify-center rounded-lg text-slate-300 transition hover:bg-brand-overlay/70 hover:text-white"
+            className={railBtnClass}
             title="Images"
             aria-label="Images"
             onClick={() => navigate("images")}
           >
-            <IconPhoto size={21} stroke={1.7} />
+            <IconPhoto className="h-4.5 w-4.5 shrink-0" stroke={1.7} />
           </button>
 
           <button
             type="button"
-            className="relative flex h-10 w-10 items-center justify-center rounded-lg text-slate-300 transition hover:bg-brand-overlay/70 hover:text-white"
+            className={`relative ${railBtnClass}`}
             title="Devices"
             aria-label="Devices"
             onClick={() => {
@@ -341,13 +359,13 @@ export default function Sidebar({
               onToggleCollapse?.();
             }}
           >
-            <IconDeviceDesktop size={21} stroke={1.8} />
+            <IconDeviceDesktop className="h-4.5 w-4.5 shrink-0" stroke={1.8} />
             {selectedDevice && (
               <span
-                className={`absolute right-2 top-2 h-2 w-2 rounded-full ${
+                className={`absolute right-2 top-2 h-2 w-2 rounded-full ring-2 ring-brand-surface ${
                   selectedDevice.online
-                    ? "bg-emerald-400 shadow-[0_0_7px_rgba(52,211,153,0.4)]"
-                    : "bg-slate-500"
+                    ? "bg-emerald-400 animate-pulse"
+                    : "bg-zinc-500"
                 }`}
               />
             )}
@@ -356,8 +374,11 @@ export default function Sidebar({
 
         <button
           type="button"
-          className="flex h-9 w-9 items-center justify-center rounded-full border border-brand-border/60 bg-brand-overlay text-xs font-semibold text-brand-glow transition hover:border-brand hover:text-white"
+          className="flex h-9 w-9 shrink-0 items-center justify-center rounded-full border border-brand-border/50 bg-brand-base/70 text-xs font-bold text-brand-glow transition-all duration-150 hover:border-brand-hover hover:text-white active:scale-95 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand-hover cursor-pointer"
           title={user?.name ? `${user.name} — Expand sidebar` : "Expand sidebar"}
+          aria-label={
+            user?.name ? `${user.name} — Expand sidebar` : "Expand sidebar"
+          }
           onClick={onToggleCollapse}
         >
           {nameChar}
@@ -367,117 +388,152 @@ export default function Sidebar({
   }
 
   return (
-    <aside className="flex h-full w-65 shrink-0 flex-col overflow-hidden border-r border-brand-border/40 bg-brand-surface px-2.5 py-3 text-brand transition-all duration-200">
+    <aside className="flex h-full w-66 shrink-0 flex-col overflow-hidden border-r border-brand-border/40 bg-brand-surface/75 px-3 py-3 backdrop-blur-xl transition-all duration-200">
       {/* HEADER */}
-      <div className="mb-5 flex h-10 shrink-0 items-center justify-between px-2">
-        <span className="text-[17px] font-semibold tracking-tight text-brand-glow">
-          Nexus
-        </span>
+      <div className="mb-4 flex h-10 shrink-0 items-center justify-between px-1">
+        <div className="flex items-center gap-2.5">
+          <div className="flex h-7 w-7 shrink-0 items-center justify-center rounded-lg border border-brand/40 bg-brand/15 shadow-[0_0_16px_rgba(167,139,250,0.18)]">
+            <span className="h-2.5 w-2.5 rounded-full bg-brand-hover shadow-[0_0_8px_rgba(196,181,253,0.9)]" />
+          </div>
+          <div className="flex items-baseline gap-1.5">
+            <span className="text-[16px] font-bold tracking-tight text-white">
+              Nexus
+            </span>
+            <span className="rounded border border-brand-border/40 bg-brand-base/60 px-1.5 py-0.5 font-mono text-[9px] font-medium uppercase tracking-wider text-brand-glow">
+              v3
+            </span>
+          </div>
+        </div>
 
         <div className="flex items-center gap-1">
           <button
             type="button"
-            className="flex h-9 w-9 items-center justify-center rounded-lg text-slate-400 transition hover:bg-brand-overlay/70 hover:text-white"
+            className={iconBtnClass}
             title="Search"
+            aria-label="Search"
             onClick={() => (onSearch ? onSearch() : navigate("search"))}
           >
-            <IconSearch size={21} stroke={1.7} />
+            <IconSearch className="h-4.5 w-4.5 shrink-0" stroke={1.7} />
           </button>
 
           <button
             type="button"
-            className="flex h-9 w-9 items-center justify-center rounded-lg text-slate-400 transition hover:bg-brand-overlay/70 hover:text-white"
+            className={iconBtnClass}
             title="Collapse sidebar"
+            aria-label="Collapse sidebar"
             onClick={onToggleCollapse}
           >
-            <IconLayoutSidebarLeftCollapse size={21} stroke={1.7} />
+            <IconLayoutSidebarLeftCollapse
+              className="h-4.5 w-4.5 shrink-0"
+              stroke={1.7}
+            />
           </button>
         </div>
       </div>
 
       {/* MAIN NAVIGATION */}
-      <div className="flex shrink-0 flex-col gap-1">
+      <div className="flex shrink-0 flex-col gap-1.5">
         <button
           type="button"
-          className={`${navItemClass} bg-brand/15 border border-brand-border/50 text-white`}
+          className="flex w-full items-center gap-2.5 rounded-xl border border-brand/35 bg-brand/15 px-3 py-2.5 text-[13px] font-semibold text-white shadow-[0_4px_20px_rgba(0,0,0,0.25)] transition-all duration-150 hover:border-brand-hover/60 hover:bg-brand/25 active:scale-[0.98] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand-hover cursor-pointer"
+          title="Start a new chat"
+          aria-label="New chat"
           onClick={onNewChat}
         >
-          <IconEdit size={21} stroke={1.8} />
+          <IconEdit
+            className="h-4 w-4 shrink-0 text-brand-glow"
+            stroke={1.9}
+          />
           <span>New chat</span>
         </button>
 
         <button
           type="button"
-          className={navItemClass}
+          className="flex w-full items-center gap-2.5 rounded-xl border border-transparent px-3 py-2 text-[13px] font-medium text-zinc-300 transition-all duration-150 hover:border-brand-border/30 hover:bg-brand-overlay/55 hover:text-white active:scale-[0.98] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand-hover cursor-pointer"
+          title="View captured images"
+          aria-label="Images"
           onClick={() => navigate("images")}
         >
-          <IconPhoto size={21} stroke={1.7} />
+          <IconPhoto className="h-4 w-4 shrink-0 text-zinc-400" stroke={1.7} />
           <span>Images</span>
         </button>
 
         {/* DEVICES DROPDOWN */}
-        <div className="mt-1 flex flex-col">
+        <div className="flex flex-col">
           <button
             type="button"
-            className={`flex min-h-10.5 w-full items-center gap-3 rounded-lg px-3 py-2.5 text-[14px] font-medium transition-colors hover:bg-brand-overlay/70 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand-hover ${
-              devicesOpen ? "bg-brand-overlay/60 text-white" : "text-slate-300"
+            className={`flex w-full items-center gap-2.5 rounded-xl border px-3 py-2 text-[13px] font-medium transition-all duration-150 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand-hover cursor-pointer ${
+              devicesOpen
+                ? "border-brand-border/40 bg-brand-overlay/65 text-white"
+                : "border-transparent text-zinc-300 hover:border-brand-border/30 hover:bg-brand-overlay/55 hover:text-white"
             }`}
             onClick={() => setDevicesOpen(!devicesOpen)}
             aria-expanded={devicesOpen}
             aria-controls="sidebar-device-list"
+            title="Toggle connected devices"
+            aria-label="Devices"
           >
-            <IconDeviceDesktop size={21} stroke={1.8} />
+            <IconDeviceDesktop
+              className={`h-4 w-4 shrink-0 ${
+                devicesOpen ? "text-brand-hover" : "text-zinc-400"
+              }`}
+              stroke={1.8}
+            />
 
             <span>Devices</span>
 
             <span
-              className={`ml-auto inline-flex items-center gap-1.5 rounded-full border px-2 py-0.5 text-[10px] font-medium ${
+              className={`ml-auto inline-flex items-center gap-1.5 rounded-full border px-2 py-0.5 font-mono text-[10px] font-semibold ${
                 onlineDeviceCount > 0
-                  ? "border-emerald-400/20 bg-emerald-400/10 text-emerald-300"
-                  : "border-brand-border/50 bg-brand-surface text-slate-400"
+                  ? "border-emerald-500/30 bg-emerald-500/10 text-emerald-400"
+                  : "border-brand-border/40 bg-brand-base/60 text-zinc-400"
               }`}
               aria-label={`${onlineDeviceCount} of ${devices.length} devices online`}
             >
               <span
-                className={`h-1.5 w-1.5 rounded-full ${onlineDeviceCount > 0 ? "bg-emerald-400" : "bg-slate-500"}`}
+                className={`h-1.5 w-1.5 shrink-0 rounded-full ${
+                  onlineDeviceCount > 0
+                    ? "bg-emerald-400 animate-pulse"
+                    : "bg-zinc-500"
+                }`}
               />
               {onlineDeviceCount}/{devices.length}
             </span>
 
-            <span className="ml-1 text-slate-400">
+            <span className="ml-0.5 text-zinc-400">
               {devicesOpen ? (
-                <IconChevronUp size={16} />
+                <IconChevronUp className="h-4 w-4 shrink-0" />
               ) : (
-                <IconChevronDown size={16} />
+                <IconChevronDown className="h-4 w-4 shrink-0" />
               )}
             </span>
           </button>
 
           {devicesOpen && (
-            <div className="mt-2 overflow-hidden rounded-xl border border-brand-border/40 bg-brand-card/80 p-2 shadow-[0_8px_30px_rgba(0,0,0,0.5)] backdrop-blur-xl">
-              <div className="mb-2 flex items-center justify-between px-2 py-1">
+            <div className="mt-2 overflow-hidden rounded-xl border border-brand-border/40 bg-brand-base/70 p-2 shadow-[0_8px_30px_rgba(0,0,0,0.5)] backdrop-blur-xl">
+              <div className="mb-2 flex items-center justify-between border-b border-brand-border/25 px-1.5 pb-2">
                 <div className="flex flex-col gap-0.5">
-                  <span className="text-[10px] font-semibold uppercase tracking-wider text-slate-400">
-                    Your devices
+                  <span className="text-[10px] font-semibold uppercase tracking-wider text-zinc-400">
+                    Paired PCs
                   </span>
-                  <span className="text-[11px] text-slate-500">
-                    {onlineDeviceCount} online · {devices.length} total
+                  <span className="font-mono text-[10px] text-zinc-500">
+                    {onlineDeviceCount} live · {devices.length} total
                   </span>
                 </div>
                 <button
                   type="button"
-                  className="flex h-8 w-8 items-center justify-center rounded-lg border border-brand-border/40 text-slate-400 transition-colors hover:border-brand/40 hover:bg-brand-overlay/70 hover:text-brand-hover focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand-hover"
-                  title="Add device"
+                  className="flex h-7 w-7 shrink-0 items-center justify-center rounded-lg border border-brand-border/40 bg-brand-surface/70 text-zinc-400 transition-all duration-150 hover:border-brand/50 hover:bg-brand-overlay/70 hover:text-brand-hover active:scale-95 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand-hover cursor-pointer"
+                  title="Pair new device"
                   aria-label="Add device"
                   onClick={() => navigate("add-device")}
                 >
-                  <IconPlus size={17} stroke={1.8} />
+                  <IconPlus className="h-4 w-4 shrink-0" stroke={1.8} />
                 </button>
               </div>
 
               <div
                 id="sidebar-device-list"
-                className="flex flex-col gap-1 overflow-y-auto"
+                className="flex max-h-60 flex-col gap-1 overflow-y-auto pr-0.5"
               >
                 {devices.map((device) => (
                   <DeviceItem
@@ -504,24 +560,23 @@ export default function Sidebar({
                 ))}
 
                 {isDeviceLoading && devices.length === 0 && (
-                  <div className="flex items-center justify-center gap-2 px-3 py-5 text-xs text-slate-400">
+                  <div className="flex items-center justify-center gap-2 px-3 py-5 text-xs font-semibold text-zinc-400 animate-pulse">
                     <span className="h-3.5 w-3.5 animate-spin rounded-full border-2 border-brand/40 border-t-brand-glow" />
                     <span>Loading devices...</span>
                   </div>
                 )}
 
                 {!isDeviceLoading && devices.length === 0 && (
-                  <div className="rounded-lg border border-dashed border-brand-border/50 bg-brand-base/40 px-3 py-5 text-center">
+                  <div className="rounded-xl border border-dashed border-brand-border/40 bg-brand-surface/40 px-3 py-5 text-center">
                     <IconDeviceDesktop
-                      className="mx-auto mb-2 text-slate-500"
-                      size={20}
+                      className="mx-auto mb-2 h-5 w-5 shrink-0 text-zinc-500"
                       stroke={1.7}
                     />
-                    <p className="text-xs font-medium text-slate-300">
-                      No devices connected
+                    <p className="text-xs font-semibold text-zinc-300">
+                      No devices paired
                     </p>
-                    <p className="mt-1 text-[11px] text-slate-500">
-                      Add a device to get started.
+                    <p className="mt-0.5 font-mono text-[10px] text-zinc-500">
+                      Click + to link a PC
                     </p>
                   </div>
                 )}
@@ -532,58 +587,91 @@ export default function Sidebar({
       </div>
 
       {/* RECENT CHATS */}
-      <div className="mt-7 flex min-h-0 flex-1 flex-col overflow-hidden">
-        <div className="mb-2 shrink-0 px-3 text-[12px] font-medium text-slate-400">
-          Recents
+      <div className="mt-5 flex min-h-0 flex-1 flex-col overflow-hidden border-t border-brand-border/25 pt-4">
+        <div className="mb-2 flex shrink-0 items-center justify-between px-2">
+          <span className="text-[10px] font-semibold uppercase tracking-wider text-zinc-400">
+            Recent Chats
+          </span>
+          {chats.length > 0 && (
+            <span className="font-mono text-[10px] text-zinc-500">
+              {chats.length}
+            </span>
+          )}
         </div>
 
         <div className="flex flex-col gap-0.5 overflow-y-auto pr-1">
-          {chats.map((chat) => (
-            <button
-              type="button"
-              key={chat.id}
-              className={`w-full truncate rounded-lg px-3 py-2.5 text-left text-lg transition-colors hover:bg-brand-overlay/60 hover:text-white ${
-                activeChatId === chat.id
-                  ? "bg-brand-overlay/80 text-white"
-                  : "text-slate-300"
-              }`}
-              onClick={() => onOpenChat?.(chat.id)}
-              title={chat.title}
-            >
-              {chat.title}
-            </button>
-          ))}
+          {chats.map((chat) => {
+            const isActive = activeChatId === chat.id;
+            return (
+              <button
+                type="button"
+                key={chat.id}
+                className={`group relative flex w-full items-center gap-2 rounded-lg px-2.5 py-2 text-left text-[13px] transition-all duration-150 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand-hover cursor-pointer ${
+                  isActive
+                    ? "bg-brand-overlay/80 font-medium text-white"
+                    : "text-zinc-400 hover:bg-brand-overlay/45 hover:text-zinc-100"
+                }`}
+                onClick={() => onOpenChat?.(chat.id)}
+                title={chat.title}
+                aria-label={chat.title}
+                aria-current={isActive ? "page" : undefined}
+              >
+                <span
+                  aria-hidden="true"
+                  className={`h-3.5 w-0.5 shrink-0 rounded-full transition-colors ${
+                    isActive
+                      ? "bg-brand shadow-[0_0_8px_rgba(167,139,250,0.8)]"
+                      : "bg-transparent group-hover:bg-brand-border"
+                  }`}
+                />
+                <span className="min-w-0 flex-1 truncate">{chat.title}</span>
+              </button>
+            );
+          })}
 
           {chats.length === 0 && (
-            <div className="px-3 py-4 text-xs text-slate-500">No chats yet</div>
+            <div className="mt-2 rounded-xl border border-brand-border/25 bg-brand-base/40 px-3 py-5 text-center">
+              <IconMessageCircle
+                className="mx-auto mb-1.5 h-4 w-4 shrink-0 text-zinc-500"
+                stroke={1.7}
+              />
+              <p className="text-xs font-medium text-zinc-400">No chats yet</p>
+              <p className="mt-0.5 font-mono text-[10px] text-zinc-500">
+                Start a conversation above
+              </p>
+            </div>
           )}
         </div>
       </div>
 
       {/* BOTTOM PROFILE */}
-      <div className="mt-2 flex shrink-0 items-center justify-between gap-2 border-t border-brand-border/40 px-2 pb-1 pt-3">
-        <div className="flex min-w-0 flex-1 items-center gap-2.5">
-          <div className="flex h-9 w-9 shrink-0 items-center justify-center rounded-full border border-brand-border/60 bg-brand-overlay text-xs font-semibold text-brand-glow">
-            {nameChar}
+      <div className="mt-3 shrink-0 rounded-xl border border-brand-border/30 bg-brand-base/60 p-2.5">
+        <div className="flex items-center justify-between gap-2">
+          <div className="flex min-w-0 flex-1 items-center gap-2.5">
+            <div className="flex h-8 w-8 shrink-0 items-center justify-center rounded-full border border-brand/40 bg-brand-overlay text-[11px] font-bold text-brand-glow">
+              {nameChar}
+            </div>
+
+            <div className="flex min-w-0 flex-1 flex-col">
+              <span className="truncate text-[13px] font-semibold leading-tight text-white">
+                {user?.name || "Nexus User"}
+              </span>
+              <span className="truncate font-mono text-[10px] text-zinc-400">
+                {user?.email || "Signed in"}
+              </span>
+            </div>
           </div>
 
-          <div className="flex min-w-0 flex-1 flex-col gap-0.5">
-            <span className="truncate text-[13px] font-medium text-white">
-              {user?.name || "Nexus User"}
-            </span>
-            <span className="truncate text-[11px] text-slate-400">
-              {user?.email || ""}
-            </span>
-          </div>
+          <button
+            type="button"
+            className="flex h-8 w-8 shrink-0 items-center justify-center rounded-lg border border-brand-border/40 bg-brand-surface/70 text-zinc-400 transition-all duration-150 hover:border-brand/50 hover:bg-brand-overlay/70 hover:text-brand-hover active:scale-95 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand-hover cursor-pointer"
+            title="Account settings"
+            aria-label="Account settings"
+            onClick={() => navigate("settings")}
+          >
+            <IconSettings className="h-4 w-4 shrink-0" stroke={1.8} />
+          </button>
         </div>
-
-        <button
-          type="button"
-          className="shrink-0 rounded-lg border border-brand-border/60 px-2.5 py-1.5 text-[11px] font-medium text-brand-glow transition hover:border-brand hover:bg-brand/15 hover:text-white cursor-pointer"
-          onClick={() => navigate("settings")}
-        >
-          Settings
-        </button>
       </div>
     </aside>
   );
