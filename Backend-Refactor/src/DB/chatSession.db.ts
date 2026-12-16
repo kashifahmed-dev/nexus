@@ -66,9 +66,9 @@ export const getRecentChatMessages = async (
 /**
  * Fetch a chat session with all messages and execution steps.
  */
-export const getChatSession = async (sessionId: string) => {
+export const getChatSession = async (userId: string, sessionId: string) => {
   return await prisma.chatSession.findUnique({
-    where: { id: sessionId },
+    where: { id: sessionId, userId },
     include: {
       messages: {
         orderBy: { createdAt: "asc" },

@@ -33,7 +33,7 @@ router.get("/:sessionId", userAuth, async (req: AuthRequest, res: Response) => {
       data: null,
     });
   try {
-    const userChat = await getChatSession(sessionId);
+    const userChat = await getChatSession(req.userId!, sessionId);
     if (!userChat)
       return normalResponse(res, 404, {
         success: false,
