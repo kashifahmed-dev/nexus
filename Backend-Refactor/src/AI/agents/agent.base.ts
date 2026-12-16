@@ -344,7 +344,8 @@ export class Agent {
         toolName: toolCall.name,
         success,
         output,
-        image: rawResult?.image,
+        imageId: rawResult?.imageId,
+        deviceId: rawResult?.deviceId || WorkingOnStore.getRun(runId)?.deviceId,
       });
       WorkingOnStore.finishStep(runId, stepId, {
         status: success ? "success" : "error",

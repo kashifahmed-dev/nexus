@@ -16,8 +16,10 @@ export type WorkingOnDisplay =
     }
   | {
       kind: "media";
-      imageUrl: string;
+      imageId?: string;
+      deviceId?: string;
       caption?: string;
+      summary?: string;
     }
   | {
       kind: "tool"; // Universal fallback for 80% tools (launch_app, search, etc.)

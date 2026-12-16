@@ -1,21 +1,21 @@
-import { uploadScreenshotToCloudinary } from "../../services/claudinary.service.js";
 import { ToolResult, ToolSchema, ToolContext } from "../Types/main.types.js";
 import { WebSocketService } from "../../services/websocket/websocket.main.service.js";
 import { getAgents } from "../agents/index.js";
+import { prisma } from "../../DB/connect.db.js";
 
 /**
  * Direct Base64 image to the MCP Client
- */
-const mcpScreenCapture = async (prompt?: string): Promise<ToolResult> => {
-  return {
-    toolName: "capture_screen",
-    success: true,
-    output: prompt
-      ? `Screenshot taken for prompt: ${prompt}`
-      : "Screenshot captured successfully.",
-    image: "https://via.placeholder.com/1280x720.png?text=Desktop+Screenshot",
-  };
-};
+//  */
+// const mcpScreenCapture = async (prompt?: string): Promise<ToolResult> => {
+//   return {
+//     toolName: "capture_screen",
+//     success: true,
+//     output: prompt
+//       ? `Screenshot taken for prompt: ${prompt}`
+//       : "Screenshot captured successfully.",
+//     image: "https://via.placeholder.com/1280x720.png?text=Desktop+Screenshot",
+//   };
+// };
 
 /**
  * Capture the Screen of the user and returns the Summary for the nexus agent.
@@ -67,19 +67,23 @@ const captureScreenCall = async (
         ? `Screenshot taken for prompt: ${prompt}`
         : "Screenshot captured successfully.";
     }
-
-    let claudinaryUrl = "";
-    try {
-      claudinaryUrl = (await uploadScreenshotToCloudinary(base64)) || "";
-    } catch {
-      // Cloudinary optional; fallback to base64
+    const imageId: string | undefined = res?.imageId;
+    if (imageId) {
+      await prisma.image.create({
+        data: {
+          imageId,
+          deviceId: ctx.deviceId,
+          size: Buffer.byteLength(base64, "base64"), // optional
+        },
+      });
     }
 
     return {
       toolName: "capture_screen",
       success: true,
       output: summary,
-      image: claudinaryUrl || base64,
+      imageId,
+      deviceId: ctx.deviceId,
       imageBase64: base64,
     };
   } catch (err: any) {

@@ -29,7 +29,8 @@ export interface ToolResult {
   success: boolean;
   output: string;
   imageBase64?: string;
-  image?: string;
+  imageId?: string;
+  deviceId?: string;
   error?: string;
 }
 

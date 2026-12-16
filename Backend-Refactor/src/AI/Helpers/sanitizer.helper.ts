@@ -62,8 +62,10 @@ export function formatToolForDisplay(
   if (toolName === "capture_screen" || toolName === "display_content") {
     return {
       kind: "media",
-      imageUrl: result.image || result.imageBase64 || "",
+      imageId: result.imageId,
+      deviceId: result.deviceId,
       caption: String(args?.prompt || "Desktop screenshot"),
+      summary: result.output,
     };
   }
 
