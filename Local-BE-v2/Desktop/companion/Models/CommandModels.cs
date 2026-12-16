@@ -27,6 +27,8 @@ public class CommandResponse
     public string? VerifiedStatus { get; set; }
     public int? ExitCode { get; set; }
     public string? ImageBase64 { get; set; }
+    public string? ImageId { get; set; }
+    public List<string>? Images { get; set; }
     public bool IsBackground => !ExitCode.HasValue && !string.IsNullOrEmpty(TaskId);
     public string? TaskId { get; set; }
     public string? TaskGoal { get; set; } = "No Goal Defined";
