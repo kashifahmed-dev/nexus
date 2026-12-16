@@ -7,7 +7,7 @@ const taskListCall = async (ctx?: ToolContext) => {
   }
 
   const res = await WebSocketService.sendCmdRequest(ctx.userId, ctx.deviceId, {
-    action: "get_running_tasks",
+    action: "task_list",
   });
 
   return res?.terminalOutput || res?.msg || "No running tasks.";

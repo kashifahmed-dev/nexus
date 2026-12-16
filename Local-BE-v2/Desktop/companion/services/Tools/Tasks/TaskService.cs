@@ -16,13 +16,9 @@ public static class TaskService
     private delegate Task<CommandResponse?> TaskHandler(JsonNode? cmdNode, string rawCmd);
     private static readonly Dictionary<string, TaskHandler> _taskHandlers = new(StringComparer.OrdinalIgnoreCase)
     {
-        ["get_running_tasks"] = (_, raw) => Task.FromResult<CommandResponse?>(GetTasksResponse(raw)),
-        ["list_tasks"] = (_, raw) => Task.FromResult<CommandResponse?>(GetTasksResponse(raw)),
-        ["peek_task"] = (cmd, _) => Task.FromResult<CommandResponse?>(HandlePeekTask(cmd)),
-        ["task_logs"] = (cmd, _) => Task.FromResult<CommandResponse?>(HandlePeekTask(cmd)),
+        ["task_list"] = (_, raw) => Task.FromResult<CommandResponse?>(GetTasksResponse(raw)),
+        ["task_peek"] = (cmd, _) => Task.FromResult<CommandResponse?>(HandlePeekTask(cmd)),
         ["task_input"] = HandleTaskInputAsync,
-        ["send_task_input"] = HandleTaskInputAsync,
-        ["kill_task"] = (cmd, raw) => Task.FromResult<CommandResponse?>(HandleKillTask(cmd, raw)),
         ["task_kill"] = (cmd, raw) => Task.FromResult<CommandResponse?>(HandleKillTask(cmd, raw)),
     };
     public static Task<CommandResponse?> TryHandleTaskAsync(string action, JsonNode? cmdNode, string rawCmd) =>

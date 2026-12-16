@@ -11,7 +11,7 @@ const taskLogCall = async (
   }
 
   const res = await WebSocketService.sendCmdRequest(ctx.userId, ctx.deviceId, {
-    action: "peek_task",
+    action: "task_peek",
     param: {
       taskId,
       last_lines: lastLines,

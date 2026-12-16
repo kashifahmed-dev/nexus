@@ -28,7 +28,7 @@ const DEFAULT_TOOLS = [
     risk: "high",
   },
   {
-    id: "display_content",
+    id: "capture_screen",
     label: "Screen Capture",
     description: "Take desktop screenshots for visual context",
     risk: "medium",
@@ -58,7 +58,7 @@ const DEFAULT_TOOLS = [
     risk: "low",
   },
   {
-    id: "task_list",
+    id: "tasks",
     label: "Background Tasks",
     description: "List, inspect, send input, or kill running tasks",
     risk: "medium",

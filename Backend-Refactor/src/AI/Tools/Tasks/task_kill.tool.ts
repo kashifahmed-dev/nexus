@@ -6,9 +6,8 @@ const taskKillCall = async (taskId: string, ctx?: ToolContext) => {
     return "Error: No target device selected or device is offline.";
   }
 
-  // Companion handles both action: "kill_task" and type: "kill_task"
   const res = await WebSocketService.sendCmdRequest(ctx.userId, ctx.deviceId, {
-    action: "kill_task",
+    action: "task_kill",
     taskId,
     param: { taskId },
   });

@@ -17,11 +17,9 @@ public static class CommandCenter
         ["capture_screen"] = async (cmd, raw) => await HandleCaptureScreen(raw),
         ["get_images"] = HandleGetImagesByIds,
         ["launch_app"] = HandleLaunchAppAsync,
-        ["start_app"] = HandleLaunchAppAsync,
         ["search_app"] = HandleSearchAppAsync,
         ["search"] = HandleSearchAsync,
         ["terminal"] = HandleTerminalAsync,
-        ["in_built"] = HandleTerminalAsync, // Alias for older param.
     };
     //Return the string from json node
     private static string? ReadString(JsonNode? node) =>

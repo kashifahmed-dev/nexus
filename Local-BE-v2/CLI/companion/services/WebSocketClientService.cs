@@ -329,7 +329,6 @@ public class WebSocketClientService : BackgroundService
                             };
                             break;
                         case "launch_app":
-                        case "start_app":
                             var targetApp = cmdNode?["param"]?["application"] ?? cmdNode?["param"]?["path"] ?? cmdNode?["application"] ?? cmdNode?["param"];
                             var targetArgs = cmdNode?["param"]?["arguments"]?.ToString() ?? cmdNode?["param"]?["args"]?.ToString() ?? cmdNode?["arguments"]?.ToString() ?? cmdNode?["args"]?.ToString();
                             if (string.IsNullOrWhiteSpace(targetApp?.ToString()))
@@ -340,8 +339,7 @@ public class WebSocketClientService : BackgroundService
                             var app = targetApp.ToString().Trim();
                             response = await ExecuteServices.StartApplication(new StartAppDto { Application = app, Arguments = targetArgs });
                             break;
-                        case "get_running_tasks":
-                        case "list_tasks":
+                        case "task_list":
                             var liveTasks = ExecuteServices.ActiveTasks.Select(kvp => new
                             {
                                 taskId = kvp.Key,
@@ -375,8 +373,7 @@ public class WebSocketClientService : BackgroundService
                                 ExitCode = 0
                             };
                             break;
-                        case "peek_task":
-                        case "task_logs":
+                        case "task_peek":
                             var peekParam = cmdNode["param"];
                             string targetTaskId = peekParam?["taskId"]?.GetValue<string>() ?? peekParam?["task_id"]?.GetValue<string>() ?? "";
                             int limit = peekParam?["last_lines"]?.GetValue<int>() ?? 50;
@@ -384,7 +381,6 @@ public class WebSocketClientService : BackgroundService
                             break;
 
                         case "task_input":
-                        case "send_task_input":
                             var inputParam = cmdNode?["param"];
                             string inTaskId = inputParam?["taskId"]?.GetValue<string>() ?? inputParam?["task_id"]?.GetValue<string>() ?? "";
                             string inText = inputParam?["input"]?.GetValue<string>() ?? inputParam?["inputText"]?.GetValue<string>() ?? "";
@@ -415,7 +411,6 @@ public class WebSocketClientService : BackgroundService
                             break;
 
                         case "terminal":
-                        case "in_built":
                         default:
                             RunCommandDto? cmdDto = null;
                             var inBuiltParam = cmdNode?["param"];
