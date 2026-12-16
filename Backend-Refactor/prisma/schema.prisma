@@ -24,7 +24,7 @@ model User {
 model Device {
   id          String   @id @default(uuid())
   deviceName  String
-  system      String // Laptop,Desktop
+  system      String   @default("Desktop")
   deviceToken String   @unique // C# Companion Auth Token
   secretHash  String // User 4-digit PIN (bcrypt hash)
   isOnline    Boolean  @default(false)
@@ -34,6 +34,7 @@ model Device {
   hardwareId  String
   userId      String
   user        User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+  images      Image[]
 }
 
 model ChatSession {
@@ -71,17 +72,28 @@ model Execution {
   status     String @default("completed") // "running" | "completed" | "failed"
   summary    String @default("working on it...")
   durationMs Int?
-
   // Polymorphic display object (WorkingOnDisplay: terminal | sources | media | info)
   display Json?
 
-  // Encrypted media URL for sensitive captures/screens (AES-256 payload)
-  encryptedMedia String? @db.Text
-
-  createdAt DateTime @default(now())
-  updatedAt DateTime @updatedAt
-  messageId String
-  message   Message  @relation(fields: [messageId], references: [id], onDelete: Cascade)
+  createdAt    DateTime @default(now())
+  updatedAt    DateTime @updatedAt
+  messageId    String
+  message      Message  @relation(fields: [messageId], references: [id], onDelete: Cascade)
+  imageId      String?
+  image        Image?   @relation(fields: [imageId], references: [imageId], onDelete: SetNull)
+  imageSummary String?  @db.Text
 
   @@index([messageId, steps])
+}
+
+model Image {
+  imageId    String      @id
+  deviceId   String
+  device     Device      @relation(fields: [deviceId], references: [id], onDelete: Cascade)
+  executions Execution[]
+  size       Int?
+  isDeleted  Boolean     @default(false)
+  createdAt  DateTime    @default(now())
+
+  @@index([deviceId])
 }
