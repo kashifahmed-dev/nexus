@@ -162,9 +162,11 @@ export const AuthenticateDevice = async (
   const isService =
     typeof payload.service === "boolean" ? payload.service : false;
   ws.removeAllListeners("message");
+  const disabledTools = deviceDoc.disabledTools;
   new ClientDeviceSession(ws, userId, deviceId, {
     deviceName,
     ipAddress,
     isService,
+    disabledTools,
   });
 };

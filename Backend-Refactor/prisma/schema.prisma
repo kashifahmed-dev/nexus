@@ -22,19 +22,19 @@ model User {
 
 // 2. PC Companion Table (Zero-Trust Security)
 model Device {
-  id          String   @id @default(uuid())
-  deviceName  String
-  system      String   @default("Desktop")
-  deviceToken String   @unique // C# Companion Auth Token
-  secretHash  String // User 4-digit PIN (bcrypt hash)
-  isOnline    Boolean  @default(false)
-  lastSeen    DateTime @default(now())
-  createdAt   DateTime @default(now())
-  updatedAt   DateTime @updatedAt
-  hardwareId  String
-  userId      String
-  user        User     @relation(fields: [userId], references: [id], onDelete: Cascade)
-  images      Image[]
+  id            String   @id @default(uuid())
+  deviceName    String
+  system        String   @default("Desktop")
+  deviceToken   String   @unique // C# Companion Auth Token
+  secretHash    String // User 4-digit PIN (bcrypt hash)
+  lastSeen      DateTime @default(now())
+  createdAt     DateTime @default(now())
+  updatedAt     DateTime @updatedAt
+  disabledTools String[] @default([])
+  hardwareId    String
+  userId        String
+  user          User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+  images        Image[]
 }
 
 model ChatSession {
@@ -73,7 +73,7 @@ model Execution {
   summary    String @default("working on it...")
   durationMs Int?
   // Polymorphic display object (WorkingOnDisplay: terminal | sources | media | info)
-  display Json?
+  display    Json?
 
   createdAt    DateTime @default(now())
   updatedAt    DateTime @updatedAt

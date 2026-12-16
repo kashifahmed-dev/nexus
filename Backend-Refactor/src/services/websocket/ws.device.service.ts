@@ -24,6 +24,7 @@ export class ClientDeviceSession extends BaseWSSession {
       deviceName?: string;
       ipAddress?: string;
       isService?: boolean;
+      disabledTools?: string[];
     },
   ) {
     super(ws, userId);
