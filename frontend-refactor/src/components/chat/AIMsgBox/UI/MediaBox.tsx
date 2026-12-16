@@ -1,45 +1,78 @@
+"use client";
+
+import { apiRequest } from "@/lib/api";
 import { MediaType } from "@/components/Types/AIMsgBoxTypes";
-import { IconChevronDown, IconChevronRight } from "@tabler/icons-react";
+import { useDeviceStore } from "@/store/device.store";
+import {
+  IconChevronDown,
+  IconChevronRight,
+  IconEye,
+  IconLock,
+} from "@tabler/icons-react";
 import { ImageIcon } from "lucide-react";
-import Image, { StaticImageData } from "next/image";
+import Image from "next/image";
 import { useState } from "react";
-
-function normalizeImageSrc(
-  src: MediaType["imageUrl"] | undefined | null,
-): string | StaticImageData | null {
-  if (!src) return null;
-  if (typeof src !== "string") return src;
-
-  const trimmed = src.trim();
-  if (!trimmed) return null;
-
-  if (trimmed.startsWith("/") || trimmed.startsWith("data:image/")) {
-    return trimmed;
-  }
-
-  if (trimmed.startsWith("http://") || trimmed.startsWith("https://")) {
-    try {
-      new URL(trimmed);
-      return trimmed;
-    } catch {
-      return null;
-    }
-  }
-
-  // Raw base64 fallback (e.g. from companion capture_screen without data URI prefix)
-  if (/^[A-Za-z0-9+/=\s]+$/.test(trimmed) && trimmed.length > 20) {
-    return `data:image/png;base64,${trimmed.replace(/\s+/g, "")}`;
-  }
-
-  return null;
-}
 
 const MediaBox = ({ data }: { data: MediaType }) => {
   const [expanded, setExpanded] = useState(false);
-  const [loaded, setLoaded] = useState(false);
+  const [imageSrc, setImageSrc] = useState<string | null>(null);
+  const [isDeleted, setIsDeleted] = useState(Boolean(data.isDeleted));
+  const [loading, setLoading] = useState(false);
+  const [errorMsg, setErrorMsg] = useState<string | null>(null);
   const [showFullImage, setShowFullImage] = useState(false);
 
-  const imageSrc = normalizeImageSrc(data.imageUrl);
+  const devices = useDeviceStore((s) => s.devices);
+  const selectedDeviceId = useDeviceStore((s) => s.selectedDeviceId);
+  const setUnlockingDevice = useDeviceStore((s) => s.setUnlockingDevice);
+
+  const targetDevice = devices.find(
+    (d) => d.id === (data.deviceId || selectedDeviceId),
+  );
+  const isLocked = Boolean(targetDevice?.hasPin && !targetDevice?.isUnlocked);
+
+  const handleRevealImage = async () => {
+    if (!data.imageId || isDeleted || !targetDevice) return;
+
+    if (isLocked) {
+      setUnlockingDevice(targetDevice);
+      return;
+    }
+
+    if (!targetDevice.online) {
+      setErrorMsg("Device is offline. Connect PC to view local screenshot.");
+      return;
+    }
+
+    setLoading(true);
+    setErrorMsg(null);
+    const res = await apiRequest<{
+      images: Array<{
+        imageId: string;
+        base64: string | null;
+        isDeleted: boolean;
+      }>;
+    }>("/devices/get-images", {
+      method: "POST",
+      body: {
+        deviceId: targetDevice.id,
+        imageIds: [data.imageId],
+      },
+    });
+    setLoading(false);
+
+    if (!res.success || !res.data?.images?.length) {
+      setErrorMsg(res.msg || "Failed to fetch screenshot from device.");
+      return;
+    }
+
+    const item = res.data.images[0];
+    if (item.isDeleted || !item.base64) {
+      setIsDeleted(true);
+      return;
+    }
+
+    setImageSrc(`data:image/png;base64,${item.base64}`);
+  };
 
   return (
     <div className="w-full min-w-0">
@@ -51,7 +84,7 @@ const MediaBox = ({ data }: { data: MediaType }) => {
         <ImageIcon size={13} className="shrink-0 text-zinc-500" />
 
         <span className="min-w-0 flex-1 truncate text-[11px] text-zinc-400 group-hover:text-zinc-200">
-          {data.caption || "Generated image"}
+          {data.caption || "Desktop screenshot"}
         </span>
 
         {expanded ? (
@@ -75,27 +108,58 @@ const MediaBox = ({ data }: { data: MediaType }) => {
                 width={800}
                 height={600}
                 unoptimized
-                onLoad={() => setLoaded(true)}
-                className={`block h-auto max-h-100 w-full object-contain transition-opacity duration-300 ${
-                  loaded ? "opacity-100" : "opacity-0"
-                }`}
+                className="block h-auto max-h-100 w-full object-contain"
               />
-
-              {!loaded && (
-                <div className="flex h-48 items-center justify-center">
-                  <span className="text-xs text-zinc-500">
-                    Loading preview...
-                  </span>
-                </div>
-              )}
-
-              <div className="absolute right-2 top-2 rounded-md bg-black/60 py-2 px-3 opacity-0 backdrop-blur-sm transition-opacity group-hover:opacity-100">
+              <div className="absolute right-2 top-2 rounded-md bg-black/60 px-3 py-2 opacity-0 backdrop-blur-sm transition-opacity group-hover:opacity-100">
                 <span className="text-xl text-white">↗</span>
               </div>
             </button>
+          ) : isDeleted || !data.imageId ? (
+            <div className="flex w-full max-w-120 flex-col gap-1.5 rounded-lg border border-white/8 bg-black/20 px-4 py-3 text-xs text-zinc-400">
+              <span>Image was deleted from device</span>
+              {data.summary && (
+                <p className="text-[11px] text-zinc-500">{data.summary}</p>
+              )}
+            </div>
           ) : (
-            <div className="flex h-24 w-full max-w-120 items-center justify-center rounded-lg border border-white/8 bg-black/20 px-4 text-xs text-zinc-500">
-              Image unavailable or invalid preview URL
+            <div className="flex w-full max-w-120 flex-col gap-2.5 rounded-lg border border-brand-border/40 bg-brand-card/60 p-4">
+              <div className="flex items-center justify-between gap-3">
+                <div className="min-w-0">
+                  <p className="text-xs font-medium text-white">
+                    Private Local Screenshot
+                  </p>
+                  <p className="truncate text-[11px] text-slate-400">
+                    Stored on {targetDevice?.deviceName || "your PC"} •{" "}
+                    {data.imageId}
+                  </p>
+                </div>
+
+                <button
+                  type="button"
+                  onClick={handleRevealImage}
+                  disabled={loading}
+                  className="inline-flex shrink-0 items-center gap-1.5 rounded-lg border border-brand-border/60 bg-brand-overlay px-3 py-1.5 text-xs font-medium text-brand-glow transition hover:border-brand hover:text-white disabled:opacity-50 cursor-pointer"
+                >
+                  {isLocked ? <IconLock size={14} /> : <IconEye size={14} />}
+                  <span>
+                    {loading
+                      ? "Loading..."
+                      : isLocked
+                        ? "Unlock to View"
+                        : "View"}
+                  </span>
+                </button>
+              </div>
+
+              {data.summary && (
+                <p className="text-[11px] leading-relaxed text-slate-400">
+                  {data.summary}
+                </p>
+              )}
+
+              {errorMsg && (
+                <p className="text-[11px] text-amber-300">{errorMsg}</p>
+              )}
             </div>
           )}
         </div>

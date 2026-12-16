@@ -44,6 +44,7 @@ function SidebarGuard({
       onOpenChat={(id) => router.push(`/chat/${id}`)}
       onNavigate={(page) => {
         if (page === "add-device") router.push("/auth/device-setup");
+        if (page === "images") router.push("/images");
       }}
       chats={sessions}
       onReloadChat={fetchChatSessions}

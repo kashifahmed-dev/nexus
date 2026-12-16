@@ -14,6 +14,8 @@ type EndPoints =
   | "/devices/unlock-device"
   | "/devices/lock-device"
   | "/devices/settings"
+  | "/devices/get-images"
+  | `/devices/images${string}`
   | "/devices/revoke"
   | "/chat/sessions"
   | `/chat/${string}`;

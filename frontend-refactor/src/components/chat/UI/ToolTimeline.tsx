@@ -39,7 +39,6 @@ export type ExecutionStep = {
   durationSeconds?: number;
   input?: string;
   output?: string;
-  imageUrl?: string;
 };
 
 export type ToolTimelineProps = {
@@ -81,7 +80,7 @@ function getToolMeta(step: ExecutionStep) {
 
 const ToolStepItem = ({ step }: { step: ExecutionStep }) => {
   const [expanded, setExpanded] = useState(false);
-  const hasDetails = Boolean(step.input || step.output || step.imageUrl);
+  const hasDetails = Boolean(step.input || step.output);
   const isRunning = step.status === "running";
   const meta = getToolMeta(step);
 
@@ -148,36 +147,25 @@ const ToolStepItem = ({ step }: { step: ExecutionStep }) => {
           ))}
       </button>
 
-      {hasDetails &&
-        expanded &&
-        (step.imageUrl ? (
-          <div className="w-full rounded-xl bg-brand-base/90 border border-brand-border/50 overflow-hidden shadow-lg shadow-black/40">
-            {/* eslint-disable-next-line @next/next/no-img-element */}
-            <img
-              src={step.imageUrl}
-              alt={step.label}
-              className="w-full h-auto max-h-110 object-contain block"
-            />
-          </div>
-        ) : (
-          <div className="w-full rounded-xl bg-brand-base/90 border border-brand-border/50 overflow-hidden shadow-lg shadow-black/40">
-            {step.input && (
-              <pre className="px-3.5 py-2.5 font-mono text-xs text-white/90 whitespace-pre-wrap break-all leading-relaxed">
-                {step.input}
-              </pre>
-            )}
+      {hasDetails && expanded && (
+        <div className="w-full rounded-xl bg-brand-base/90 border border-brand-border/50 overflow-hidden shadow-lg shadow-black/40">
+          {step.input && (
+            <pre className="px-3.5 py-2.5 font-mono text-xs text-white/90 whitespace-pre-wrap break-all leading-relaxed">
+              {step.input}
+            </pre>
+          )}
 
-            {step.output && (
-              <pre
-                className={`px-3.5 py-2.5 font-mono text-xs text-white/65 whitespace-pre-wrap break-words leading-relaxed max-h-60 overflow-y-auto bg-black/30 ${
+          {step.output && (
+            <pre
+              className={`px-3.5 py-2.5 font-mono text-xs text-white/65 whitespace-pre-wrap break-words leading-relaxed max-h-60 overflow-y-auto bg-black/30 ${
                   step.input ? "border-t border-white/[0.07]" : ""
                 }`}
               >
                 {step.output}
-              </pre>
-            )}
-          </div>
-        ))}
+            </pre>
+          )}
+        </div>
+      )}
     </div>
   );
 };

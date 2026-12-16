@@ -34,8 +34,11 @@ export type SourcesType = {
 };
 export type MediaType = {
   kind: "media";
-  imageUrl: string | StaticImageData;
+  imageId?: string;
+  deviceId?: string;
   caption?: string;
+  summary?: string;
+  isDeleted?: boolean;
 };
 export type ThinkingDataType = {
   kind: "think";
