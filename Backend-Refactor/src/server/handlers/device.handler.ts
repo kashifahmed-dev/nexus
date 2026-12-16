@@ -82,9 +82,10 @@ export const setDevicePinHandler = async (req: AuthRequest, res: Response) => {
     select: { secretHash: true },
   });
   if (!device) {
+    await redis.del(`pending_pin:${req.userId!}`);
     return normalResponse(res, 404, {
       success: false,
-      msg: "Device not found!",
+      msg: "Device not found! Please Pair it again.",
       data: null,
     });
   }
