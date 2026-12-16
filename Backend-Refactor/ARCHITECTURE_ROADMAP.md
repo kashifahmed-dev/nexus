@@ -2,7 +2,7 @@
 
 > **Status:** Active Fullstack Refactor  
 > **Branch:** `full-refactor`  
-> **Last Updated:** 30-11-2026  
+> **Last Updated:** 16-12-2026  
 
 ---
 
@@ -174,4 +174,30 @@ Nexus implements a **local-first, pointer-backed storage and on-demand streaming
 - **Status:** Parked Raw Concept *(Full design deferred until after Dec 2026 exams & v1 launch)*
 - **Core Note:** Cloud Backend stores an unlock key / key-share used to authorize and unlock protected local state or encrypted operations on the Local Windows Companion (`Local-BE-v2`) remotely.
 
+---
+
+## 🚀 8. v1 First-Launch Plan vs v1.1 Backlog *(Added 16-12-2026)*
+
+### ✅ Newly Completed (Since Section 5)
+- **REST & UI Control Plane:** Mounted `/api/auth`, `/api/devices`, `/api/chat` and built Orbital Purple UI (`Sidebar`, `DeviceSetup`, `DeviceSettings`, `DeviceUnlockPopUp`, `/images` gallery with 10-item Load More pagination).
+- **Per-Device Tool Permissions (`disabledTools`):** Enforced across Postgres (`Device.disabledTools`), Agent prompt/guard (`getEnabledTools` / `getActiveTools`), `WebSocketService.sendCmdRequest`, and C# `CommandCenter` (`IsToolDisabled`), with Save/Cancel controls in `DeviceSettings`.
+- **Canonical Tool Action Names:** Standardized `terminal`, `capture_screen`, `launch_app`, `search`, `search_app`, `system_info`, and `task_*` (`task_list`, `task_peek`, `task_input`, `task_kill` grouped under `"tasks"`).
+- **Local-First Screenshot Pointers:** `Image` table + `Execution.imageId` & `imageSummary` + companion `get_images` (removed Cloudinary / DB base64 bloat).
+
+### 🎯 v1 First-Launch Scope (Lean Launch)
+> **Product Focus:** External **MCP Clients** (Claude Desktop, Cursor, VS Code) are the primary v1 user workflow; the Web Dashboard acts as the device/security/images control plane, with Nexus Chat rate-limited to protect API quota.
+
+1. **MCP Server + Thin Tool Adapters:**
+   - Expose the 7 tool groups via thin MCP adapters calling `WebSocketService.sendCmdRequest` directly (automatically inheriting Sudo Lock, `isService`, and `disabledTools`).
+   - Keep MCP adapters separate from `AI/Tools/*` so MCP calls return MCP-native payloads (e.g., `capture_screen` image/summary) without triggering `WorkingOnStore` or chat DB side effects.
+   - Provide user MCP token/config generation (`mcp.json`) in the dashboard.
+2. **AI Quota & Token Rate Limiting:**
+   - Enforce Redis per-user request and token caps on Nexus Chat endpoints to prevent API credit abuse.
+3. **`terminal` `goal` Argument:**
+   - Add an optional `goal` field to `terminal` (without adding `isDaemon`) so 5s auto-promoted tasks populate `TaskMetadata.Goal` instead of `"No Goal Defined"`.
+
+### ⏭️ Parked for v1.1 (Post-Launch)
+- **Smart Background Task Wake-Up (`waitForTaskId` + Middle Message):** Keep the 5s auto-promotion threshold; let the Agent decide after inspecting `outputPreview` whether a promoted process is indefinite (`npm run dev` → reply immediately) or finite (`winget install` → save temporary middle message, delete on `task_finished` / disconnect / TTL, and trigger final Agent turn).
+- **Interactive Timed Approvals (`requiresApproval`):** Extend `tool.guard.ts` + Section 3 HITL with **Allow Once / Allow for X min (Redis TTL) / Deny**.
+- **Hardware Binding:** Send Windows `MachineGuid` as `hardwareId` from Companion during `PairingInit` / `auth` (currently defaults to `"PC"`).
 

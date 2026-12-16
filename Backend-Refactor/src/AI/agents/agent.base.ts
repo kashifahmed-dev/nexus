@@ -15,6 +15,8 @@ import {
 } from "../guards/tool.guard.js";
 import { AllModelsNames } from "../Types/aiproviders.types.js";
 import { formatToolForDisplay } from "../Helpers/sanitizer.helper.js";
+import { WebSocketService } from "../../services/websocket/websocket.main.service.js";
+import { getEnabledTools } from "../Tools/main.tool.js";
 
 export class Agent {
   private systemPrompt: string;
@@ -258,6 +260,15 @@ export class Agent {
     }
   }
 
+  private getActiveTools(runId: string): ToolSchema[] {
+    const run = WorkingOnStore.getRun(runId);
+    const disabledTools =
+      run?.userId && run?.deviceId
+        ? WebSocketService.getDevice(run.userId, run.deviceId)?.disabledTools
+        : undefined;
+    return getEnabledTools(this.tools, disabledTools);
+  }
+
   private async handleToolExecution(
     toolCall: NormalizedToolCall,
     runId: string,
@@ -272,7 +283,8 @@ export class Agent {
     }
 
     // 1. Security guard: Authorization & policy checks
-    const isAuthorized: boolean = this.tools.some(
+    const activeTools = this.getActiveTools(runId);
+    const isAuthorized: boolean = activeTools.some(
       (t) => t.name === toolCall.name,
     );
     if (!isAuthorized) {
@@ -369,11 +381,10 @@ export class Agent {
     callStack = [],
   }: WorkLoopConfig) {
     const activeGoal = goal?.trim() || request;
-
     const systemPrompt: string = this.buildSystemPrompt({
       mainInstructions: this.systemPrompt,
       goal: activeGoal,
-      tools: this.tools,
+      tools: this.getActiveTools(runId),
       agents: this.agents,
       permissions: this.normalizePermissions(),
       userContext,

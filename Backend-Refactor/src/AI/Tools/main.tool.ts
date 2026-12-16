@@ -42,3 +42,19 @@ export function getTools(allowedNames?: string[]): ToolSchema[] {
   }
   return tools.filter((t) => allowedNames.includes(t.name));
 }
+export function getEnabledTools(
+  Tools: ToolSchema[],
+  disabledTools?: string[],
+): ToolSchema[] {
+  if (!disabledTools?.length) return Tools;
+  const disabled = new Set(disabledTools);
+  return Tools.filter((t) => {
+    const permKey =
+      t.name === "display_content"
+        ? "capture_screen"
+        : t.name.startsWith("task_")
+          ? "tasks"
+          : t.name;
+    return !disabled.has(permKey);
+  });
+}
