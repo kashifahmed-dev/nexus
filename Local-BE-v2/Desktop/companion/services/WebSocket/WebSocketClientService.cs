@@ -184,6 +184,15 @@ public class WebSocketClientService : BackgroundService
                     _ = TaskService.HandleKillTask(json);
                     continue;
                 }
+                else if (type == "tool_permissions")
+                {
+                    var tools = json?["disabledTools"]?.AsArray()
+                        .Select(n => n?.GetValue<string>())
+                        .Where(s => !string.IsNullOrWhiteSpace(s))
+                        .Select(s => s!) ?? Enumerable.Empty<string>();
+                    DeviceStateManager.SetDisabledTools(tools);
+                    continue;
+                }
                 else if (type == "RunCMD")
                 {
                     _ = Task.Run(() => CommandCenter.HandleRunCmdAsync(json));

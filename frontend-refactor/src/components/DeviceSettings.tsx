@@ -64,6 +64,13 @@ const DEFAULT_TOOLS = [
     risk: "medium",
   },
 ] as const;
+const buildAllowedToolsMap = (disabledTools?: string[]) => {
+  const disabledSet = new Set(disabledTools || []);
+  return Object.fromEntries(
+    DEFAULT_TOOLS.map((t) => [t.id, !disabledSet.has(t.id)]),
+  );
+};
+
 interface DeviceSettingsProps {
   deviceId: string;
 }
@@ -86,8 +93,13 @@ export default function DeviceSettings({ deviceId }: DeviceSettingsProps) {
   const [savingPin, setSavingPin] = useState(false);
 
   const [allowedTools, setAllowedTools] = useState<Record<string, boolean>>(
-    () => Object.fromEntries(DEFAULT_TOOLS.map((t) => [t.id, true])),
+    () => buildAllowedToolsMap(device?.disabledTools),
   );
+  const [savingTools, setSavingTools] = useState(false);
+  const [toolsFeedback, setToolsFeedback] = useState<{
+    type: "success" | "error";
+    msg: string;
+  } | null>(null);
 
   const [confirmRevoke, setConfirmRevoke] = useState(false);
   const [revoking, setRevoking] = useState(false);
@@ -111,6 +123,12 @@ export default function DeviceSettings({ deviceId }: DeviceSettingsProps) {
       setDeviceName(device.deviceName || device.name || "Nexus Device");
     }
   }, [device?.id, device?.deviceName, device?.name]);
+
+  useEffect(() => {
+    if (device) {
+      setAllowedTools(buildAllowedToolsMap(device.disabledTools));
+    }
+  }, [device?.id, device?.disabledTools]);
 
   const handleCopyId = () => {
     if (!device) return;
@@ -161,6 +179,39 @@ export default function DeviceSettings({ deviceId }: DeviceSettingsProps) {
   const nameChanged =
     deviceName.trim().length > 0 && deviceName.trim() !== displayName;
   const enabledToolCount = Object.values(allowedTools).filter(Boolean).length;
+  const savedAllowedTools = buildAllowedToolsMap(device.disabledTools);
+  const toolsChanged = DEFAULT_TOOLS.some(
+    (t) => Boolean(allowedTools[t.id]) !== Boolean(savedAllowedTools[t.id]),
+  );
+
+  const handleToolsSave = async () => {
+    if (!toolsChanged || savingTools) return;
+    setSavingTools(true);
+    setToolsFeedback(null);
+    const disabledTools = DEFAULT_TOOLS.filter((t) => !allowedTools[t.id]).map(
+      (t) => t.id,
+    );
+    const res = await changeDeviceSettings(device.id, { disabledTools });
+    setSavingTools(false);
+
+    if (res.success) {
+      setToolsFeedback({
+        type: "success",
+        msg: res.msg || "Tool permissions saved.",
+      });
+    } else {
+      setToolsFeedback({
+        type: "error",
+        msg: res.msg || "Failed to save tool permissions.",
+      });
+    }
+    setTimeout(() => setToolsFeedback(null), 2500);
+  };
+
+  const handleToolsCancel = () => {
+    setAllowedTools(savedAllowedTools);
+    setToolsFeedback(null);
+  };
   const handleRenameSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
     if (!nameChanged || savingName) return;
@@ -582,6 +633,44 @@ export default function DeviceSettings({ deviceId }: DeviceSettingsProps) {
               );
             })}
           </div>
+
+          {toolsFeedback && (
+            <p
+              className={`mt-3 text-xs ${
+                toolsFeedback.type === "success"
+                  ? "text-emerald-300"
+                  : "text-rose-300"
+              }`}
+            >
+              {toolsFeedback.msg}
+            </p>
+          )}
+
+          {toolsChanged && (
+            <div className="mt-4 flex flex-wrap items-center justify-between gap-3 rounded-xl border border-brand-border/50 bg-brand-card px-4 py-3">
+              <p className="text-xs text-slate-300">
+                You have unsaved tool permission changes.
+              </p>
+              <div className="flex items-center gap-2">
+                <button
+                  type="button"
+                  onClick={handleToolsCancel}
+                  disabled={savingTools}
+                  className="rounded-lg border border-brand-border/50 bg-brand-surface px-3 py-1.5 text-xs font-medium text-slate-300 transition hover:text-white disabled:opacity-50 cursor-pointer"
+                >
+                  Cancel
+                </button>
+                <button
+                  type="button"
+                  onClick={handleToolsSave}
+                  disabled={savingTools}
+                  className="rounded-lg bg-brand px-3.5 py-1.5 text-xs font-medium text-white transition hover:bg-brand-bright disabled:opacity-50 cursor-pointer"
+                >
+                  {savingTools ? "Saving..." : "Save Changes"}
+                </button>
+              </div>
+            </div>
+          )}
         </section>
 
         {/* Danger Zone */}

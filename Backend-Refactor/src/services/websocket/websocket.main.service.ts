@@ -204,6 +204,7 @@ export class WebSocketService {
             unlockedUntil,
             ipAddress: liveDevice?.IpAddress || "",
             service: liveDevice?.isService ?? false,
+            disabledTools: d.disabledTools || [],
             hasPin,
           };
         }),
@@ -262,6 +263,15 @@ export class WebSocketService {
         return reject(
           new Error(
             `Selected device (${selectedDeviceId}) is currently disabled to run any action, ERROR: SERVICE DISABLED`,
+          ),
+        );
+      }
+      const action = String(cmd?.action || "");
+      const permKey = action.startsWith("task_") ? "tasks" : action;
+      if (permKey && selected_device.disabledTools?.includes(permKey)) {
+        return reject(
+          new Error(
+            `Tool '${permKey}' is disabled on this device (${selectedDeviceId}), ERROR: TOOL DISABLED`,
           ),
         );
       }

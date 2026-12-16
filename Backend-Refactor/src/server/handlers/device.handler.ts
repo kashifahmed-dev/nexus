@@ -18,6 +18,7 @@ import {
   LockDeviceSudo,
   UnlockDeviceSudo,
 } from "../../services/auth/sudo.service.js";
+import { ValidTools } from "../../AI/Tools/main.tool.js";
 
 export const checkPairingStatusHandler = async (
   req: AuthRequest,
@@ -235,13 +236,21 @@ export const revokeDeviceHandler = async (req: AuthRequest, res: Response) => {
     });
   }
 };
-
+type UpdatableDeviceSettings = {
+  deviceName?: string;
+  disabledTools?: string[];
+  system?: string;
+};
 export const changeDeviceSettingsHandler = async (
   req: AuthRequest,
   res: Response,
 ) => {
-  const { deviceId, deviceName }: { deviceId?: string; deviceName?: string } =
-    req.body;
+  const {
+    deviceId,
+    deviceName,
+    disabledTools,
+    system,
+  }: { deviceId?: string } & UpdatableDeviceSettings = req.body;
 
   if (!deviceId) {
     return normalResponse(res, 400, {
@@ -253,6 +262,7 @@ export const changeDeviceSettingsHandler = async (
 
   const trimmedName =
     typeof deviceName === "string" ? deviceName.trim() : undefined;
+  const trimmedSystem = typeof system === "string" ? system.trim() : undefined;
 
   if (deviceName !== undefined && !trimmedName) {
     return normalResponse(res, 400, {
@@ -262,9 +272,33 @@ export const changeDeviceSettingsHandler = async (
     });
   }
 
+  if (system !== undefined && !trimmedSystem) {
+    return normalResponse(res, 400, {
+      success: false,
+      msg: "System cannot be empty.",
+      data: null,
+    });
+  }
+
+  if (
+    disabledTools !== undefined &&
+    (!Array.isArray(disabledTools) ||
+      !disabledTools.every((t) => typeof t === "string" && ValidTools.has(t)))
+  ) {
+    return normalResponse(res, 400, {
+      success: false,
+      msg: "disabledTools must be an array of strings.",
+      data: null,
+    });
+  }
+
   try {
-    const updateData: { deviceName?: string } = {};
+    const updateData: UpdatableDeviceSettings = {};
     if (trimmedName) updateData.deviceName = trimmedName;
+    if (trimmedSystem) updateData.system = trimmedSystem;
+    if (disabledTools !== undefined) {
+      updateData.disabledTools = Array.from(new Set(disabledTools));
+    }
 
     if (Object.keys(updateData).length === 0) {
       return normalResponse(res, 400, {
@@ -287,10 +321,17 @@ export const changeDeviceSettingsHandler = async (
       });
     }
 
-    // Sync live in-memory session name if the companion is online
+    // Sync live in-memory session fields if the companion is online
     const liveDevice = WebSocketService.getDevice(req.userId!, deviceId);
-    if (liveDevice && trimmedName) {
-      liveDevice.deviceName = trimmedName;
+    if (liveDevice) {
+      if (updateData.deviceName) liveDevice.deviceName = updateData.deviceName;
+      if (updateData.disabledTools !== undefined) {
+        liveDevice.disabledTools = updateData.disabledTools;
+        WebSocketService.sendToDevice(req.userId!, deviceId, {
+          type: "tool_permissions",
+          disabledTools: updateData.disabledTools,
+        });
+      }
     }
 
     // Broadcast updated list so all open tabs stay in sync
@@ -305,7 +346,7 @@ export const changeDeviceSettingsHandler = async (
       msg: "Device settings updated successfully.",
       data: {
         deviceId,
-        ...(trimmedName ? { deviceName: trimmedName } : {}),
+        ...updateData,
       },
     });
   } catch (error: any) {

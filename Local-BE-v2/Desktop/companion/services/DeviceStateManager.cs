@@ -6,12 +6,31 @@ using System.Net.Sockets;
 public static class DeviceStateManager
 {
     private static readonly Lock _lock = new();
+    private static HashSet<string> _disabledTools = new(StringComparer.OrdinalIgnoreCase);
 
     public static bool IsServiceEnabled { get; set; } = true;
     public static bool IsConnectedToBackend { get; set; } = false;
     public static bool IsPaired => TokenService.Load().success;
     public static bool IsPendingUnpair => TokenService.LoadState() is { IsPaired: false };
     public static string PairingError { get; set; } = "";
+
+    public static void SetDisabledTools(IEnumerable<string> tools)
+    {
+        lock (_lock)
+        {
+            _disabledTools = new HashSet<string>(tools, StringComparer.OrdinalIgnoreCase);
+        }
+    }
+
+    public static bool IsToolDisabled(string action)
+    {
+        if (string.IsNullOrWhiteSpace(action)) return false;
+        string permKey = action.StartsWith("task_", StringComparison.OrdinalIgnoreCase) ? "tasks" : action;
+        lock (_lock)
+        {
+            return _disabledTools.Contains(permKey);
+        }
+    }
 
     public static void ClearPairingCode()
     {

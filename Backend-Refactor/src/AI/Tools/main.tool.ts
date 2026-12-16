@@ -25,7 +25,13 @@ export const allTools: Record<ToolName, ToolSchema> = {
   task_kill,
   task_input,
 };
-
+const TOOL_NAMES = Object.keys(allTools);
+export const ValidTools = new Set([
+  ...TOOL_NAMES.filter((t) => !t.includes("task")).map((t) =>
+    t === "display_content" ? "capture_screen" : t,
+  ),
+  "tasks",
+]);
 /**
  * Returns prompt-ready ToolSchema array.
  */

@@ -170,6 +170,14 @@ export interface WSRevokeResponseMsg {
 }
 
 /**
+ * Real-time tool permission sync pushed to a companion device on connect or settings change.
+ */
+export interface WSToolPermissionsMsg {
+  type: "tool_permissions";
+  disabledTools: string[];
+}
+
+/**
  * Union of all outbound message types that can be delivered to companion devices.
  */
 export type DeviceOutboundPayload =
@@ -178,4 +186,5 @@ export type DeviceOutboundPayload =
   | WSPairingSuccessMsg
   | WSPairingFailedMsg
   | WSDevicePongMsg
-  | WSRevokeResponseMsg;
+  | WSRevokeResponseMsg
+  | WSToolPermissionsMsg;

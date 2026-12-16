@@ -8,6 +8,7 @@ export type Device = {
   isUnlocked?: boolean;
   unlockedUntil?: number | null;
   service?: boolean;
+  disabledTools?: string[];
   lastSeen?: string;
 };
 export type UnlockDataType = {
@@ -54,6 +55,6 @@ export type DeviceState = {
   ) => Promise<{ success: boolean; data?: unknown; msg?: string }>;
   changeDeviceSettings: (
     deviceId: string,
-    settings: { deviceName?: string },
+    settings: { deviceName?: string; disabledTools?: string[] },
   ) => Promise<{ success: boolean; data?: unknown; msg?: string }>;
 };

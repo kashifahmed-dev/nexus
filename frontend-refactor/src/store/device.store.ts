@@ -203,23 +203,31 @@ export const useDeviceStore = create<DeviceState>((set, get) => ({
     return res;
   },
   changeDeviceSettings: async (deviceId, settings) => {
-    const res = await apiRequest<{ deviceId: string; deviceName?: string }>(
-      "/devices/settings",
-      {
-        method: "POST",
-        body: {
-          deviceId,
-          ...settings,
-        },
+    const res = await apiRequest<{
+      deviceId: string;
+      deviceName?: string;
+      disabledTools?: string[];
+    }>("/devices/settings", {
+      method: "POST",
+      body: {
+        deviceId,
+        ...settings,
       },
-    );
+    });
 
-    if (res.success && res.data?.deviceName) {
+    if (res.success && res.data) {
       const updatedName = res.data.deviceName;
+      const updatedDisabledTools = res.data.disabledTools;
       set((state) => ({
         devices: state.devices.map((d) =>
           d.id === deviceId
-            ? { ...d, deviceName: updatedName, name: updatedName }
+            ? {
+                ...d,
+                ...(updatedName ? { deviceName: updatedName, name: updatedName } : {}),
+                ...(updatedDisabledTools !== undefined
+                  ? { disabledTools: updatedDisabledTools }
+                  : {}),
+              }
             : d,
         ),
       }));

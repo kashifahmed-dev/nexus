@@ -96,6 +96,9 @@ const captureScreenCall = async (
   }
 };
 
+/**
+ * For the Nexus Agent (as it has only summary to get)
+ */
 export const display_content: ToolSchema = {
   name: "display_content",
   description:
@@ -106,7 +109,9 @@ export const display_content: ToolSchema = {
   callFunc: (args: any, ctx?: ToolContext) =>
     captureScreenCall(args?.prompt || args?.parameters, ctx),
 };
-
+/**
+ * For the MCP LLMs
+ */
 export const screenshot: ToolSchema = {
   name: "screenshot",
   description: "Captures a desktop screenshot of the user's primary monitor.",

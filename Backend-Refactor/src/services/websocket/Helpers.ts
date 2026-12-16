@@ -169,4 +169,10 @@ export const AuthenticateDevice = async (
     isService,
     disabledTools,
   });
+  ws.send(
+    JSON.stringify({
+      type: "tool_permissions",
+      disabledTools,
+    }),
+  );
 };

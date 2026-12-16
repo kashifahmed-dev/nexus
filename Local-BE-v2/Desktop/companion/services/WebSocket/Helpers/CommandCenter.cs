@@ -58,6 +58,22 @@ public static class CommandCenter
             );
             return true;
         }
+        if (DeviceStateManager.IsToolDisabled(action))
+        {
+            await SendResponseAsync(
+                new CommandResponse
+                {
+                    Cmd = rawCmd,
+                    Msg = $"Tool '{action}' is disabled on this device",
+                    TerminalOutput = "",
+                    TerminalError = $"Tool '{action}' is disabled in device settings.",
+                    IsSuccess = false,
+                    ExitCode = 1,
+                },
+                requestId, ct
+            );
+            return true;
+        }
         try
         {
             var response = await TaskService.TryHandleTaskAsync(action, cmdNode, rawCmd);

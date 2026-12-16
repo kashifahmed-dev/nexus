@@ -152,6 +152,7 @@ export type Device = {
   isUnlocked?: boolean;
   unlockedUntil?: number | null;
   service?: boolean;
+  disabledTools?: string[];
   lastSeen?: string;
 };
 /**

@@ -8,12 +8,13 @@ import {
   deviceDisconnectionTimers,
 } from "../../stores/ws.store.js";
 import { prisma } from "../../DB/connect.db.js";
-import { logFail, logInfo } from "../../../Tests/helper.logs.js";
+import { logFail } from "../../../Tests/helper.logs.js";
 
 export class ClientDeviceSession extends BaseWSSession {
   public deviceName: string = "";
   public IpAddress: string = "";
   public isService: boolean = false;
+  public disabledTools: string[] = [];
   public lastSeenAt: number = Date.now();
   public pendingRequest: PendingRequest | null = null;
   constructor(
