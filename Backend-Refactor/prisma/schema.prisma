@@ -16,6 +16,10 @@ model User {
   createdAt DateTime @default(now())
   updatedAt DateTime @updatedAt
 
+  // MCP
+  mcpToken             String? @unique
+  current_MCP_Token_id String? @unique
+
   devices  Device[]
   sessions ChatSession[]
 }

@@ -30,6 +30,7 @@ const LOCAL_IP = process.env.LOCAL_IP;
 //  Database & Auth
 const MONGO_URI = process.env.MONGO_URI || "";
 const JWT_SECRET = process.env.JWT_SECRET;
+const MCP_JWT_SECRET = process.env.MCP_JWT_SECRET;
 //Redis
 const UPSTASH_REDIS_REST_TOKEN = process.env.UPSTASH_REDIS_REST_TOKEN;
 const UPSTASH_REDIS_REST_URL = process.env.UPSTASH_REDIS_REST_URL;
@@ -74,6 +75,7 @@ export const env = {
   isDev,
   MONGO_URI,
   JWT_SECRET,
+  MCP_JWT_SECRET,
   GEMINI_API_KEY,
   FREELLM_URL,
   FREELLM_APIKEY,

@@ -1,0 +1,72 @@
+import crypto from "node:crypto";
+import { prisma } from "../../DB/connect.db.js";
+import { redis } from "../../DB/redis.db.js";
+import { encryptUrl, decryptUrl } from "../../utils/crypto.js";
+import { generateToken, verifyToken } from "./jwt.service.js";
+
+const MCP_TTL_SEC = 30 * 24 * 60 * 60;
+const redisKey = (userId: string) => `mcp_token_id:${userId}`;
+
+export const generateOrRefreshMcpToken = async (userId: string) => {
+  const tokenId = crypto.randomUUID();
+  const rawToken = generateToken(
+    { userId, currentMcpTokenId: tokenId },
+    "30d",
+    true,
+  );
+  if (!rawToken) throw new Error("Failed to sign MCP token");
+
+  await prisma.user.update({
+    where: { id: userId },
+    data: { mcpToken: encryptUrl(rawToken), current_MCP_Token_id: tokenId },
+  });
+  await redis.set(redisKey(userId), tokenId, { ex: MCP_TTL_SEC });
+
+  return { token: rawToken, expiresAt: Date.now() + MCP_TTL_SEC * 1000 };
+};
+
+export const getMcpToken = async (userId: string) => {
+  const user = await prisma.user.findUnique({
+    where: { id: userId },
+    select: { mcpToken: true, current_MCP_Token_id: true },
+  });
+  if (!user?.mcpToken || !user.current_MCP_Token_id) return null;
+
+  const rawToken = decryptUrl(user.mcpToken);
+  const check = verifyToken(rawToken, true);
+  if (!check.success) return null;
+
+  return {
+    token: rawToken,
+    expiresAt: check.token_data?.exp ? check.token_data.exp * 1000 : null,
+  };
+};
+
+export const revokeMcpToken = async (userId: string) => {
+  await prisma.user.update({
+    where: { id: userId },
+    data: { mcpToken: null, current_MCP_Token_id: null },
+  });
+  await redis.del(redisKey(userId));
+};
+
+export const verifyMcpAccess = async (
+  rawToken: string,
+): Promise<string | null> => {
+  const decoded = verifyToken(rawToken, true);
+  const { userId, currentMcpTokenId } = decoded.token_data || {};
+  if (!decoded.success || !userId || !currentMcpTokenId) return null;
+
+  let activeId = await redis.get<string>(redisKey(userId));
+  if (!activeId) {
+    const user = await prisma.user.findUnique({
+      where: { id: userId },
+      select: { current_MCP_Token_id: true },
+    });
+    activeId = user?.current_MCP_Token_id ?? null;
+    if (activeId)
+      await redis.set(redisKey(userId), activeId, { ex: MCP_TTL_SEC });
+  }
+
+  return activeId === currentMcpTokenId ? userId : null;
+};
