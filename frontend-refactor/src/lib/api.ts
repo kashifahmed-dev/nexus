@@ -18,7 +18,9 @@ type EndPoints =
   | `/devices/images${string}`
   | "/devices/revoke"
   | "/chat/sessions"
-  | `/chat/${string}`;
+  | `/chat/${string}`
+  | "/mcp/token"
+  | "/mcp/refresh";
 
 type ApiData = {
   method: "POST" | "GET" | "DELETE" | "QUERY";

@@ -45,6 +45,7 @@ function SidebarGuard({
       onNavigate={(page) => {
         if (page === "add-device") router.push("/auth/device-setup");
         if (page === "images") router.push("/images");
+        if (page === "mcp") router.push("/mcp");
       }}
       chats={sessions}
       onReloadChat={fetchChatSessions}

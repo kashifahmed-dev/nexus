@@ -13,6 +13,7 @@ import {
   IconLockOpen,
   IconMessageCircle,
   IconPhoto,
+  IconPlugConnected,
   IconPlus,
   IconSearch,
   IconSettings,
@@ -351,6 +352,16 @@ export default function Sidebar({
 
           <button
             type="button"
+            className={railBtnClass}
+            title="MCP Connect"
+            aria-label="MCP Connect"
+            onClick={() => navigate("mcp")}
+          >
+            <IconPlugConnected className="h-4.5 w-4.5 shrink-0" stroke={1.7} />
+          </button>
+
+          <button
+            type="button"
             className={`relative ${railBtnClass}`}
             title="Devices"
             aria-label="Devices"
@@ -456,6 +467,20 @@ export default function Sidebar({
         >
           <IconPhoto className="h-4 w-4 shrink-0 text-zinc-400" stroke={1.7} />
           <span>Images</span>
+        </button>
+
+        <button
+          type="button"
+          className="flex w-full items-center gap-2.5 rounded-xl border border-transparent px-3 py-2 text-[13px] font-medium text-zinc-300 transition-all duration-150 hover:border-brand-border/30 hover:bg-brand-overlay/55 hover:text-white active:scale-[0.98] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand-hover cursor-pointer"
+          title="Connect external AI clients via MCP"
+          aria-label="MCP Connect"
+          onClick={() => navigate("mcp")}
+        >
+          <IconPlugConnected
+            className="h-4 w-4 shrink-0 text-zinc-400"
+            stroke={1.7}
+          />
+          <span>MCP Connect</span>
         </button>
 
         {/* DEVICES DROPDOWN */}

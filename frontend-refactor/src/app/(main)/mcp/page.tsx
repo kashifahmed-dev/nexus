@@ -1,0 +1,335 @@
+"use client";
+
+import React, { useCallback, useEffect, useState } from "react";
+import {
+  IconAlertTriangle,
+  IconCheck,
+  IconClock,
+  IconCopy,
+  IconPlugConnected,
+  IconRefresh,
+  IconShieldLock,
+  IconSparkles,
+} from "@tabler/icons-react";
+import { apiRequest } from "@/lib/api";
+import { useAuthStore } from "@/store/userData.store";
+
+interface McpTokenData {
+  token: string;
+  expiresAt: number | null;
+}
+
+type ClientTab = "claude" | "cursor" | "antigravity";
+
+function formatRemaining(expiresAt: number | null, now: number): string {
+  if (!expiresAt) return "Active";
+  const diff = expiresAt - now;
+  if (diff <= 0) return "Expired";
+
+  const totalHours = Math.floor(diff / (1000 * 60 * 60));
+  const days = Math.floor(totalHours / 24);
+  const hours = totalHours % 24;
+  const mins = Math.floor((diff % (1000 * 60 * 60)) / (1000 * 60));
+
+  if (days > 0) return `Expires in ${days}d ${hours}h`;
+  if (hours > 0) return `Expires in ${hours}h ${mins}m`;
+  return `Expires in ${mins}m`;
+}
+
+export default function McpPage() {
+  const { token: authToken, _hasHydrated } = useAuthStore();
+  const [mcpData, setMcpData] = useState<McpTokenData | null>(null);
+  const [loading, setLoading] = useState(true);
+  const [refreshing, setRefreshing] = useState(false);
+  const [error, setError] = useState<string | null>(null);
+  const [copiedType, setCopiedType] = useState<"url" | "config" | null>(null);
+  const [activeTab, setActiveTab] = useState<ClientTab>("claude");
+  const [confirmOpen, setConfirmOpen] = useState(false);
+  const [now, setNow] = useState(() => Date.now());
+
+  const backendBase = (
+    process.env.NEXT_PUBLIC_API_URL || "http://localhost:3100/api"
+  ).replace(/\/api\/?$/, "");
+
+  const loadToken = useCallback(async () => {
+    setLoading(true);
+    setError(null);
+    const res = await apiRequest<McpTokenData>("/mcp/token");
+    setLoading(false);
+    if (res.success && res.data?.token) {
+      setMcpData(res.data);
+    } else {
+      setError(res.msg || "Failed to load MCP endpoint.");
+    }
+  }, []);
+
+  useEffect(() => {
+    if (!authToken || !_hasHydrated) return;
+    loadToken();
+  }, [authToken, _hasHydrated, loadToken]);
+
+  useEffect(() => {
+    const timer = setInterval(() => setNow(Date.now()), 60_000);
+    return () => clearInterval(timer);
+  }, []);
+
+  const handleConfirmRefresh = async () => {
+    if (refreshing) return;
+    setRefreshing(true);
+    setError(null);
+    const res = await apiRequest<McpTokenData>("/mcp/refresh", {
+      method: "POST",
+    });
+    setRefreshing(false);
+    setConfirmOpen(false);
+
+    if (res.success && res.data?.token) {
+      setMcpData(res.data);
+    } else {
+      setError(res.msg || "Failed to refresh MCP token.");
+    }
+  };
+
+  const mcpUrl = mcpData?.token
+    ? `${backendBase}/mcp?token=${mcpData.token}`
+    : `${backendBase}/mcp?token=...`;
+
+  const configSnippet = JSON.stringify(
+    activeTab === "cursor"
+      ? {
+          mcpServers: {
+            nexus: {
+              url: `${backendBase}/mcp`,
+              headers: {
+                Authorization: `Bearer ${mcpData?.token || "..."}`,
+              },
+            },
+          },
+        }
+      : {
+          mcpServers: {
+            nexus: {
+              url: mcpUrl,
+            },
+          },
+        },
+    null,
+    2,
+  );
+
+  const handleCopy = async (text: string, kind: "url" | "config") => {
+    await navigator.clipboard.writeText(text);
+    setCopiedType(kind);
+    setTimeout(() => setCopiedType(null), 2000);
+  };
+
+  return (
+    <div className="flex-1 overflow-y-auto bg-brand-base px-4 py-8 text-white sm:px-6 lg:px-8">
+      <div className="mx-auto flex max-w-4xl flex-col gap-6">
+        {/* Header */}
+        <div className="flex flex-wrap items-center justify-between gap-4">
+          <div className="flex items-center gap-3">
+            <div className="flex h-11 w-11 shrink-0 items-center justify-center rounded-xl border border-brand/40 bg-brand/15 text-brand-glow shadow-[0_0_20px_rgba(167,139,250,0.15)]">
+              <IconPlugConnected className="h-5 w-5 shrink-0" stroke={1.8} />
+            </div>
+            <div>
+              <h1 className="text-xl font-bold tracking-tight text-white">
+                Universal Agent MCP Connection
+              </h1>
+              <p className="text-xs text-zinc-400">
+                Connect Claude Desktop, Cursor, VS Code, or Antigravity to your
+                paired PCs.
+              </p>
+            </div>
+          </div>
+
+          {mcpData && (
+            <span className="inline-flex items-center gap-1.5 rounded-full border border-brand-border/50 bg-brand-surface/70 px-3 py-1 font-mono text-[11px] font-medium text-brand-glow">
+              <IconClock className="h-3.5 w-3.5 shrink-0 text-brand-hover" />
+              {formatRemaining(mcpData.expiresAt, now)}
+            </span>
+          )}
+        </div>
+
+        {error && (
+          <div className="rounded-xl border border-rose-500/30 bg-rose-500/10 px-4 py-3 text-xs text-rose-300">
+            {error}
+          </div>
+        )}
+
+        {/* Main Glass Card */}
+        <section className="rounded-2xl border border-brand-border/40 bg-brand-surface/70 p-5 shadow-[0_8px_30px_rgba(0,0,0,0.5)] backdrop-blur-xl space-y-5">
+          <div className="flex items-center gap-2">
+            <IconSparkles
+              className="h-4 w-4 shrink-0 text-brand-hover"
+              stroke={1.8}
+            />
+            <h2 className="text-sm font-semibold text-white">
+              Your Universal MCP Endpoint
+            </h2>
+          </div>
+
+          {loading ? (
+            <div className="rounded-xl border border-brand-border/30 bg-brand-base/60 py-8 text-center text-xs font-semibold text-zinc-400 animate-pulse">
+              Preparing your encrypted MCP endpoint...
+            </div>
+          ) : (
+            <div className="flex flex-col gap-3 sm:flex-row sm:items-center">
+              <div className="min-w-0 flex-1 overflow-x-auto rounded-xl border border-brand-border/40 bg-brand-base/70 px-3.5 py-2.5 font-mono text-xs text-brand-glow">
+                <span className="whitespace-nowrap">{mcpUrl}</span>
+              </div>
+
+              <div className="flex shrink-0 items-center gap-2">
+                <button
+                  type="button"
+                  onClick={() => setConfirmOpen(true)}
+                  disabled={refreshing}
+                  title="Refresh MCP token"
+                  aria-label="Refresh MCP token"
+                  className="inline-flex items-center gap-1.5 rounded-xl border border-brand-border/50 bg-brand-card px-3.5 py-2.5 text-xs font-semibold text-zinc-200 transition-all duration-150 hover:border-brand/50 hover:bg-brand-overlay hover:text-white active:scale-95 disabled:opacity-50 cursor-pointer"
+                >
+                  <IconRefresh
+                    className={`h-3.5 w-3.5 shrink-0 ${refreshing ? "animate-spin" : ""}`}
+                  />
+                  <span>Refresh</span>
+                </button>
+
+                <button
+                  type="button"
+                  onClick={() => handleCopy(mcpUrl, "url")}
+                  disabled={!mcpData?.token}
+                  title="Copy Universal MCP URL"
+                  aria-label="Copy Universal MCP URL"
+                  className="inline-flex items-center gap-1.5 rounded-xl bg-brand px-3.5 py-2.5 text-xs font-semibold text-white transition-all duration-150 hover:bg-brand-hover hover:text-brand-base active:scale-95 disabled:opacity-50 cursor-pointer"
+                >
+                  {copiedType === "url" ? (
+                    <>
+                      <IconCheck className="h-3.5 w-3.5 shrink-0" />
+                      <span>Copied</span>
+                    </>
+                  ) : (
+                    <>
+                      <IconCopy className="h-3.5 w-3.5 shrink-0" />
+                      <span>Copy URL</span>
+                    </>
+                  )}
+                </button>
+              </div>
+            </div>
+          )}
+
+          {/* Client Tabs */}
+          <div className="space-y-3 pt-2">
+            <div className="flex flex-wrap items-center gap-2">
+              {(
+                [
+                  { id: "claude", label: "Claude Desktop" },
+                  { id: "cursor", label: "Cursor / VS Code" },
+                  { id: "antigravity", label: "Antigravity / Universal" },
+                ] as const
+              ).map((tab) => (
+                <button
+                  key={tab.id}
+                  type="button"
+                  onClick={() => setActiveTab(tab.id)}
+                  title={tab.label}
+                  aria-pressed={activeTab === tab.id}
+                  className={`rounded-lg border px-3 py-1.5 text-xs font-medium transition-all duration-150 cursor-pointer ${
+                    activeTab === tab.id
+                      ? "border-brand/50 bg-brand/20 text-white"
+                      : "border-brand-border/30 bg-brand-base/40 text-zinc-400 hover:text-zinc-200"
+                  }`}
+                >
+                  {tab.label}
+                </button>
+              ))}
+            </div>
+
+            <div className="relative rounded-xl border border-brand-border/30 bg-brand-base/75 p-4">
+              <button
+                type="button"
+                onClick={() => handleCopy(configSnippet, "config")}
+                disabled={!mcpData?.token}
+                title="Copy JSON config"
+                aria-label="Copy JSON config"
+                className="absolute right-3 top-3 flex h-8 w-8 items-center justify-center rounded-lg border border-brand-border/40 bg-brand-surface/80 text-zinc-400 transition-all hover:border-brand/50 hover:text-brand-hover active:scale-95 cursor-pointer"
+              >
+                {copiedType === "config" ? (
+                  <IconCheck className="h-4 w-4 shrink-0 text-emerald-400" />
+                ) : (
+                  <IconCopy className="h-4 w-4 shrink-0" />
+                )}
+              </button>
+              <pre className="overflow-x-auto pr-10 font-mono text-xs leading-relaxed text-zinc-200">
+                {configSnippet}
+              </pre>
+            </div>
+          </div>
+
+          {/* Security Note */}
+          <div className="flex items-start gap-2.5 rounded-xl border border-brand-border/30 bg-brand-base/50 p-3.5 text-xs text-zinc-400">
+            <IconShieldLock className="mt-0.5 h-4 w-4 shrink-0 text-brand-hover" />
+            <p>
+              Every MCP tool call is still protected by your{" "}
+              <span className="font-semibold text-zinc-200">
+                4-digit Sudo PIN lock
+              </span>
+              ,{" "}
+              <span className="font-semibold text-zinc-200">
+                Companion Service switch
+              </span>
+              , and{" "}
+              <span className="font-semibold text-zinc-200">
+                Tool Permissions
+              </span>
+              . Keep your URL private and refresh it anytime if exposed.
+            </p>
+          </div>
+        </section>
+      </div>
+
+      {/* Refresh Confirmation Modal */}
+      {confirmOpen && (
+        <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/70 px-4 backdrop-blur-sm">
+          <div className="w-full max-w-md rounded-2xl border border-brand-border/50 bg-brand-surface p-6 shadow-[0_8px_30px_rgba(0,0,0,0.6)] space-y-4">
+            <div className="flex items-start gap-3">
+              <div className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl border border-amber-500/30 bg-amber-500/10 text-amber-400">
+                <IconAlertTriangle className="h-5 w-5 shrink-0" />
+              </div>
+              <div>
+                <h3 className="text-base font-bold text-white">
+                  Refresh MCP Token?
+                </h3>
+                <p className="mt-1 text-xs leading-relaxed text-zinc-400">
+                  Doing this will immediately disconnect all active MCP client
+                  connections of Nexus (Claude Desktop, Cursor, VS Code,
+                  Antigravity), and you will have to re-setup them with the new
+                  URL.
+                </p>
+              </div>
+            </div>
+
+            <div className="flex justify-end gap-2 pt-2">
+              <button
+                type="button"
+                onClick={() => setConfirmOpen(false)}
+                disabled={refreshing}
+                className="rounded-xl border border-brand-border/50 bg-brand-card px-4 py-2 text-xs font-medium text-zinc-300 transition hover:text-white cursor-pointer"
+              >
+                Cancel
+              </button>
+              <button
+                type="button"
+                onClick={handleConfirmRefresh}
+                disabled={refreshing}
+                className="rounded-xl bg-rose-500 px-4 py-2 text-xs font-semibold text-white transition hover:bg-rose-400 active:scale-95 disabled:opacity-50 cursor-pointer"
+              >
+                {refreshing ? "Refreshing..." : "Confirm Refresh"}
+              </button>
+            </div>
+          </div>
+        </div>
+      )}
+    </div>
+  );
+}
