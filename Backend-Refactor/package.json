@@ -14,11 +14,13 @@
     "test": "npx tsx ./Tests/main.test.ts",
     "production-server": "npm run type && npm run test && npm run server",
     "upload_vars": "node uploadVars.js",
-    "studio": "npx prisma studio"
+    "studio": "npx prisma studio",
+    "mcp": "npx @modelcontextprotocol/inspector"
   },
   "dependencies": {
     "@emailjs/nodejs": "^5.0.2",
     "@google/genai": "^2.32.0",
+    "@modelcontextprotocol/node": "^2.1.2",
     "@modelcontextprotocol/server": "^2.5.0",
     "@prisma/adapter-pg": "^7.10.1",
     "@prisma/client": "^7.10.1",
