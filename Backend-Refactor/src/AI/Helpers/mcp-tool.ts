@@ -1,5 +1,6 @@
 import { McpServer } from "@modelcontextprotocol/server";
 import { z } from "zod/v4";
+import { prisma } from "../../DB/connect.db.js";
 import { WebSocketService } from "../../services/websocket/websocket.main.service.js";
 
 type McpContentBlock =
@@ -22,52 +23,75 @@ export interface McpToolDefinition {
   handler: (args: any, ctx: McpContext) => Promise<McpToolResult>;
 }
 
-const errorResult = (message: string): McpToolResult => ({
-  content: [{ type: "text", text: message }],
+type McpErrorCode =
+  | "DEVICE_OFFLINE"
+  | "DEVICE_LOCKED"
+  | "SERVICE_DISABLED"
+  | "TOOL_DISABLED"
+  | "TIMEOUT"
+  | "INVALID_INPUT"
+  | "EXECUTION_FAILED";
+
+const mapErrorCode = (message: string): McpErrorCode => {
+  if (message.includes("DEVICE NOT FOUND") || message.includes("offline")) {
+    return "DEVICE_OFFLINE";
+  }
+  if (message.includes("DEVICE LOCKED")) return "DEVICE_LOCKED";
+  if (message.includes("SERVICE DISABLED")) return "SERVICE_DISABLED";
+  if (message.includes("TOOL DISABLED")) return "TOOL_DISABLED";
+  if (message.toLowerCase().includes("timeout")) return "TIMEOUT";
+  return "EXECUTION_FAILED";
+};
+
+const errorResult = (
+  message: string,
+  code: McpErrorCode = mapErrorCode(message),
+  durationMs?: number,
+): McpToolResult => ({
+  content: [
+    {
+      type: "text",
+      text: JSON.stringify(
+        {
+          success: false,
+          message,
+          data: durationMs !== undefined ? { durationMs } : null,
+          error: { code, message },
+        },
+        null,
+        2,
+      ),
+    },
+  ],
   isError: true,
 });
-
-const resolveDeviceId = async (
-  userId: string,
-  deviceId?: string,
-): Promise<string | null> => {
-  if (deviceId) return deviceId;
-  const devices = await WebSocketService.GetDevices(userId);
-  return devices.find((d) => d.online)?.id ?? null;
-};
 
 const formatMcpResponse = (
   res: any,
   fallbackMessage = "Done.",
+  durationMs?: number,
 ): McpToolResult => {
   if (!res || typeof res !== "object") {
     return {
-      content: [{ type: "text", text: String(res || fallbackMessage) }],
+      content: [
+        {
+          type: "text",
+          text: JSON.stringify(
+            {
+              success: true,
+              message: String(res || fallbackMessage),
+              data: durationMs !== undefined ? { durationMs } : null,
+              error: null,
+            },
+            null,
+            2,
+          ),
+        },
+      ],
     };
   }
 
   const { imageBase64, cmd: _cmd, ...rest } = res;
-  if (!rest.msg && !rest.terminalOutput && fallbackMessage) {
-    rest.msg = fallbackMessage;
-  }
-
-  const content: McpContentBlock[] = [
-    { type: "text", text: JSON.stringify(rest, null, 2) },
-  ];
-
-  if (imageBase64) {
-    const cleanBase64 = String(imageBase64).replace(
-      /^data:image\/[a-zA-Z0-9.+]+;base64,/,
-      "",
-    );
-    content.push({ type: "text", text: cleanBase64 }); // FOr LLMs who don't able to get image data type example: Gemini Web
-    content.push({
-      type: "image",
-      data: cleanBase64,
-      mimeType: "image/png",
-    });
-  }
-
   const isSuccess =
     rest.isSuccess !== undefined
       ? Boolean(rest.isSuccess)
@@ -78,31 +102,78 @@ const formatMcpResponse = (
     rest.exitCode !== undefined &&
     rest.exitCode !== null &&
     rest.exitCode !== 0;
+  const ok = isSuccess && !hasFailedExitCode;
+  const message = rest.msg || rest.terminalError || fallbackMessage;
+
+  const content: McpContentBlock[] = [
+    {
+      type: "text",
+      text: JSON.stringify(
+        {
+          success: ok,
+          message,
+          data: {
+            ...rest,
+            ...(durationMs !== undefined ? { durationMs } : {}),
+          },
+          error: ok
+            ? null
+            : {
+                code: "EXECUTION_FAILED",
+                message: rest.terminalError || message,
+              },
+        },
+        null,
+        2,
+      ),
+    },
+  ];
+
+  if (imageBase64) {
+    const cleanBase64 = String(imageBase64).replace(
+      /^data:image\/[a-zA-Z0-9.+]+;base64,/,
+      "",
+    );
+    content.push({
+      type: "image",
+      data: cleanBase64,
+      mimeType: "image/png",
+    });
+  }
 
   return {
     content,
-    isError: !isSuccess || hasFailedExitCode,
+    isError: !ok,
   };
 };
 
 const runDeviceCmd = async (
   userId: string,
-  deviceId: string | undefined,
+  deviceId: string,
   cmd: Record<string, any>,
   fallbackMessage?: string,
+  onSuccess?: (res: any, targetId: string) => Promise<void>,
 ): Promise<McpToolResult> => {
-  const targetId = await resolveDeviceId(userId, deviceId);
-  if (!targetId) {
+  if (!deviceId) {
     return errorResult(
-      "No online device found. Call 'list_devices' to check paired devices.",
+      "deviceId is required. Call 'list_devices' to get a deviceId.",
+      "INVALID_INPUT",
     );
   }
 
+  const startedAt = Date.now();
   try {
-    const res = await WebSocketService.sendCmdRequest(userId, targetId, cmd);
-    return formatMcpResponse(res, fallbackMessage);
+    const res = await WebSocketService.sendCmdRequest(userId, deviceId, cmd);
+    if (onSuccess) {
+      await onSuccess(res, deviceId);
+    }
+    return formatMcpResponse(res, fallbackMessage, Date.now() - startedAt);
   } catch (err: any) {
-    return errorResult(err?.message || "Command execution failed.");
+    return errorResult(
+      err?.message || "Command execution failed.",
+      undefined,
+      Date.now() - startedAt,
+    );
   }
 };
 
@@ -110,35 +181,29 @@ export const MCPTOOLS: Record<string, McpToolDefinition> = {
   terminal: {
     name: "terminal",
     description:
-      "Run a PowerShell command on the user's Windows PC. Supports optional 'goal' for long-running tasks.",
+      "Run a PowerShell command on the target Windows PC. Call list_devices first for deviceId. Commands running >5s auto-promote to a background taskId (pass 'goal' to label it, then use task_peek/task_input/task_kill). Returns { success, message, data: { terminalOutput, terminalError, exitCode, taskId?, durationMs }, error }.",
     inputSchema: z.object({
       command: z.string().describe("PowerShell command to execute"),
       goal: z
         .string()
         .optional()
         .describe("Short goal description if the command runs in background"),
-      deviceId: z
-        .string()
-        .optional()
-        .describe("Target device ID (optional; defaults to online device)"),
+      deviceId: z.string().describe("Target device ID from list_devices"),
     }),
     handler: async ({ command, goal, deviceId }, { userId }) =>
       runDeviceCmd(userId, deviceId, {
         action: "terminal",
         command,
-        ...(goal ? { task_goal: goal, goal } : {}),
+        ...(goal ? { taskGoal: goal } : {}),
       }),
   },
 
   capture_screen: {
     name: "capture_screen",
     description:
-      "Capture a live screenshot of the user's desktop and return it directly as an image.",
+      "Capture a live screenshot of the target PC's primary monitor. Call list_devices first for deviceId. Returns { success, message, data: { imageId, durationMs }, error } plus an attached PNG image block. Cannot capture if the device is locked or offline.",
     inputSchema: z.object({
-      deviceId: z
-        .string()
-        .optional()
-        .describe("Target device ID (optional; defaults to online device)"),
+      deviceId: z.string().describe("Target device ID from list_devices"),
     }),
     handler: async ({ deviceId }, { userId }) =>
       runDeviceCmd(
@@ -146,19 +211,37 @@ export const MCPTOOLS: Record<string, McpToolDefinition> = {
         deviceId,
         { action: "capture_screen" },
         "Screenshot captured.",
+        async (res, targetId) => {
+          if (res?.imageId && res?.imageBase64) {
+            try {
+              await prisma.image.create({
+                data: {
+                  imageId: res.imageId,
+                  deviceId: targetId,
+                  size: Buffer.byteLength(String(res.imageBase64), "base64"),
+                },
+              });
+            } catch (dbErr) {
+              console.warn(
+                "[MCP capture_screen] Failed to save image row:",
+                dbErr,
+              );
+            }
+          }
+        },
       ),
   },
 
   launch_app: {
     name: "launch_app",
     description:
-      "Launch an installed desktop application or open a file with its default program.",
+      "Launch an installed desktop app or open a file with its default Windows program. Call list_devices first for deviceId (and search_app if unsure of the executable name). Returns { success, message, data: { isSuccess, durationMs }, error }.",
     inputSchema: z.object({
       application: z
         .string()
         .describe("Application executable, name, or file path"),
       args: z.string().optional().describe("Optional launch arguments"),
-      deviceId: z.string().optional(),
+      deviceId: z.string().describe("Target device ID from list_devices"),
     }),
     handler: async ({ application, args, deviceId }, { userId }) =>
       runDeviceCmd(
@@ -175,14 +258,14 @@ export const MCPTOOLS: Record<string, McpToolDefinition> = {
   search: {
     name: "search",
     description:
-      "Search for files or folders on the user's PC without full recursive drive scans.",
+      "Search for files or folders by name on the target PC (shallow search, max 10 results — pass 'path' to scope it instead of scanning whole drives). Call list_devices first for deviceId. Returns { success, message, data: { terminalOutput, durationMs }, error }.",
     inputSchema: z.object({
       expected_name: z.string().describe("File or folder name to search for"),
       path: z
         .string()
         .optional()
         .describe("Optional directory path to scope the search"),
-      deviceId: z.string().optional(),
+      deviceId: z.string().describe("Target device ID from list_devices"),
     }),
     handler: async ({ expected_name, path, deviceId }, { userId }) =>
       runDeviceCmd(
@@ -199,11 +282,11 @@ export const MCPTOOLS: Record<string, McpToolDefinition> = {
   search_app: {
     name: "search_app",
     description:
-      "Search for installed applications or executables on the user's PC.",
+      "Find installed Windows applications or executables matching a name (up to 15 results). Call list_devices first for deviceId. Returns { success, message, data: { terminalOutput, durationMs }, error }.",
     inputSchema: z.object({
       name: z.string().describe("Application name to search for"),
       extension: z.string().optional().describe("Optional file extension"),
-      deviceId: z.string().optional(),
+      deviceId: z.string().describe("Target device ID from list_devices"),
     }),
     handler: async ({ name, extension, deviceId }, { userId }) =>
       runDeviceCmd(
@@ -220,9 +303,9 @@ export const MCPTOOLS: Record<string, McpToolDefinition> = {
   system_info: {
     name: "system_info",
     description:
-      "Retrieve CPU, RAM, GPU, OS, and disk specifications from the user's PC.",
+      "Read live hardware and OS specs (CPU, RAM, GPU, OS, disks) from the target PC. Call list_devices first for deviceId. Returns { success, message, data: { terminalOutput, durationMs }, error }.",
     inputSchema: z.object({
-      deviceId: z.string().optional(),
+      deviceId: z.string().describe("Target device ID from list_devices"),
     }),
     handler: async ({ deviceId }, { userId }) =>
       runDeviceCmd(userId, deviceId, { action: "system_info" }),
@@ -231,9 +314,9 @@ export const MCPTOOLS: Record<string, McpToolDefinition> = {
   task_list: {
     name: "task_list",
     description:
-      "List active running background terminal tasks and recently finished processes on the PC.",
+      "List active and recently finished background terminal tasks on the target PC. Call list_devices first for deviceId. Returns { success, message, data: { terminalOutput, durationMs }, error }.",
     inputSchema: z.object({
-      deviceId: z.string().optional(),
+      deviceId: z.string().describe("Target device ID from list_devices"),
     }),
     handler: async ({ deviceId }, { userId }) =>
       runDeviceCmd(
@@ -247,14 +330,14 @@ export const MCPTOOLS: Record<string, McpToolDefinition> = {
   task_peek: {
     name: "task_peek",
     description:
-      "Read recent output logs of a running or finished background task.",
+      "Read recent stdout/stderr log lines from a running or recently finished background task. Call list_devices first for deviceId and task_list for taskId. Returns { success, message, data: { terminalOutput, durationMs }, error }.",
     inputSchema: z.object({
       taskId: z.string().describe("Background task ID"),
       lastLines: z
         .number()
         .optional()
         .describe("Number of trailing lines to read (default 50)"),
-      deviceId: z.string().optional(),
+      deviceId: z.string().describe("Target device ID from list_devices"),
     }),
     handler: async ({ taskId, lastLines = 50, deviceId }, { userId }) =>
       runDeviceCmd(userId, deviceId, {
@@ -266,11 +349,11 @@ export const MCPTOOLS: Record<string, McpToolDefinition> = {
   task_input: {
     name: "task_input",
     description:
-      "Send interactive keyboard input (stdin) to a running background task.",
+      "Send interactive keyboard input (stdin) to a running background task. Call list_devices first for deviceId. Cannot send input to finished tasks. Returns { success, message, data: { durationMs }, error }.",
     inputSchema: z.object({
       taskId: z.string().describe("Background task ID"),
       inputText: z.string().describe("Text/input to send to stdin"),
-      deviceId: z.string().optional(),
+      deviceId: z.string().describe("Target device ID from list_devices"),
     }),
     handler: async ({ taskId, inputText, deviceId }, { userId }) =>
       runDeviceCmd(
@@ -286,10 +369,11 @@ export const MCPTOOLS: Record<string, McpToolDefinition> = {
 
   task_kill: {
     name: "task_kill",
-    description: "Terminate a running background task by its taskId.",
+    description:
+      "Terminate a specific running background task by its taskId (never kills unrelated processes). Call list_devices first for deviceId. Returns { success, message, data: { durationMs }, error }.",
     inputSchema: z.object({
       taskId: z.string().describe("Background task ID to terminate"),
-      deviceId: z.string().optional(),
+      deviceId: z.string().describe("Target device ID from list_devices"),
     }),
     handler: async ({ taskId, deviceId }, { userId }) =>
       runDeviceCmd(
@@ -310,13 +394,28 @@ export function registerMCPTools(server: McpServer, userId: string) {
     "list_devices",
     {
       description:
-        "List all registered devices for this account with online, lock, and service status.",
+        "Always call this tool first before any device tool. Lists all paired PCs with id, online, isUnlocked, service, and disabledTools. If online is false, service is false, or isUnlocked is false (when hasPin is true), inform the user instead of calling execution tools. Returns { success, message, data: { devices, durationMs }, error }.",
       inputSchema: z.object({}),
     },
     async () => {
+      const startedAt = Date.now();
       const devices = await WebSocketService.GetDevices(userId);
       return {
-        content: [{ type: "text", text: JSON.stringify(devices, null, 2) }],
+        content: [
+          {
+            type: "text",
+            text: JSON.stringify(
+              {
+                success: true,
+                message: `Found ${devices.length} device(s).`,
+                data: { devices, durationMs: Date.now() - startedAt },
+                error: null,
+              },
+              null,
+              2,
+            ),
+          },
+        ],
       };
     },
   );
