@@ -41,12 +41,18 @@ const runTest = async () => {
   });
 
   // 3. Verify in DB
-  const session = await getChatSession(result.sessionId);
-  console.log(`\n📦 DB Session verified: ${session?.id} with ${session?.messages.length} messages.`);
+  const session = await getChatSession(user.id, result.sessionId);
+  console.log(
+    `\n📦 DB Session verified: ${session?.id} with ${session?.messages.length} messages.`,
+  );
 
-  // 4. Verify Executions decrypted
-  const decryptedExecutions = await getExecutionsByMessage(result.assistantMessageId);
-  console.log(`🔒 Decrypted Executions fetched: ${decryptedExecutions.length} cards.`);
+  // Verify Executions decrypted
+  const decryptedExecutions = await getExecutionsByMessage(
+    result.assistantMessageId,
+  );
+  console.log(
+    `🔒 Decrypted Executions fetched: ${decryptedExecutions.length} cards.`,
+  );
 
   console.log("\n🎉 ALL TESTS PASSED SUCCESSFULLY!");
   process.exit(0);
