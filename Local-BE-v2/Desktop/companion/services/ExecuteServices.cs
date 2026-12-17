@@ -42,13 +42,16 @@ public static class ExecuteServices
 
     public static async Task<CommandResponse> RunAsync(RunCommandDto body)
     {
+        long t1 = DateTimeOffset.UtcNow.ToUnixTimeMilliseconds();
         if (string.IsNullOrWhiteSpace(body.Command))
         {
+            long t2 = DateTimeOffset.UtcNow.ToUnixTimeMilliseconds();
             return new CommandResponse
             {
                 Cmd = "",
-                Msg = "Command cannot be empty.",
+                Msg = $"Command cannot be empty. (Ran {(t2-t1)/1000.0} s)",
                 IsSuccess = false,
+
                 ExitCode = 1
             };
         }
@@ -91,10 +94,12 @@ function Read-Host {{ param([Parameter(Position=0)][string]$Prompt) if ($Prompt)
         var outputBuilder = new StringBuilder();
         string currentTaskId = body.TaskId ?? "";
         IPtyConnection? pty = null;
-
+        int tEnd = 0;
         try
         {
             pty = await PtyProvider.SpawnAsync(options, CancellationToken.None);
+            
+            tEnd = new DateTime().Millisecond;
             int pid = pty.Pid;
             currentTaskId = body.TaskId ?? $"task-{pid}";
             TaskService.RegisterTask(currentTaskId, pty);
@@ -140,18 +145,17 @@ function Read-Host {{ param([Parameter(Position=0)][string]$Prompt) if ($Prompt)
 
             // 1.5s threshold race (<1.5s returns synchronously to AI; >1.5s promotes to background task)
             Task winner = await Task.WhenAny(exitTcs.Task, Task.Delay(threshold));
-
+            long t2 = DateTimeOffset.UtcNow.ToUnixTimeMilliseconds();
             if (winner == exitTcs.Task)
             {
                 int exitCode = await exitTcs.Task;
                 await Task.Delay(150);
                 pty.Dispose();
                 TaskService.CleanupTask(currentTaskId);
-
                 return new CommandResponse
                 {
                     Cmd = body.Command,
-                    Msg = exitCode == 0 ? "Command executed successfully." : "Command failed.",
+                    Msg = (exitCode == 0 ? "Command executed successfully." : "Command failed.") + $" (Ran for {(t2-t1) / 1000.0}s)",
                     TerminalOutput = SanitizeTerminalOutput(outputBuilder.ToString()),
                     TerminalError = "",
                     IsSuccess = exitCode == 0,
@@ -169,11 +173,11 @@ function Read-Host {{ param([Parameter(Position=0)][string]$Prompt) if ($Prompt)
             try { pty?.Kill(); } catch { }
             pty?.Dispose();
             TaskService.CleanupTask(currentTaskId);
-
+            long t2 = DateTimeOffset.UtcNow.ToUnixTimeMilliseconds();
             return new CommandResponse
             {
                 Cmd = body.Command,
-                Msg = $"Execution error: {ex.Message}",
+                Msg = $"Execution error: {ex.Message} , Ran for ({(t2-t1)/1000.0})s ",
                 TerminalOutput = outputBuilder.ToString(),
                 TerminalError = ex.Message,
                 IsSuccess = false,
