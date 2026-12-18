@@ -7,11 +7,47 @@ import InputSendBox from "@/components/chat/UI/InputSendBox";
 import { wsService } from "@/services/websocket/ws.service";
 import { useDeviceStore } from "@/store/device.store";
 import { useChatStore } from "@/store/chatData.store";
+import type { ChatMessage } from "@/store/types/chatStore.types";
+
+const previewMessages: ChatMessage[] = [
+  {
+    id: "preview-user-message",
+    role: "user",
+    content: "Open Notepad on my Windows PC.",
+    status: "success",
+    sessionId: "preview-session",
+  },
+  {
+    id: "preview-assistant-message",
+    role: "assistant",
+    content: "Notepad is open on your paired Windows PC.",
+    stage: "completed",
+    workSeconds: 1,
+    sessionId: "preview-session",
+    executions: [
+      {
+        stepId: "preview-launch-app",
+        toolName: "launch_app",
+        label: "Launched Notepad",
+        status: "success",
+        durationMs: 320,
+        display: {
+          kind: "tool",
+          toolName: "launch_app",
+          summary: "Notepad launched successfully",
+          details: { appName: "Notepad" },
+        },
+      },
+    ],
+  },
+];
 
 export default function ChatView({
   sessionId = null,
+  preview = false,
 }: {
   sessionId?: string | null;
+  preview?: boolean;
 }) {
   const {
     messagesBySession,
@@ -31,16 +67,19 @@ export default function ChatView({
 
   // Use States
   const messages = useMemo(() => {
+    if (preview) return previewMessages;
     return activeSessionId ? (messagesBySession[activeSessionId] ?? []) : [];
-  }, [activeSessionId, messagesBySession]); // Prevent Reassignment on each Render ---> useMemo (memory)
+  }, [activeSessionId, messagesBySession, preview]); // Prevent Reassignment on each Render ---> useMemo (memory)
   const [input, setInput] = useState("");
 
   useEffect(() => {
+    if (preview) return;
     bottomRef.current?.scrollIntoView({ behavior: "smooth" });
-  }, [messages]);
+  }, [messages, preview]);
   useEffect(() => {
+    if (preview) return;
     setActiveSession(sessionId);
-  }, [sessionId, setActiveSession]);
+  }, [preview, sessionId, setActiveSession]);
 
   const handleStop = () => {
     if (!activeSessionId) return;
@@ -103,20 +142,20 @@ export default function ChatView({
               />
             ),
           )}
-          {pendingMessage && pendingMessage.sessionId === activeSessionId && (
+          {!preview && pendingMessage && pendingMessage.sessionId === activeSessionId && (
             <div className="flex flex-col items-end gap-1">
               <UserMsg
                 status={pendingMessage.status}
                 content={pendingMessage.content}
               />
               {pendingMessage.status === "error" && (
-                <span className="text-xs text-red-400 px-1">
+                <span className="text-xs text-status-offline px-1">
                   {pendingMessage.error}
                 </span>
               )}
             </div>
           )}
-          {isWorking &&
+          {!preview && isWorking &&
             activeSessionId === sessionId &&
             messages[messages.length - 1]?.role !== "assistant" && (
               <AIMsgBox
@@ -144,6 +183,7 @@ export default function ChatView({
             onSend={handleSend}
             onStop={handleStop}
             isRunning={isWorking}
+            disabled={preview}
           />
         </div>
       </div>

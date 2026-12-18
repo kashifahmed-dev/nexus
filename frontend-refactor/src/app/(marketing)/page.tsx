@@ -1,21 +1,15 @@
-import Image from "next/image";
 import Link from "next/link";
 import MarketingCta from "@/components/MarketingCta";
-import nexusLogo from "@/assets/nexus_main_logo.png";
+import ChatView from "@/components/chat/ChatView";
 import {
   ArrowRight,
   ArrowDownRight,
   ArrowUpRight,
   Bot,
   Cable,
-  Check,
-  ChevronRight,
-  Command,
-  Eye,
   FileSearch,
   LockKeyhole,
   Monitor,
-  MousePointer2,
   Radio,
   ScanEye,
   ShieldCheck,
@@ -82,105 +76,14 @@ const setupSteps = [
 
 function ProductPreview() {
   return (
-    <div className="relative mx-auto w-full max-w-[610px]">
-      <div aria-hidden="true" className="absolute -inset-8 rounded-[2.5rem] bg-[radial-gradient(ellipse_at_center,rgba(255,255,255,0.12),transparent_68%)] blur-2xl" />
-      <div className="relative overflow-hidden rounded-[22px] border border-white/[0.13] bg-[#0b0b0b] shadow-[0_36px_120px_rgba(0,0,0,0.62)]">
-        <div className="flex h-11 items-center justify-between border-b border-white/[0.08] bg-[#101010] px-4">
-          <div className="flex items-center gap-2" aria-hidden="true">
-            <span className="size-2 rounded-full bg-white/20" />
-            <span className="size-2 rounded-full bg-white/20" />
-            <span className="size-2 rounded-full bg-white/20" />
-          </div>
-          <span className="font-mono text-[10px] tracking-wide text-white/35">NEXUS MCP / SAMPLE</span>
-          <span className="inline-flex items-center gap-1.5 rounded-full border border-white/[0.09] bg-white/[0.04] px-2 py-1 text-[9px] font-medium uppercase tracking-wider text-white/55">
-            <span className="size-1.5 rounded-full bg-emerald-300" /> Preview
-          </span>
-        </div>
-
-        <div className="grid min-h-[345px] grid-cols-[54px_1fr] sm:min-h-[380px] sm:grid-cols-[164px_1fr]">
-          <aside className="flex flex-col border-r border-white/[0.07] bg-[#090909] p-2.5 sm:p-3">
-            <div className="mb-5 hidden items-center gap-2.5 px-1 sm:flex">
-              <Image src={nexusLogo} alt="Nexus" width={28} height={28} className="size-7 object-contain" />
-              <span className="text-[11px] font-semibold tracking-[0.16em] text-white/75">NEXUS</span>
-            </div>
-            <div className="flex flex-col gap-2">
-              <div className="flex items-center justify-center gap-2 rounded-lg border border-white/[0.09] bg-white/[0.06] px-2 py-2 text-[10px] text-white/80 sm:justify-start">
-                <Command size={14} /><span className="hidden sm:inline">New chat</span>
-              </div>
-              <div className="flex items-center justify-center gap-2 rounded-lg px-2 py-2 text-[10px] text-white/40 sm:justify-start">
-                <Monitor size={14} /><span className="hidden sm:inline">Devices</span>
-              </div>
-              <div className="flex items-center justify-center gap-2 rounded-lg px-2 py-2 text-[10px] text-white/40 sm:justify-start">
-                <Eye size={14} /><span className="hidden sm:inline">Screenshots</span>
-              </div>
-            </div>
-            <div className="mt-auto hidden rounded-lg border border-white/[0.07] bg-white/[0.025] p-2.5 sm:block">
-              <p className="text-[9px] uppercase tracking-[0.13em] text-white/35">Selected device</p>
-              <div className="mt-2 flex items-center gap-2">
-                <span className="flex size-6 items-center justify-center rounded-md bg-white/[0.07] text-white/55"><Monitor size={12} /></span>
-                <span className="text-[10px] text-white/70">Windows PC</span>
-              </div>
-            </div>
-          </aside>
-
-          <div className="flex min-w-0 flex-col">
-            <div className="flex items-center justify-between border-b border-white/[0.07] px-3 py-3 sm:px-5">
-              <div>
-                <p className="text-[11px] font-medium text-white/85">AI conversation</p>
-                <p className="mt-0.5 text-[9px] text-white/35">Sample MCP workflow · illustrative</p>
-              </div>
-              <span className="inline-flex items-center gap-1.5 rounded-full border border-white/[0.08] px-2 py-1 text-[9px] text-white/40"><Radio size={10} /> Device preview</span>
-            </div>
-
-            <div className="flex flex-1 flex-col justify-center gap-4 px-3 py-5 sm:gap-5 sm:px-6 sm:py-7">
-              <div className="flex items-start justify-end gap-2">
-                <div className="max-w-[86%] rounded-2xl rounded-tr-md border border-white/[0.08] bg-white/[0.055] px-3 py-2.5 text-[11px] leading-5 text-white/80 sm:px-4">
-                  Open Notepad on my Windows PC.
-                </div>
-                <span className="mt-1 flex size-6 shrink-0 items-center justify-center rounded-full border border-white/[0.1] text-[9px] text-white/45">Y</span>
-              </div>
-
-              <div className="flex items-start gap-2">
-                <span className="mt-0.5 flex size-6 shrink-0 items-center justify-center rounded-lg bg-white text-[10px] font-bold text-black">N</span>
-                <div className="min-w-0 flex-1">
-                  <p className="text-[11px] font-medium text-white/85">I’ll open Notepad on your paired device.</p>
-                  <div className="mt-3 overflow-hidden rounded-xl border border-white/[0.09] bg-[#080808]">
-                    <div className="flex items-center justify-between border-b border-white/[0.07] px-3 py-2">
-                      <span className="flex items-center gap-2 text-[10px] text-white/65"><Terminal size={12} /> Launch app</span>
-                      <span className="inline-flex items-center gap-1.5 text-[9px] text-emerald-200/80"><Check size={11} /> Complete</span>
-                    </div>
-                    <div className="flex items-center gap-2.5 px-3 py-2.5">
-                      <span className="flex size-7 items-center justify-center rounded-lg border border-white/[0.08] bg-white/[0.035] text-white/55"><Command size={13} /></span>
-                      <div>
-                        <p className="text-[10px] text-white/65">Notepad</p>
-                        <p className="mt-0.5 font-mono text-[9px] text-white/35">Windows desktop action</p>
-                      </div>
-                      <ChevronRight size={13} className="ml-auto text-white/25" />
-                    </div>
-                  </div>
-                </div>
-              </div>
-
-              <div className="ml-8 flex items-center gap-2 rounded-xl border border-white/[0.07] bg-white/[0.025] px-3 py-2.5 sm:ml-8">
-                <span className="flex size-6 items-center justify-center rounded-lg bg-white/[0.06] text-white/45"><MousePointer2 size={12} /></span>
-                <span className="text-[9px] text-white/40">Execution details stay with the conversation.</span>
-              </div>
-            </div>
-
-            <div className="px-3 pb-3 sm:px-5 sm:pb-4">
-              <div className="flex items-center justify-between rounded-xl border border-white/[0.1] bg-white/[0.025] px-3 py-2.5">
-                <span className="text-[10px] text-white/30">Ask your paired PC to do something…</span>
-                <span className="flex size-6 items-center justify-center rounded-lg bg-white text-black"><ArrowUpRight size={13} /></span>
-              </div>
-            </div>
-          </div>
-        </div>
+    <div className="relative mx-auto w-full max-w-[720px]">
+      <div className="h-[400px] overflow-hidden rounded-2xl border border-white/[0.13] bg-brand-base shadow-[0_36px_120px_rgba(0,0,0,0.62)] sm:h-[470px]">
+        <ChatView preview />
       </div>
-      <p className="relative mt-3 text-center text-[10px] text-white/35">Illustrative preview · sample conversation, not a live device</p>
+      <p className="mt-3 text-center text-[10px] text-white/40">The Nexus chat interface · sample conversation</p>
     </div>
   );
 }
-
 export default function LandingPage() {
   return (
     <main id="top" className="relative isolate min-h-0 flex-1 overflow-y-auto overflow-x-hidden bg-[#080808] text-white selection:bg-white selection:text-black">
@@ -200,7 +103,7 @@ export default function LandingPage() {
             Connect Claude, Cursor, or Antigravity to your Windows PC with Nexus MCP. Then let your AI find files, launch apps, inspect your screen, and run commands—right in the conversation you already use.
           </p>
           <div className="mt-8 flex flex-col gap-3 min-[420px]:flex-row">
-            <MarketingCta signedOutLabel="Connect your AI" signedInLabel="Open MCP" signedInHref="/mcp" className="inline-flex min-h-12 items-center justify-center gap-2 rounded-xl bg-white px-5 text-sm font-semibold text-black shadow-[0_8px_34px_rgba(255,255,255,0.1)] transition hover:bg-white/85 focus-visible:outline-2 focus-visible:outline-offset-3 focus-visible:outline-white" />
+            <MarketingCta signedOutLabel="Connect your AI" signedInLabel="Open dashboard" signedInHref="/dashboard" className="inline-flex min-h-12 items-center justify-center gap-2 rounded-xl bg-white px-5 text-sm font-semibold text-black shadow-[0_8px_34px_rgba(255,255,255,0.1)] transition hover:bg-white/85 focus-visible:outline-2 focus-visible:outline-offset-3 focus-visible:outline-white" />
             <Link href="#mcp" className="inline-flex min-h-12 items-center justify-center gap-2 rounded-xl border border-white/[0.12] bg-white/[0.025] px-5 text-sm font-medium text-white/75 transition hover:border-white/25 hover:bg-white/[0.06] hover:text-white focus-visible:outline-2 focus-visible:outline-offset-3 focus-visible:outline-white">
               <Cable size={16} /> Explore Nexus MCP
             </Link>
