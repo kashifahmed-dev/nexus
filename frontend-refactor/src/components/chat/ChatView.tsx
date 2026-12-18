@@ -1,6 +1,7 @@
 "use client";
 
 import { useEffect, useMemo, useRef, useState } from "react";
+import { Activity, ArrowUpRight, FolderSearch, Monitor, Sparkles } from "lucide-react";
 import UserMsg from "@/components/chat/UserMsg";
 import AIMsgBox from "@/components/chat/AIMsgBox/AIMsgBox";
 import InputSendBox from "@/components/chat/UI/InputSendBox";
@@ -128,6 +129,26 @@ export default function ChatView({
     <main className="flex-1 min-w-0 h-full flex flex-col overflow-hidden">
       <div className="flex-1 overflow-y-auto px-4 sm:px-6 py-6">
         <div className="max-w-3xl mx-auto flex flex-col gap-6">
+          {!preview && messages.length === 0 && !isWorking && !(pendingMessage && pendingMessage.sessionId === activeSessionId) && (
+  <section className="nx-chat-welcome" aria-label="Start a new Nexus chat">
+    <div className="nx-chat-welcome-mark"><Sparkles className="h-5 w-5" strokeWidth={1.7} /></div>
+    <p className="nx-chat-eyebrow">YOUR PERSONAL PC ASSISTANT</p>
+    <h1>What should we get done?</h1>
+    <p className="nx-chat-welcome-copy">Tell Nexus what you need. It can help you work with your connected Windows PC.</p>
+    <div className="nx-chat-starters">
+      <button type="button" onClick={() => setInput("Open an app on my PC")}>
+        <span className="nx-chat-starter-icon"><Monitor className="h-4 w-4" /></span><span><strong>Open an app</strong><small>Launch something on my PC</small></span><ArrowUpRight className="nx-chat-starter-arrow h-4 w-4" />
+      </button>
+      <button type="button" onClick={() => setInput("Find a file on my PC")}>
+        <span className="nx-chat-starter-icon"><FolderSearch className="h-4 w-4" /></span><span><strong>Find a file</strong><small>Search across my files</small></span><ArrowUpRight className="nx-chat-starter-arrow h-4 w-4" />
+      </button>
+      <button type="button" onClick={() => setInput("Check my PC system status")}>
+        <span className="nx-chat-starter-icon"><Activity className="h-4 w-4" /></span><span><strong>Check system status</strong><small>Get a quick system overview</small></span><ArrowUpRight className="nx-chat-starter-arrow h-4 w-4" />
+      </button>
+    </div>
+    <div className="nx-chat-welcome-foot"><span /> Your connected device is ready when you are</div>
+  </section>
+)}
           {messages.map((msg) =>
             msg.role === "user" ? (
               <UserMsg status={msg.status} key={msg.id} content={msg.content} />

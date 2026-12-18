@@ -275,6 +275,7 @@ export default function LandingPage() {
             <a href="https://github.com/Kashif-Coder404/nexus-v2" target="_blank" rel="noreferrer" className="inline-flex items-center gap-1.5 transition hover:text-white focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-white">GitHub <ArrowUpRight size={12} /></a>
           </div>
         </div>
+        <p className="pb-4 text-center text-[10px] text-white/25">Designed with ChatGPT using Nexus MCP.</p>
       </footer>
     </main>
   );
