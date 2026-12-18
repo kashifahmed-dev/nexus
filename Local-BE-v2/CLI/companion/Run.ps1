@@ -1,6 +1,6 @@
 ﻿Write-Output "First line"
 Write-Output "Second line"
-Write-Output "Added thisline too with nexus mcp through chatgpt (cyrus)" 
+Write-Output "Added thisline too with nexus mcp through chatgpt (cyrus)"
 Write-Output "Changed the third line through Nexus"
 Write-Output "Fourth line"
 Write-Output "Fifth line"
