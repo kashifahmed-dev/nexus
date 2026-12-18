@@ -62,7 +62,7 @@ const ParingCodeForm = ({
       </p>
       {/* 6 Code Boxes */}
       <div className="flex justify-between gap-1.5 mb-5">
-        {pairingCode
+        {String(pairingCode ?? "")
           .padEnd(6, "-")
           .split("")
           .map((char, i) => (
