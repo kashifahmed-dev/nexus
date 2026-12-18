@@ -1,12 +1,11 @@
 "use client";
+
 import { useState } from "react";
 import {
-  Activity,
   Ban,
   Check,
   ChevronDown,
   ChevronRight,
-  Circle,
   Clock3,
   LoaderCircle,
   X,
@@ -22,12 +21,14 @@ type Props = {
   isWorking?: boolean;
   workSeconds?: number;
 };
-const durationLabel = (ms?: number) =>
-  ms === undefined
-    ? null
-    : ms < 1000
-      ? ms + "ms"
-      : (ms / 1000).toFixed(1) + "s";
+
+const durationLabel = (ms?: number) => {
+  if (ms === undefined) return null;
+  return ms < 1000 ? `${ms}ms` : `${(ms / 1000).toFixed(1)}s`;
+};
+
+const formatToolName = (name: string) =>
+  name.replace(/_/g, " ").replace(/\b\w/g, (char) => char.toUpperCase());
 
 const getDisplay = (step: WorkingOnStep): WorkingOnDisplay | undefined => {
   if (step.display) {
@@ -43,21 +44,31 @@ const getDisplay = (step: WorkingOnStep): WorkingOnDisplay | undefined => {
     }
     return step.display;
   }
+
   if (step.status === "running") return undefined;
   return { kind: "tool", toolName: step.toolName, summary: step.label };
 };
 
 const StatusIcon = ({ status }: { status: WorkingOnStep["status"] }) => {
-  const cls = "h-4 w-4 shrink-0";
+  const className = "h-3.5 w-3.5";
   if (status === "success")
-    return <Check className={cls + " text-emerald-400"} />;
-  if (status === "error") return <X className={cls + " text-red-400"} />;
-  if (status === "denied") return <Ban className={cls + " text-amber-400"} />;
-  return <LoaderCircle className={cls + " animate-spin text-sky-300"} />;
+    return <Check className={`${className} text-status-online`} />;
+  if (status === "error") return <X className={`${className} text-status-offline`} />;
+  if (status === "denied")
+    return <Ban className={`${className} text-status-sudo`} />;
+  return <LoaderCircle className={`${className} animate-spin text-brand-glow/80`} />;
 };
+
+const statusText = {
+  running: "Running",
+  success: "Completed",
+  error: "Failed",
+  denied: "Blocked",
+} satisfies Record<WorkingOnStep["status"], string>;
 
 const renderDetails = (display?: WorkingOnDisplay) => {
   if (!display || display.kind === "think") return null;
+
   switch (display.kind) {
     case "terminal":
       return <TerminalBox data={display} />;
@@ -70,11 +81,13 @@ const renderDetails = (display?: WorkingOnDisplay) => {
       ) : null;
     case "sources":
       return (
-        <div className="rounded-lg border border-white/[0.06] bg-black/20 px-3 py-2 text-xs text-zinc-400">
-          {display.query || "Search activity"}
+        <div className="space-y-1 py-1">
+          <p className="break-words text-xs leading-5 text-brand-glow/75">
+            {display.query || "Search activity"}
+          </p>
           {display.items.length > 0 && (
-            <p className="mt-1 text-[11px] text-zinc-500">
-              {display.items.length} results
+            <p className="text-[11px] text-brand-glow/50">
+              {display.items.length} sources found
             </p>
           )}
         </div>
@@ -84,50 +97,95 @@ const renderDetails = (display?: WorkingOnDisplay) => {
   }
 };
 
-const ActivityStep = ({ step }: { step: WorkingOnStep }) => {
+const ActivityStep = ({
+  step,
+  isLast,
+}: {
+  step: WorkingOnStep;
+  isLast: boolean;
+}) => {
   const [expanded, setExpanded] = useState(false);
   const details = renderDetails(getDisplay(step));
   const hasDetails = Boolean(details);
+  const isRunning = step.status === "running";
+
   return (
-    <div className="relative flex min-w-0 items-start gap-3 py-2">
-      <div className="relative z-10 mt-0.5 flex h-5 w-5 shrink-0 items-center justify-center rounded-full border border-white/[0.07] bg-[#111318]">
-        <StatusIcon status={step.status} />
-      </div>
-      <div className="min-w-0 flex-1">
-        <button
-          type="button"
-          disabled={!hasDetails}
-          onClick={() => setExpanded((v) => !v)}
-          className={
-            "flex w-full min-w-0 items-center gap-2 text-left " +
-            (hasDetails ? "group cursor-pointer" : "cursor-default")
-          }
-        >
-          <span
-            className={
-              "min-w-0 flex-1 text-[13px] leading-5 " +
-              (step.status === "running" ? "text-zinc-100" : "text-zinc-300")
-            }
-          >
-            {step.label || step.toolName}
-          </span>
-          {durationLabel(step.durationMs) && (
-            <span className="shrink-0 font-mono text-[10px] text-zinc-600">
-              {durationLabel(step.durationMs)}
-            </span>
-          )}
-          {hasDetails &&
-            (expanded ? (
-              <ChevronDown className="h-3.5 w-3.5 shrink-0 text-zinc-500" />
-            ) : (
-              <ChevronRight className="h-3.5 w-3.5 shrink-0 text-zinc-500" />
-            ))}
-        </button>
-        {step.status === "running" && (
-          <p className="mt-0.5 text-[11px] text-sky-300/70">In progress</p>
+    <div className="relative flex gap-3">
+      <div className="relative flex w-4 shrink-0 justify-center">
+        {!isLast && (
+          <span className="absolute bottom-0 top-4 w-px bg-brand-glow/[0.10]" />
         )}
+        <span
+          className={`relative z-10 mt-1 flex h-4 w-4 items-center justify-center rounded-full ${
+            isRunning
+              ? "bg-brand-glow/[0.12] ring-1 ring-sky-300/30"
+              : "bg-brand-overlay ring-1 ring-brand-glow/[0.10]"
+          }`}
+        >
+          <StatusIcon status={step.status} />
+        </span>
+      </div>
+
+      <div className="mb-3 min-w-0 flex-1 pb-1">
+        <div className="flex min-w-0 items-start gap-3">
+          <button
+            type="button"
+            disabled={!hasDetails}
+            aria-expanded={hasDetails ? expanded : undefined}
+            onClick={() => setExpanded((value) => !value)}
+            className={`group flex min-w-0 flex-1 items-start gap-2 text-left ${
+              hasDetails ? "cursor-pointer" : "cursor-default"
+            }`}
+          >
+            <span className="min-w-0 flex-1">
+              <span
+                className={`block truncate text-[13px] leading-5 ${
+                  isRunning
+                    ? "font-medium text-brand-glow/95 90"
+                    : "font-medium text-brand-glow/75"
+                }`}
+              >
+                {step.label || formatToolName(step.toolName)}
+              </span>
+              <span className="mt-0.5 block truncate text-[11px] leading-4 text-brand-glow/50">
+                {formatToolName(step.toolName)}
+              </span>
+            </span>
+            {hasDetails && (
+              <span className="mt-1 text-brand-glow/40 transition-colors group-hover:text-brand-glow/75">
+                {expanded ? (
+                  <ChevronDown className="h-3.5 w-3.5" />
+                ) : (
+                  <ChevronRight className="h-3.5 w-3.5" />
+                )}
+              </span>
+            )}
+          </button>
+
+          <div className="flex shrink-0 items-center gap-2 pt-0.5">
+            {durationLabel(step.durationMs) && (
+              <span className="font-mono text-[10px] text-brand-glow/40">
+                {durationLabel(step.durationMs)}
+              </span>
+            )}
+            <span
+              className={`text-[10px] ${
+                step.status === "running"
+                  ? "text-brand-glow/80"
+                  : step.status === "success"
+                    ? "text-status-online/80"
+                    : step.status === "error"
+                      ? "text-status-offline"
+                      : "text-status-sudo"
+              }`}
+            >
+              {statusText[step.status]}
+            </span>
+          </div>
+        </div>
+
         {expanded && hasDetails && (
-          <div className="mt-2 min-w-0 border-l border-white/[0.08] pl-2">
+          <div className="mt-3 min-w-0 border-l border-brand-glow/[0.10] pl-3">
             {details}
           </div>
         )}
@@ -136,68 +194,91 @@ const ActivityStep = ({ step }: { step: WorkingOnStep }) => {
   );
 };
 
+const formatElapsed = (seconds: number) =>
+  seconds < 60
+    ? `${seconds}s`
+    : `${Math.floor(seconds / 60)}m ${seconds % 60}s`;
+
 const ActivityPanel = ({
   steps = [],
   isWorking = false,
   workSeconds,
 }: Props) => {
   if (!steps.length && !isWorking) return null;
-  const completed = steps.filter((s) => s.status === "success").length;
+
+  const completed = steps.filter((step) => step.status === "success").length;
   const failed = steps.filter(
-    (s) => s.status === "error" || s.status === "denied",
+    (step) => step.status === "error" || step.status === "denied",
   ).length;
-  const count = steps.length + " activit" + (steps.length === 1 ? "y" : "ies");
-  const summary = isWorking
-    ? count + (steps.length ? " Â· " + completed + " completed" : "")
-    : completed + " completed" + (failed ? " Â· " + failed + " failed" : "");
+  const running = steps.filter((step) => step.status === "running").length;
   const elapsed =
-    !isWorking && workSeconds !== undefined
-      ? workSeconds < 60
-        ? workSeconds + "s"
-        : Math.floor(workSeconds / 60) + "m " + (workSeconds % 60) + "s"
-      : null;
+    !isWorking && workSeconds !== undefined ? formatElapsed(workSeconds) : null;
 
   return (
-    <section className="mx-3 w-full min-w-0 max-w-200 overflow-hidden rounded-xl border border-white/[0.08] bg-white/[0.025]">
-      <div className="flex items-center justify-between gap-3 border-b border-white/[0.06] px-3.5 py-3">
-        <div className="flex min-w-0 items-center gap-2.5">
-          <div className="flex h-7 w-7 shrink-0 items-center justify-center rounded-lg border border-white/[0.07] bg-white/[0.04]">
-            {isWorking ? (
-              <Activity className="h-4 w-4 text-sky-300" />
-            ) : (
-              <Check className="h-4 w-4 text-emerald-400" />
-            )}
-          </div>
-          <div className="min-w-0">
-            <p className="text-[13px] font-medium text-zinc-100">
-              {isWorking ? "Nexus is working" : "Task completed"}
-            </p>
-            <p className="mt-0.5 text-[11px] text-zinc-500">{summary}</p>
-          </div>
+    <section
+      aria-label="Nexus activity"
+      aria-busy={isWorking}
+      className="mx-3 w-full min-w-0 max-w-[800px] py-1"
+    >
+      <header className="mb-3 flex items-center justify-between gap-3 border-b border-brand-glow/[0.07] pb-2.5">
+        <div className="flex min-w-0 items-center gap-2">
+          <span
+            className={`h-1.5 w-1.5 shrink-0 rounded-full ${
+              isWorking
+                ? "animate-pulse bg-brand-glow "
+                : failed > 0
+                  ? "bg-status-offline"
+                  : "bg-status-online"
+            }`}
+          />
+          <p className="truncate text-[12px] font-medium text-brand-glow/90">
+            {isWorking ? "Nexus is working" : "Activity"}
+          </p>
+          <span className="text-[11px] text-brand-glow/40">{steps.length} steps</span>
+          {failed > 0 && (
+            <span className="text-[11px] text-status-offline/90">
+              {failed} need attention
+            </span>
+          )}
+          {!isWorking && completed > 0 && (
+            <span className="text-[11px] text-brand-glow/40">
+              {completed} completed
+            </span>
+          )}
+          {running > 0 && !isWorking && (
+            <span className="text-[11px] text-brand-glow/80">{running} running</span>
+          )}
         </div>
+
         {elapsed && (
-          <span className="flex shrink-0 items-center gap-1.5 text-[11px] text-zinc-500">
-            <Clock3 className="h-3.5 w-3.5" />
+          <span className="flex shrink-0 items-center gap-1.5 text-[10px] text-brand-glow/50">
+            <Clock3 className="h-3 w-3" />
             {elapsed}
           </span>
         )}
-        {isWorking && !steps.length && (
-          <Circle className="h-2 w-2 shrink-0 animate-pulse fill-sky-300 text-sky-300" />
-        )}
-      </div>
-      {steps.length > 0 && (
-        <div className="relative px-3.5 py-1.5">
-          {steps.length > 1 && (
-            <div className="absolute bottom-5 left-[25px] top-5 w-px bg-white/[0.08]" />
-          )}
-          <div className="relative flex flex-col">
-            {steps.map((step) => (
-              <ActivityStep key={step.stepId} step={step} />
-            ))}
-          </div>
+      </header>
+
+      {steps.length > 0 ? (
+        <div className="pl-0.5">
+          {steps.map((step, index) => (
+            <ActivityStep
+              key={step.stepId}
+              step={step}
+              isLast={index === steps.length - 1}
+            />
+          ))}
+        </div>
+      ) : (
+        <div
+          role="status"
+          className="flex items-center gap-2 py-2 text-xs text-brand-glow/65"
+        >
+          <LoaderCircle className="h-3.5 w-3.5 animate-spin text-brand-glow/80" />
+          Preparing the next step...
         </div>
       )}
     </section>
   );
 };
+
 export default ActivityPanel;

@@ -187,7 +187,9 @@ export const MCPTOOLS: Record<string, McpToolDefinition> = {
       goal: z
         .string()
         .optional()
-        .describe("Short goal description if the command runs in background"),
+        .describe(
+          "Short goal description if the command runs in the background (e.g., 'Starting the Next.js dev server to preview the app').",
+        ),
       deviceId: z.string().describe("Target device ID from list_devices"),
     }),
     handler: async ({ command, goal, deviceId }, { userId }) =>

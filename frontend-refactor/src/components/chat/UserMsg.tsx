@@ -1,7 +1,7 @@
 "use client";
 
-import React from "react";
 import { IconChecks, IconClock, IconX } from "@tabler/icons-react";
+import type { ReactNode } from "react";
 
 export type UserMsgProps = {
   content: string;
@@ -9,43 +9,55 @@ export type UserMsgProps = {
   status: "sending" | "success" | "error";
 };
 
-const UserMsg = ({ content, timestamp, status = "success" }: UserMsgProps) => {
+const statusConfig: Record<
+  UserMsgProps["status"],
+  { label: string; icon: ReactNode; className: string }
+> = {
+  sending: {
+    label: "Sending",
+    icon: <IconClock size={12} stroke={1.8} />,
+    className: "text-brand-glow/50",
+  },
+  success: {
+    label: "Sent",
+    icon: <IconChecks size={13} stroke={1.8} />,
+    className: "text-sky-300/70",
+  },
+  error: {
+    label: "Not sent",
+    icon: <IconX size={13} stroke={1.8} />,
+    className: "text-status-offline",
+  },
+};
+
+const UserMsg = ({
+  content,
+  timestamp,
+  status = "success",
+}: UserMsgProps) => {
+  const delivery = statusConfig[status];
+
   return (
-    <div className="flex justify-end w-full">
-      <div className="max-w-[80%] md:max-w-[68%] flex flex-col items-end gap-1.5">
-        {timestamp && (
-          <span className="text-[11px] text-white/55 px-1 tabular-nums">
-            {timestamp}
-          </span>
-        )}
-        <div className="relative rounded-2xl rounded-tr-sm bg-brand/30 border border-brand/45 px-4 py-2.5 pr-8 text-sm text-white whitespace-pre-wrap leading-relaxed shadow-[0_0_24px_-6px_rgba(168,85,247,0.45)]">
-          <span>{content}</span>
-          {status === "success" && (
-            <IconChecks
-              size={13}
-              stroke={2}
-              className="absolute right-2.5 bottom-2 text-brand-glow/75"
-              aria-hidden="true"
-            />
-          )}
-          {status === "sending" && (
-            <IconClock
-              size={13}
-              stroke={2}
-              className="absolute right-2.5 bottom-2 text-gray-500"
-              aria-hidden="true"
-            />
-          )}
-          {status === "error" && (
-            <IconX
-              size={13}
-              stroke={2}
-              className="absolute right-2.5 bottom-2 text-red-400"
-              aria-hidden="true"
-            />
-          )}
+    <div className="flex w-full justify-end">
+      <article className="flex max-w-[88%] flex-col items-end gap-1.5 sm:max-w-[76%] md:max-w-[68%]">
+        <div className="rounded-2xl rounded-br-md border border-brand-glow/[0.09] bg-brand-card px-4 py-3 text-[14px] leading-[1.7] text-brand-glow/95 90  sm:px-4">
+          <p className="whitespace-pre-wrap break-words [overflow-wrap:anywhere]">
+            {content}
+          </p>
         </div>
-      </div>
+
+        <div className="flex items-center gap-2 px-1 text-[10px] leading-4 text-brand-glow/40">
+          {timestamp && <time className="tabular-nums">{timestamp}</time>}
+          <span
+            className={`inline-flex items-center gap-1 ${delivery.className}`}
+            role="status"
+            aria-label={delivery.label}
+          >
+            {delivery.icon}
+            {status === "error" ? delivery.label : null}
+          </span>
+        </div>
+      </article>
     </div>
   );
 };

@@ -79,18 +79,18 @@ const MediaBox = ({ data }: { data: MediaType }) => {
       {/* Image Activity Row */}
       <button
         onClick={() => setExpanded(!expanded)}
-        className="group flex w-full min-w-0 items-center gap-2 rounded-md px-2 py-2 text-left transition-colors hover:bg-white/[0.035]"
+        className="group flex w-full min-w-0 items-center gap-2 rounded-md px-2 py-2 text-left transition-colors hover:bg-brand-glow/[0.035]"
       >
-        <ImageIcon size={13} className="shrink-0 text-zinc-500" />
+        <ImageIcon size={13} className="shrink-0 text-brand-glow/50" />
 
-        <span className="min-w-0 flex-1 truncate text-[11px] text-zinc-400 group-hover:text-zinc-200">
+        <span className="min-w-0 flex-1 truncate text-[11px] text-brand-glow/65 group-hover:text-brand-glow/90">
           {data.caption || "Desktop screenshot"}
         </span>
 
         {expanded ? (
-          <IconChevronDown size={13} className="shrink-0 text-zinc-500" />
+          <IconChevronDown size={13} className="shrink-0 text-brand-glow/50" />
         ) : (
-          <IconChevronRight size={13} className="shrink-0 text-zinc-500" />
+          <IconChevronRight size={13} className="shrink-0 text-brand-glow/50" />
         )}
       </button>
 
@@ -100,7 +100,7 @@ const MediaBox = ({ data }: { data: MediaType }) => {
           {imageSrc ? (
             <button
               onClick={() => setShowFullImage(true)}
-              className="group relative block w-full max-w-120 overflow-hidden rounded-lg border border-white/8 bg-black/20 text-left transition-colors hover:border-white/16"
+              className="group relative block w-full max-w-120 overflow-hidden rounded-lg border border-brand-glow/8 bg-brand-base/20 text-left transition-colors hover:border-brand-glow/16"
             >
               <Image
                 src={imageSrc}
@@ -110,25 +110,25 @@ const MediaBox = ({ data }: { data: MediaType }) => {
                 unoptimized
                 className="block h-auto max-h-100 w-full object-contain"
               />
-              <div className="absolute right-2 top-2 rounded-md bg-black/60 px-3 py-2 opacity-0 backdrop-blur-sm transition-opacity group-hover:opacity-100">
-                <span className="text-xl text-white">↗</span>
+              <div className="absolute right-2 top-2 rounded-md bg-brand-base/60 px-3 py-2 opacity-0 backdrop-blur-sm transition-opacity group-hover:opacity-100">
+                <span className="text-xl text-brand-glow">↗</span>
               </div>
             </button>
           ) : isDeleted || !data.imageId ? (
-            <div className="flex w-full max-w-120 flex-col gap-1.5 rounded-lg border border-white/8 bg-black/20 px-4 py-3 text-xs text-zinc-400">
+            <div className="flex w-full max-w-120 flex-col gap-1.5 rounded-lg border border-brand-glow/8 bg-brand-base/20 px-4 py-3 text-xs text-brand-glow/65">
               <span>Image was deleted from device</span>
               {data.summary && (
-                <p className="text-[11px] text-zinc-500">{data.summary}</p>
+                <p className="text-[11px] text-brand-glow/50">{data.summary}</p>
               )}
             </div>
           ) : (
             <div className="flex w-full max-w-120 flex-col gap-2.5 rounded-lg border border-brand-border/40 bg-brand-card/60 p-4">
               <div className="flex items-center justify-between gap-3">
                 <div className="min-w-0">
-                  <p className="text-xs font-medium text-white">
+                  <p className="text-xs font-medium text-brand-glow">
                     Private Local Screenshot
                   </p>
-                  <p className="truncate text-[11px] text-slate-400">
+                  <p className="truncate text-[11px] text-brand-glow/65">
                     Stored on {targetDevice?.deviceName || "your PC"} •{" "}
                     {data.imageId}
                   </p>
@@ -138,7 +138,7 @@ const MediaBox = ({ data }: { data: MediaType }) => {
                   type="button"
                   onClick={handleRevealImage}
                   disabled={loading}
-                  className="inline-flex shrink-0 items-center gap-1.5 rounded-lg border border-brand-border/60 bg-brand-overlay px-3 py-1.5 text-xs font-medium text-brand-glow transition hover:border-brand hover:text-white disabled:opacity-50 cursor-pointer"
+                  className="inline-flex shrink-0 items-center gap-1.5 rounded-lg border border-brand-border/60 bg-brand-overlay px-3 py-1.5 text-xs font-medium text-brand-glow transition hover:border-brand hover:text-brand-glow disabled:opacity-50 cursor-pointer"
                 >
                   {isLocked ? <IconLock size={14} /> : <IconEye size={14} />}
                   <span>
@@ -152,13 +152,13 @@ const MediaBox = ({ data }: { data: MediaType }) => {
               </div>
 
               {data.summary && (
-                <p className="text-[11px] leading-relaxed text-slate-400">
+                <p className="text-[11px] leading-relaxed text-brand-glow/65">
                   {data.summary}
                 </p>
               )}
 
               {errorMsg && (
-                <p className="text-[11px] text-amber-300">{errorMsg}</p>
+                <p className="text-[11px] text-status-sudo">{errorMsg}</p>
               )}
             </div>
           )}
@@ -168,7 +168,7 @@ const MediaBox = ({ data }: { data: MediaType }) => {
       {/* Fullscreen Image */}
       {showFullImage && imageSrc && (
         <div
-          className="fixed inset-0 z-50 flex items-center justify-center bg-black/85 p-4 backdrop-blur-sm sm:p-8"
+          className="fixed inset-0 z-50 flex items-center justify-center bg-brand-base/85 p-4 backdrop-blur-sm sm:p-8"
           onClick={() => setShowFullImage(false)}
         >
           <Image

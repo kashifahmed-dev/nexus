@@ -7,21 +7,17 @@ const GeneralToolBox = ({ data }: { data: GeneralToolType }) => {
   return (
     <div className="w-full min-w-0 space-y-2">
       {entries.length > 0 && (
-        <div className="grid grid-cols-1 gap-1.5 sm:grid-cols-2">
+        <dl className="flex min-w-0 flex-wrap items-baseline gap-x-6 gap-y-1.5">
           {entries.map(([key, value]) => (
-            <div
-              key={key}
-              className="flex min-w-0 items-center justify-between gap-2 rounded bg-black/25 px-2.5 py-1.5 text-[11px]"
-            >
-              <span className="truncate text-zinc-500">{key}</span>
-              <span className="truncate font-mono text-zinc-300">
+            <div key={key} className="inline-flex min-w-0 max-w-full items-baseline gap-2">
+              <dt className="shrink-0 text-[11px] text-brand-glow/50">{key}</dt>
+              <dd className="min-w-0 break-all font-mono text-[11px] text-brand-glow/75">
                 {String(value)}
-              </span>
+              </dd>
             </div>
           ))}
-        </div>
+        </dl>
       )}
-
       {data.output && <TerminalOutPut data={data} />}
     </div>
   );

@@ -87,13 +87,13 @@ const ToolStepItem = ({ step }: { step: ExecutionStep }) => {
   if (step.kind === "thought" && !hasDetails) {
     return (
       <div
-        className="flex items-center gap-2 text-xs text-white/65"
+        className="flex items-center gap-2 text-xs text-brand-glow/65"
         title="Reasoning"
       >
         <span className="text-brand-glow/75 shrink-0">{meta.icon}</span>
         <span>{step.label || "Thought"}</span>
         {typeof step.durationSeconds === "number" && (
-          <span className="text-white/45 tabular-nums">
+          <span className="text-brand-glow/45 tabular-nums">
             {step.durationSeconds}s
           </span>
         )}
@@ -117,7 +117,7 @@ const ToolStepItem = ({ step }: { step: ExecutionStep }) => {
           className={`shrink-0 p-1 rounded-md border ${
             isRunning
               ? "bg-brand/20 border-brand/50 text-brand-glow animate-pulse animation-duration-[2.4s]"
-              : "bg-brand-card/80 border-brand-border/45 text-white/75 group-hover:text-white group-hover:border-brand/50"
+              : "bg-brand-card/80 border-brand-border/45 text-brand-glow/75 group-hover:text-brand-glow group-hover:border-brand/50"
           }`}
         >
           {meta.icon}
@@ -126,8 +126,8 @@ const ToolStepItem = ({ step }: { step: ExecutionStep }) => {
         <span
           className={`text-xs truncate ${
             isRunning
-              ? "text-white/95 font-medium"
-              : "text-white/75 group-hover:text-white"
+              ? "text-brand-glow/95 font-medium"
+              : "text-brand-glow/75 group-hover:text-brand-glow"
           }`}
         >
           {step.label || meta.label}
@@ -137,12 +137,12 @@ const ToolStepItem = ({ step }: { step: ExecutionStep }) => {
           (expanded ? (
             <IconChevronDown
               size={13}
-              className="text-white/50 group-hover:text-white/80 shrink-0"
+              className="text-brand-glow/50 group-hover:text-brand-glow/80 shrink-0"
             />
           ) : (
             <IconChevronRight
               size={13}
-              className="text-white/50 group-hover:text-white/80 shrink-0"
+              className="text-brand-glow/50 group-hover:text-brand-glow/80 shrink-0"
             />
           ))}
       </button>
@@ -150,15 +150,15 @@ const ToolStepItem = ({ step }: { step: ExecutionStep }) => {
       {hasDetails && expanded && (
         <div className="w-full rounded-xl bg-brand-base/90 border border-brand-border/50 overflow-hidden shadow-lg shadow-black/40">
           {step.input && (
-            <pre className="px-3.5 py-2.5 font-mono text-xs text-white/90 whitespace-pre-wrap break-all leading-relaxed">
+            <pre className="px-3.5 py-2.5 font-mono text-xs text-brand-glow/90 whitespace-pre-wrap break-all leading-relaxed">
               {step.input}
             </pre>
           )}
 
           {step.output && (
             <pre
-              className={`px-3.5 py-2.5 font-mono text-xs text-white/65 whitespace-pre-wrap break-words leading-relaxed max-h-60 overflow-y-auto bg-black/30 ${
-                  step.input ? "border-t border-white/[0.07]" : ""
+              className={`px-3.5 py-2.5 font-mono text-xs text-brand-glow/65 whitespace-pre-wrap break-words leading-relaxed max-h-60 overflow-y-auto bg-brand-base/30 ${
+                  step.input ? "border-t border-brand-glow/[0.07]" : ""
                 }`}
               >
                 {step.output}
@@ -216,7 +216,7 @@ const ToolTimeline = ({
   if (isWorking) {
     if (steps.length === 0) {
       return (
-        <div className="w-full flex items-center gap-2 px-1 text-xs text-white/90">
+        <div className="w-full flex items-center gap-2 px-1 text-xs text-brand-glow/90">
           <span className="p-1 rounded-md bg-brand/20 border border-brand/45 text-brand-glow animate-pulse [animation-duration:2.4s] shrink-0">
             <IconBrain size={14} stroke={1.8} />
           </span>
@@ -236,7 +236,7 @@ const ToolTimeline = ({
 
   if (steps.length === 0) {
     return typeof workSeconds === "number" && workSeconds > 0 ? (
-      <span className="text-xs text-white/60 px-1 tabular-nums">
+      <span className="text-xs text-brand-glow/60 px-1 tabular-nums">
         Worked for {workSeconds}s
       </span>
     ) : null;
@@ -253,9 +253,9 @@ const ToolTimeline = ({
         type="button"
         onClick={() => setOpen((prev) => !prev)}
         aria-expanded={open}
-        className="flex items-center gap-2 text-xs text-white/65 hover:text-white transition-colors self-start cursor-pointer"
+        className="flex items-center gap-2 text-xs text-brand-glow/65 hover:text-brand-glow transition-colors self-start cursor-pointer"
       >
-        <span className="font-medium text-white/75 tabular-nums">{label}</span>
+        <span className="font-medium text-brand-glow/75 tabular-nums">{label}</span>
 
         {uniqueMetas.length > 0 && (
           <span className="flex items-center gap-1.5">
@@ -270,7 +270,7 @@ const ToolTimeline = ({
               >
                 {m.icon}
                 {m.count > 1 && (
-                  <span className="text-[11px] font-medium leading-none tabular-nums text-white/80">
+                  <span className="text-[11px] font-medium leading-none tabular-nums text-brand-glow/80">
                     ×{m.count}
                   </span>
                 )}
@@ -280,9 +280,9 @@ const ToolTimeline = ({
         )}
 
         {open ? (
-          <IconChevronDown size={13} className="text-white/55" />
+          <IconChevronDown size={13} className="text-brand-glow/55" />
         ) : (
-          <IconChevronRight size={13} className="text-white/55" />
+          <IconChevronRight size={13} className="text-brand-glow/55" />
         )}
       </button>
 

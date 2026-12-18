@@ -47,15 +47,15 @@ export const TerminalOutPut = ({
   };
 
   return (
-    <div className="ml-5 mt-1 mb-2 min-w-0 py-1 px-3 rounded-2xl bg-gray-600/10">
-      <div className="flex items-center justify-between py-1">
-        <span className="text-[12px] font-medium uppercase tracking-wider text-zinc-600">
+    <div className="mt-2 mb-1 w-fit max-w-full min-w-0 rounded-lg bg-brand-glow/[0.035] px-3 py-2">
+      <div className="flex items-center justify-between gap-6">
+        <span className="text-[10px] font-medium uppercase tracking-wider text-brand-glow/50">
           Output
         </span>
 
         <button
           onClick={copyOutput}
-          className="flex items-center gap-1 text-[10px] text-zinc-500 transition-colors hover:text-zinc-200"
+          className="flex items-center gap-1 text-[10px] text-brand-glow/50 transition-colors hover:text-brand-glow/90"
         >
           {copied ? (
             <>
@@ -71,12 +71,12 @@ export const TerminalOutPut = ({
         </button>
       </div>
 
-      <div className="border-t border-white/8 mt-2 py-3 max-h-80 overflow-auto font-mono text-[11px] leading-[1.8] text-zinc-400">
+      <div className="mt-2 max-h-80 overflow-auto border-t border-brand-glow/[0.07] pt-2 font-mono text-[11px] leading-relaxed text-brand-glow/65">
         {parsedArray ? (
           parsedArray.length === 0 ? (
-            <span className="text-zinc-500">[] (Empty array)</span>
+            <span className="text-brand-glow/50">[] (Empty array)</span>
           ) : (
-            <ul className="space-y-2">
+            <ul className="space-y-1">
               {parsedArray.map((item, index) => {
                 const isPlainObject =
                   typeof item === "object" &&
@@ -86,7 +86,7 @@ export const TerminalOutPut = ({
                 return (
                   <li
                     key={index}
-                    className="rounded-md bg-white/2 px-2.5 py-1.5 border border-white/4"
+                    className="rounded-md bg-brand-glow/[0.025] px-2 py-1"
                   >
                     {isPlainObject ? (
                       <div className="flex flex-col gap-0.5">
@@ -97,17 +97,17 @@ export const TerminalOutPut = ({
                               key={key}
                               className="flex items-baseline gap-2 min-w-0"
                             >
-                              <span className="shrink-0 text-zinc-500">
+                              <span className="shrink-0 text-brand-glow/50">
                                 {key}:
                               </span>
-                              <span className="break-all text-zinc-200">
+                              <span className="break-all text-brand-glow/90">
                                 {formatValue(val)}
                               </span>
                             </div>
                           ))}
                       </div>
                     ) : (
-                      <span className="break-all text-zinc-200">
+                      <span className="break-all text-brand-glow/90">
                         {formatValue(item)}
                       </span>
                     )}
@@ -124,7 +124,7 @@ export const TerminalOutPut = ({
       </div>
 
       {data.truncated && (
-        <p className="mt-1 text-[10px] text-amber-500">Output truncated</p>
+        <p className="mt-1 text-[10px] text-status-sudo">Output truncated</p>
       )}
     </div>
   );
@@ -140,17 +140,17 @@ const TerminalBox = ({ data }: { data: TerminalDataType }) => {
       {/* Command Row */}
       <button
         onClick={() => setExpanded(!expanded)}
-        className="group flex w-full min-w-0 items-center gap-2 rounded-md px-2 py-2 text-left transition-colors hover:bg-white/[0.035]"
+        className="group flex w-full min-w-0 items-center gap-2 rounded-md px-2 py-2 text-left transition-colors hover:bg-brand-glow/[0.035]"
       >
-        <TerminalIcon size={13} className="shrink-0 text-zinc-500" />
+        <TerminalIcon size={13} className="shrink-0 text-brand-glow/50" />
 
-        <span className="min-w-0 flex-1 truncate font-mono text-[11px] text-zinc-400 group-hover:text-zinc-200">
+        <span className="min-w-0 flex-1 truncate font-mono text-[11px] text-brand-glow/65 group-hover:text-brand-glow/90">
           {data.command}
         </span>
 
         <span
           className={`shrink-0 text-[10px] ${
-            isOk ? "text-emerald-500/80" : "text-red-400"
+            isOk ? "text-status-online/80" : "text-status-offline"
           }`}
         >
           {data.exitCode === undefined
@@ -161,9 +161,9 @@ const TerminalBox = ({ data }: { data: TerminalDataType }) => {
         </span>
 
         {expanded ? (
-          <IconChevronDown size={13} className="shrink-0 text-zinc-500" />
+          <IconChevronDown size={13} className="shrink-0 text-brand-glow/50" />
         ) : (
-          <IconChevronRight size={13} className="shrink-0 text-zinc-500" />
+          <IconChevronRight size={13} className="shrink-0 text-brand-glow/50" />
         )}
       </button>
 

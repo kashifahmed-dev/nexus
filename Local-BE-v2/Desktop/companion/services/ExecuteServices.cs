@@ -7,6 +7,7 @@ using Nexus.Agent.Models;
 using Nexus.Agent.Services.Tools.Tasks;
 using Nexus.Agent.Services.Websocket;
 using Porta.Pty;
+using Vanara.PInvoke;
 
 public static class ExecuteServices
 {
@@ -42,6 +43,10 @@ public static class ExecuteServices
 
     public static async Task<CommandResponse> RunAsync(RunCommandDto body)
     {
+            var commandPreview = body.Command.Length > 100
+                               ? body.Command[..100] + "..."
+                               : body.Command;
+        _ = ProcessHandler.SendPipeEventAsync("TERMINAL", new { msg = $"Terminal: {body.TaskGoal}", cmd = commandPreview});
         long t1 = DateTimeOffset.UtcNow.ToUnixTimeMilliseconds();
         if (string.IsNullOrWhiteSpace(body.Command))
         {
@@ -49,13 +54,12 @@ public static class ExecuteServices
             return new CommandResponse
             {
                 Cmd = "",
-                Msg = $"Command cannot be empty. (Ran {(t2-t1)/1000.0} s)",
+                Msg = $"Command cannot be empty. (Ran {(t2 - t1) / 1000.0} s)",
                 IsSuccess = false,
 
                 ExitCode = 1
             };
         }
-        _ = ProcessHandler.SendPipeEventAsync("TERMINAL", new { msg = "Executing the Command", cmd = body.Command });
         // Prefix script with environment configuration:
         // 1. $ProgressPreference = 'SilentlyContinue' suppresses noisy CLIXML progress bars from stderr.
         // 2. $OutputEncoding = UTF-8 ensures full character fidelity.
@@ -98,7 +102,7 @@ function Read-Host {{ param([Parameter(Position=0)][string]$Prompt) if ($Prompt)
         try
         {
             pty = await PtyProvider.SpawnAsync(options, CancellationToken.None);
-            
+
             tEnd = new DateTime().Millisecond;
             int pid = pty.Pid;
             currentTaskId = body.TaskId ?? $"task-{pid}";
@@ -155,7 +159,7 @@ function Read-Host {{ param([Parameter(Position=0)][string]$Prompt) if ($Prompt)
                 return new CommandResponse
                 {
                     Cmd = body.Command,
-                    Msg = (exitCode == 0 ? "Command executed successfully." : "Command failed.") + $" (Ran for {(t2-t1) / 1000.0}s)",
+                    Msg = (exitCode == 0 ? "Command executed successfully." : "Command failed.") + $" (Ran for {(t2 - t1) / 1000.0}s)",
                     TerminalOutput = SanitizeTerminalOutput(outputBuilder.ToString()),
                     TerminalError = "",
                     IsSuccess = exitCode == 0,
@@ -177,7 +181,7 @@ function Read-Host {{ param([Parameter(Position=0)][string]$Prompt) if ($Prompt)
             return new CommandResponse
             {
                 Cmd = body.Command,
-                Msg = $"Execution error: {ex.Message} , Ran for ({(t2-t1)/1000.0})s ",
+                Msg = $"Execution error: {ex.Message} , Ran for ({(t2 - t1) / 1000.0})s ",
                 TerminalOutput = outputBuilder.ToString(),
                 TerminalError = ex.Message,
                 IsSuccess = false,

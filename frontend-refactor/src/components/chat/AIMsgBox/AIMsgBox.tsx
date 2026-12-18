@@ -3,20 +3,75 @@ import ReactMarkdown from "react-markdown";
 import remarkGfm from "remark-gfm";
 import rehypeHighlight from "rehype-highlight";
 import "highlight.js/styles/github-dark.css";
+import type { Components } from "react-markdown";
 import type { AIMsgBoxProps } from "@/components/Types/AIMsgBoxTypes";
 import ActivityPanel from "./Activity/ActivityPanel";
 
+const markdownComponents: Components = {
+  pre: ({ children, ...props }) => (
+    <pre {...props} className="!my-4 !overflow-x-auto !rounded-xl !border !border-brand-glow/[0.09] !bg-brand-base !p-4 text-[13px] leading-6 shadow-inner">
+      {children}
+    </pre>
+  ),
+  code: ({ className, children, ...props }) => (
+    <code {...props} className={["rounded-md border border-brand-glow/[0.07] bg-brand-glow/[0.07] px-1.5 py-0.5 font-mono text-[0.9em] text-sky-100 before:content-none after:content-none", className].filter(Boolean).join(" ")}>
+      {children}
+    </code>
+  ),
+  a: ({ children, ...props }) => (
+    <a {...props} className="font-medium text-brand-glow/80 decoration-sky-300/40 underline-offset-4 transition-colors hover:text-sky-200 hover:decoration-sky-200">
+      {children}
+    </a>
+  ),
+  table: ({ children, ...props }) => (
+    <div className="my-4 w-full overflow-x-auto rounded-xl border border-brand-glow/[0.09]">
+      <table {...props} className="!my-0 w-full border-collapse text-sm">{children}</table>
+    </div>
+  ),
+  th: ({ children, ...props }) => (
+    <th {...props} className="border-b border-brand-glow/10 bg-brand-glow/[0.045] px-3 py-2.5 text-left font-semibold text-brand-glow/95 90">{children}</th>
+  ),
+  td: ({ children, ...props }) => (
+    <td {...props} className="border-b border-brand-glow/[0.06] px-3 py-2.5 align-top text-brand-glow/75 last:border-b-0">{children}</td>
+  ),
+};
+
 const AIMsgBox = ({ textMsg, isAborted, isWorking, steps, workSeconds }: AIMsgBoxProps) => (
-  <div className="m-3 flex w-full min-w-0 max-w-3xl flex-col gap-3">
+  <div className="my-5 flex w-full min-w-0 max-w-4xl flex-col gap-4">
     <ActivityPanel steps={steps} isWorking={isWorking} workSeconds={workSeconds} />
-    {(textMsg || isAborted) && <div className="flex min-w-0 flex-col items-start justify-center gap-3 rounded p-2">
-      <div className="mt-0.5 flex h-8 w-8 shrink-0 items-center justify-center rounded-full border border-brand-border bg-brand/20 text-brand-glow">
-        <IconRobot size={19} />
-      </div>
-      <div className="prose prose-invert prose-sm mt-0.5 min-w-0 max-w-none flex-1 overflow-x-auto pr-4 text-xl prose-headings:text-white prose-h1:text-lg prose-h2:text-base prose-p:text-zinc-200 prose-a:text-brand-glow hover:prose-a:text-brand-hover prose-code:before:content-none prose-code:after:content-none [&_:not(pre)>code]:rounded [&_:not(pre)>code]:bg-white/10 [&_:not(pre)>code]:px-1.5 [&_:not(pre)>code]:py-0.5 [&_:not(pre)>code]:text-zinc-100 prose-pre:rounded-xl prose-pre:border prose-pre:border-white/10 prose-pre:bg-[#0d1117] prose-blockquote:border-l-brand prose-blockquote:text-zinc-300 prose-blockquote:not-italic prose-blockquote:before:content-none prose-blockquote:after:content-none [&_ul.contains-task-list]:list-none [&_ul.contains-task-list]:pl-1">
-        <ReactMarkdown remarkPlugins={[remarkGfm]} rehypePlugins={[rehypeHighlight]}>{String(textMsg)}</ReactMarkdown>
-      </div>
-    </div>}
+    {(textMsg || isAborted) && (
+      <article className="group flex min-w-0 items-start gap-3.5">
+        <div className="mt-0.5 flex h-8 w-8 shrink-0 items-center justify-center rounded-xl border border-brand-glow/15 bg-brand-glow/[0.07] text-brand-glow/80 ">
+          <IconRobot size={17} stroke={1.8} />
+        </div>
+        <div className="min-w-0 flex-1 pt-0.5">
+          <div className="mb-2 flex items-center gap-2">
+            <span className="text-[11px] font-semibold tracking-[0.16em] text-brand-glow/65 uppercase">Nexus</span>
+            {isAborted && (
+              <span className="rounded-full border border-status-sudo/20 bg-status-sudo/[0.07] px-2 py-0.5 text-[10px] font-medium text-status-sudo">Stopped</span>
+            )}
+          </div>
+          {textMsg ? (
+            <div className="prose prose-invert max-w-none break-words text-[15px] leading-7 text-brand-glow/75
+              prose-headings:mb-3 prose-headings:mt-6 prose-headings:font-semibold prose-headings:tracking-tight prose-headings:text-brand-glow/95 90
+              prose-h1:text-2xl prose-h2:text-xl prose-h3:text-base
+              prose-p:my-3 prose-p:leading-7 prose-p:text-brand-glow/75
+              prose-strong:font-semibold prose-strong:text-brand-glow/95 90 prose-em:text-brand-glow/90
+              prose-ul:my-3 prose-ol:my-3 prose-li:my-1.5 prose-li:marker:text-brand-glow/50
+              prose-hr:my-6 prose-hr:border-brand-glow/10
+              prose-blockquote:my-4 prose-blockquote:border-l-2 prose-blockquote:border-sky-400/50 prose-blockquote:bg-brand-glow/[0.025] prose-blockquote:px-4 prose-blockquote:py-1 prose-blockquote:text-brand-glow/75 prose-blockquote:not-italic
+              prose-img:my-4 prose-img:rounded-xl prose-img:border prose-img:border-brand-glow/10
+              [&_ul.contains-task-list]:list-none [&_ul.contains-task-list]:pl-1">
+              <ReactMarkdown remarkPlugins={[remarkGfm]} rehypePlugins={[rehypeHighlight]} components={markdownComponents}>
+                {String(textMsg)}
+              </ReactMarkdown>
+            </div>
+          ) : (
+            <p className="text-sm text-brand-glow/50">Response stopped before any text was generated.</p>
+          )}
+        </div>
+      </article>
+    )}
   </div>
 );
 export default AIMsgBox;
