@@ -4,15 +4,14 @@ import React, { useState } from "react";
 import {
   IconDeviceDesktop,
   IconLayoutDashboard,
-  IconLayoutSidebar,
   IconLayoutSidebarRight,
   IconMenu2,
   IconMessageAi,
   IconX,
 } from "@tabler/icons-react";
-import Image from "next/image";
 import Link from "next/link";
 import { usePathname } from "next/navigation";
+import { useAuthStore } from "@/store/userData.store";
 
 type NavLinkItem = {
   title: string;
@@ -51,6 +50,7 @@ const NavBar = ({
 }: NavBarProps) => {
   const pathname = usePathname();
   const [mobileOpen, setMobileOpen] = useState(false);
+  const token = useAuthStore((state) => state.token);
 
   const isAuthPage = pathname.startsWith("/auth");
   const isLanding = pathname === "/";
@@ -61,21 +61,14 @@ const NavBar = ({
     pathname === href || pathname.startsWith(`${href}/`);
 
   return (
-    <header className="w-full shrink-0 z-50 backdrop-blur-xl bg-brand-base/80 border-b border-white/[0.06]">
-      <div className="w-full px-4 sm:px-6 h-14 flex items-center justify-between gap-4">
+    <header className="w-full shrink-0 z-50 backdrop-blur-xl bg-brand-base/80 border-b border-brand-glow/[0.06]">
+      <div className={`mx-auto flex h-14 items-center justify-between gap-4 px-4 sm:px-6 ${isLanding ? "h-[72px] max-w-7xl" : "w-full"}`}>
         <div className="flex items-center gap-3">
           {(isLanding || isAuthPage) && (
             <Link href="/" className="flex items-center gap-2.5 group">
-              <Image
-                width={26}
-                height={26}
-                unoptimized
-                src="https://i.ibb.co/NgXjccp7/Neon-Purple-Orbital-N-Emblem.png"
-                alt="Nexus Logo"
-                className="grayscale transition-transform group-hover:scale-105"
-              />
-              <span className="font-shoulders font-bold text-xl tracking-wider text-brand-glow group-hover:text-white transition-colors">
-                NEXUS
+              <span aria-hidden="true" className="flex size-8 items-center justify-center rounded-[10px] border border-brand-glow/20 bg-brand-glow text-[17px] font-bold leading-none text-brand-base  transition-transform group-hover:scale-105">N</span>
+              <span className="font-shoulders font-bold text-xl tracking-[0.14em] text-brand-glow transition-colors group-hover:text-brand-glow/75">
+                NEXUS<span className="ml-1 align-top font-sans text-[9px] font-medium tracking-[0.16em] text-brand-glow/40">AI</span>
               </span>
             </Link>
           )}
@@ -128,6 +121,14 @@ const NavBar = ({
         )}
 
         <div className="flex items-center gap-2">
+          {isLanding && (
+            <>
+              {!token && <Link href="/auth/login" className="hidden min-h-10 items-center px-3 text-xs font-medium text-brand-glow/60 transition-colors hover:text-brand-glow focus-visible:rounded-lg focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-white sm:inline-flex">Sign in</Link>}
+              <Link href={token ? "/dashboard" : "/auth/register"} className="inline-flex min-h-10 items-center justify-center gap-2 rounded-xl bg-brand-glow px-4 text-xs font-semibold text-brand-base transition-colors hover:bg-brand-glow/85 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-white">
+                {token ? "Open dashboard" : "Get started"} <span aria-hidden="true">→</span>
+              </Link>
+            </>
+          )}
           {isChatPage && (
             <button
               type="button"
