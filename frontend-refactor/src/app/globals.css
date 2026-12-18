@@ -5,15 +5,11 @@
   /* Typography */
   --font-sans: var(--font-geist-sans), sans-serif;
   --font-shoulders: var(--font-big-shoulders), sans-serif;
-
-  /* Nexus monochrome surfaces */
   --color-brand-base: #050505;
   --color-brand-surface: #0d0d0d;
   --color-brand-card: #141414;
   --color-brand-overlay: #1c1c1c;
   --color-brand-border: #2b2b2b;
-
-  /* Neutral brand accent and interaction states */
   --color-brand: #e5e5e5;
   --color-brand-hover: #ffffff;
   --color-brand-glow: #f5f5f5;
@@ -77,7 +73,7 @@ body {
   font-family: var(--font-geist-sans), sans-serif;
   background-color: var(--color-brand-base);
   color: #e5e5e5;
-  min-height: 100vh;
+  min-height: 100dvh;
   overflow-x: hidden;
 }
 
