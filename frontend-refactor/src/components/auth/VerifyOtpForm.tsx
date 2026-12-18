@@ -98,10 +98,10 @@ export const VerifyOtpForm = ({
     <form onSubmit={handleSubmit} className="flex flex-col gap-3">
       <p className="text-xs text-purple-200/80 text-center mb-1 leading-relaxed">
         Enter the 6-digit verification code sent to <br />
-        <span className="text-white font-medium">{userData.email}</span>
+        <span className="text-brand-glow font-medium">{userData.email}</span>
         <span className="block text-[11px] text-purple-300/60 mt-1">
           (Can&apos;t find it? Be sure to check your{" "}
-          <span className="text-red-200/50 font-bold">SPAM</span> or junk
+          <span className="text-status-offline/50 font-bold">SPAM</span> or junk
           folder)
         </span>
       </p>
@@ -117,7 +117,7 @@ export const VerifyOtpForm = ({
       <button
         type="submit"
         disabled={loading}
-        className="w-full mt-2 py-2.5 bg-black/20 hover:bg-purple-600/30 border border-white/10 text-white font-medium rounded-xl transition cursor-pointer disabled:opacity-50"
+        className="w-full mt-2 py-2.5 bg-brand-base/20 hover:bg-purple-600/30 border border-brand-glow/10 text-brand-glow font-medium rounded-xl transition cursor-pointer disabled:opacity-50"
       >
         {loading ? "Verifying..." : "Verify OTP"}
       </button>
@@ -126,14 +126,14 @@ export const VerifyOtpForm = ({
         {countdown > 0 ? (
           <span>
             Resend code in{" "}
-            <strong className="text-white font-mono">{countdown}s</strong>
+            <strong className="text-brand-glow font-mono">{countdown}s</strong>
           </span>
         ) : (
           <button
             type="button"
             onClick={handleResend}
             disabled={resending}
-            className="text-purple-300 hover:text-white underline cursor-pointer disabled:opacity-50"
+            className="text-purple-300 hover:text-brand-glow underline cursor-pointer disabled:opacity-50"
           >
             {resending ? "Sending..." : "Resend Code"}
           </button>
@@ -143,7 +143,7 @@ export const VerifyOtpForm = ({
       <button
         type="button"
         onClick={onBack}
-        className="text-xs text-purple-300 hover:text-white underline text-center cursor-pointer pt-2"
+        className="text-xs text-purple-300 hover:text-brand-glow underline text-center cursor-pointer pt-2"
       >
         ← Back to edit details
       </button>

@@ -11,7 +11,7 @@ export type InputElProps = {
 };
 
 export const inputStyle =
-  "w-full bg-brand-base/75 border border-brand-border/45 rounded-xl px-4 py-2.5 text-base sm:text-sm text-white placeholder-purple-200/40 focus:outline-none focus:border-brand focus:ring-2 focus:ring-brand/20 transition [color-scheme:dark]";
+  "w-full bg-brand-base/75 border border-brand-border/45 rounded-xl px-4 py-2.5 text-base sm:text-sm text-brand-glow placeholder-purple-200/40 focus:outline-none focus:border-brand focus:ring-2 focus:ring-brand/20 transition [color-scheme:dark]";
 
 export const InputEl = ({
   type,

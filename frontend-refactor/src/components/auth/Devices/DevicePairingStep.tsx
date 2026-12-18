@@ -45,19 +45,19 @@ const ParingCodeForm = ({
   return (
     <div className="w-full">
       {rateLimitMsg && (
-        <div className="mb-4 p-2.5 bg-amber-500/20 border border-amber-500/40 rounded-xl text-xs text-amber-200 text-center animate-fade-in">
+        <div className="mb-4 p-2.5 bg-status-sudo/20 border border-status-sudo/40 rounded-xl text-xs text-status-sudo text-center animate-fade-in">
           {rateLimitMsg}
         </div>
       )}
       {errorMsg && (
-        <div className="mb-4 p-2.5 bg-red-500/20 border border-red-400/40 rounded-xl text-xs text-red-200 text-center animate-fade-in">
+        <div className="mb-4 p-2.5 bg-status-offline/20 border border-status-offline/40 rounded-xl text-xs text-status-offline text-center animate-fade-in">
           {errorMsg}
         </div>
       )}
       <p className="text-xs text-purple-200/70 font-medium">
         Wanna Join Nexus?
       </p>
-      <p className="text-sm font-bold text-white mb-4">
+      <p className="text-sm font-bold text-brand-glow mb-4">
         Put this Code into the Companion Software
       </p>
       {/* 6 Code Boxes */}
@@ -68,7 +68,7 @@ const ParingCodeForm = ({
           .map((char, i) => (
             <div
               key={i}
-              className="w-10 h-12 sm:w-12 sm:h-14 bg-white/10 border border-white/20 rounded-lg sm:rounded-xl flex items-center justify-center text-lg sm:text-xl font-extrabold tracking-widest text-white shadow-inner"
+              className="w-10 h-12 sm:w-12 sm:h-14 bg-brand-glow/10 border border-brand-glow/20 rounded-lg sm:rounded-xl flex items-center justify-center text-lg sm:text-xl font-extrabold tracking-widest text-brand-glow shadow-inner"
             >
               {char}
             </div>
@@ -81,16 +81,16 @@ const ParingCodeForm = ({
           placeholder="Device Name (optional)"
           value={deviceName}
           onChange={(e) => setDeviceName(e.target.value)}
-          className="min-w-0 flex-1 bg-black/30 border border-white/15 rounded-xl px-3 py-2.5 text-xs text-white placeholder-purple-300/40 outline-none focus:border-purple-300 transition"
+          className="min-w-0 flex-1 bg-brand-base/30 border border-brand-glow/15 rounded-xl px-3 py-2.5 text-xs text-brand-glow placeholder-purple-300/40 outline-none focus:border-purple-300 transition"
         />
         <button
           type="button"
           onClick={handleCopy}
           disabled={!hasCode}
-          className="shrink-0 bg-black/40 hover:bg-black/60 border border-white/15 text-white px-3 py-2.5 rounded-xl text-xs font-semibold flex items-center gap-1.5 transition cursor-pointer disabled:opacity-40 disabled:cursor-not-allowed disabled:hover:bg-black/40 disabled:border-white/15"
+          className="shrink-0 bg-brand-base/40 hover:bg-brand-base/60 border border-brand-glow/15 text-brand-glow px-3 py-2.5 rounded-xl text-xs font-semibold flex items-center gap-1.5 transition cursor-pointer disabled:opacity-40 disabled:cursor-not-allowed disabled:hover:bg-brand-base/40 disabled:border-brand-glow/15"
         >
           {copied ? (
-            <IconCheck size={15} className="text-green-400" />
+            <IconCheck size={15} className="text-status-online" />
           ) : (
             <IconCopy size={15} />
           )}
@@ -100,7 +100,7 @@ const ParingCodeForm = ({
           type="button"
           disabled={generating || isWaitingInitial || retryCooldown > 0}
           onClick={handleRetry}
-          className={`shrink-0 bg-black/40 hover:bg-black/60 border border-white/15 text-white px-3 py-2.5 rounded-xl text-xs font-semibold flex items-center gap-1.5 transition cursor-pointer disabled:opacity-50 disabled:cursor-not-allowed `}
+          className={`shrink-0 bg-brand-base/40 hover:bg-brand-base/60 border border-brand-glow/15 text-brand-glow px-3 py-2.5 rounded-xl text-xs font-semibold flex items-center gap-1.5 transition cursor-pointer disabled:opacity-50 disabled:cursor-not-allowed `}
         >
           <div
             className={`${generating || isWaitingInitial ? "animate-spin" : ""}`}

@@ -17,7 +17,7 @@ type FeatureCardProps = {
 const FeatureCard = ({ icon, title }: FeatureCardProps) => (
   <div className="flex flex-col items-center justify-center p-4 bg-linear-to-b from-brand-card/85 to-brand-base/90 border border-brand-border/40 rounded-2xl backdrop-blur-sm hover:border-brand/50 transition">
     <div className="text-purple-300 mb-2">{icon}</div>
-    <span className="text-xs font-medium text-white text-center leading-tight">
+    <span className="text-xs font-medium text-brand-glow text-center leading-tight">
       {title}
     </span>
   </div>
@@ -36,7 +36,7 @@ const HeroSection = ({ cardType }: HeroSectionProps) => {
       {/* Title */}
       <h1 className="mb-4 leading-tight">
         {isLogin ? (
-          <span className="block text-4xl md:text-6xl font-bold font-shoulders tracking-wider uppercase text-white">
+          <span className="block text-4xl md:text-6xl font-bold font-shoulders tracking-wider uppercase text-brand-glow">
             Welcome Back <span className="whitespace-nowrap">to the</span>{" "}
             <br />
             <span className="text-brand-hover drop-shadow-[0_0_20px_rgba(255,255,255,0.12)]">
@@ -44,7 +44,7 @@ const HeroSection = ({ cardType }: HeroSectionProps) => {
             </span>
           </span>
         ) : (
-          <span className="block text-4xl md:text-6xl font-bold font-shoulders tracking-wider uppercase text-white">
+          <span className="block text-4xl md:text-6xl font-bold font-shoulders tracking-wider uppercase text-brand-glow">
             READY TO CONTROL YOUR PC <br />
             <span className="text-brand-hover drop-shadow-[0_0_20px_rgba(255,255,255,0.12)]">
               WITH PURE INTELLIGENCE

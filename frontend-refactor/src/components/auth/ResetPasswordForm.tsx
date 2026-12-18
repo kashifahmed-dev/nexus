@@ -136,7 +136,7 @@ export const ResetPasswordForm = ({
     <form onSubmit={handleResetPassword} className="flex flex-col gap-3">
       <p className="text-xs text-purple-200/80 text-center mb-1 leading-relaxed">
         Enter the 6-digit code sent to <br />
-        <span className="text-white font-medium">{email}</span>
+        <span className="text-brand-glow font-medium">{email}</span>
         <span className="block text-[11px] text-purple-300/60 mt-1">
           (Check your spam or promotions folder if needed)
         </span>
@@ -167,7 +167,7 @@ export const ResetPasswordForm = ({
         <button
           type="button"
           onClick={() => setStep("request")}
-          className="text-purple-300 hover:text-white transition cursor-pointer"
+          className="text-purple-300 hover:text-brand-glow transition cursor-pointer"
         >
           ← Back
         </button>
@@ -176,7 +176,7 @@ export const ResetPasswordForm = ({
           type="button"
           disabled={countdown > 0 || loading}
           onClick={() => handleSendOtp()}
-          className="text-purple-300 hover:text-white disabled:text-purple-300/40 transition cursor-pointer disabled:cursor-not-allowed"
+          className="text-purple-300 hover:text-brand-glow disabled:text-purple-300/40 transition cursor-pointer disabled:cursor-not-allowed"
         >
           {countdown > 0 ? `Resend code (${countdown}s)` : "Resend code"}
         </button>

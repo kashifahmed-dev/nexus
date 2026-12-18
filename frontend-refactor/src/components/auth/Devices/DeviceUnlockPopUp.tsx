@@ -248,7 +248,7 @@ const DeviceUnlockPopUp = ({
 
   return (
     <div
-      className="fixed inset-0 z-50 flex items-center justify-center bg-black/70 px-4 backdrop-blur-sm"
+      className="fixed inset-0 z-50 flex items-center justify-center bg-brand-base/70 px-4 backdrop-blur-sm"
       onClick={() => !loading && onClose()}
       role="dialog"
       aria-modal="true"
@@ -273,7 +273,7 @@ const DeviceUnlockPopUp = ({
             <div>
               <h2
                 id="unlock-device-title"
-                className="text-base font-semibold text-white"
+                className="text-base font-semibold text-brand-glow"
               >
                 {mode === "forgot"
                   ? "Reset Device PIN"
@@ -281,7 +281,7 @@ const DeviceUnlockPopUp = ({
                     ? "Lock Device"
                     : "Unlock Device"}
               </h2>
-              <p className="text-xs text-slate-400">
+              <p className="text-xs text-brand-glow/65">
                 {mode === "forgot" ? (
                   <>
                     Verify email OTP for{" "}
@@ -314,7 +314,7 @@ const DeviceUnlockPopUp = ({
             onClick={onClose}
             disabled={loading}
             aria-label="Close modal"
-            className="flex h-8 w-8 items-center justify-center rounded-lg text-slate-400 transition hover:bg-brand-overlay/70 hover:text-white disabled:opacity-50"
+            className="flex h-8 w-8 items-center justify-center rounded-lg text-brand-glow/65 transition hover:bg-brand-overlay/70 hover:text-brand-glow disabled:opacity-50"
           >
             <IconX size={18} />
           </button>
@@ -324,14 +324,14 @@ const DeviceUnlockPopUp = ({
         {mode === "forgot" ? (
           <form onSubmit={handleResetPinSubmit} className="space-y-4">
             {forgotSuccess ? (
-              <div className="flex items-center justify-center gap-2 rounded-xl border border-emerald-500/40 bg-emerald-500/15 px-3 py-3 text-center text-xs font-medium text-emerald-200">
+              <div className="flex items-center justify-center gap-2 rounded-xl border border-status-online/40 bg-status-online/15 px-3 py-3 text-center text-xs font-medium text-status-online">
                 <IconCheck size={16} className="shrink-0" />
                 <span>{forgotSuccess}</span>
               </div>
             ) : (
               <>
                 {forgotError && (
-                  <div className="rounded-xl border border-rose-500/40 bg-rose-500/15 px-3 py-2 text-center text-xs text-rose-200">
+                  <div className="rounded-xl border border-status-offline/40 bg-status-offline/15 px-3 py-2 text-center text-xs text-status-offline">
                     {forgotError}
                   </div>
                 )}
@@ -340,7 +340,7 @@ const DeviceUnlockPopUp = ({
                   <div className="mb-1.5 flex items-center justify-between">
                     <label
                       htmlFor="forgot-pin-otp"
-                      className="text-xs font-medium text-slate-300"
+                      className="text-xs font-medium text-brand-glow/75"
                     >
                       6-Digit Email OTP
                     </label>
@@ -361,14 +361,14 @@ const DeviceUnlockPopUp = ({
                     value={otp}
                     onChange={(e) => setOtp(e.target.value.replace(/\D/g, ""))}
                     placeholder="Enter 6-digit OTP"
-                    className="w-full rounded-xl border border-brand-border/50 bg-brand-overlay/60 px-3.5 py-2.5 text-sm font-mono tracking-widest text-white outline-none transition focus:border-brand focus:ring-2 focus:ring-brand/30"
+                    className="w-full rounded-xl border border-brand-border/50 bg-brand-overlay/60 px-3.5 py-2.5 text-sm font-mono tracking-widest text-brand-glow outline-none transition focus:border-brand focus:ring-2 focus:ring-brand/30"
                   />
                 </div>
 
                 <div>
                   <label
                     htmlFor="forgot-pin-new"
-                    className="mb-1.5 block text-xs font-medium text-slate-300"
+                    className="mb-1.5 block text-xs font-medium text-brand-glow/75"
                   >
                     New 4-Digit PIN
                   </label>
@@ -380,7 +380,7 @@ const DeviceUnlockPopUp = ({
                     value={newPin}
                     onChange={(e) => setNewPin(e.target.value.replace(/\D/g, ""))}
                     placeholder="••••"
-                    className="w-full rounded-xl border border-brand-border/50 bg-brand-overlay/60 px-3.5 py-2.5 text-sm font-mono tracking-widest text-white outline-none transition focus:border-brand focus:ring-2 focus:ring-brand/30"
+                    className="w-full rounded-xl border border-brand-border/50 bg-brand-overlay/60 px-3.5 py-2.5 text-sm font-mono tracking-widest text-brand-glow outline-none transition focus:border-brand focus:ring-2 focus:ring-brand/30"
                   />
                 </div>
 
@@ -389,7 +389,7 @@ const DeviceUnlockPopUp = ({
                     type="button"
                     onClick={() => setMode("unlock")}
                     disabled={forgotLoading}
-                    className="flex-1 rounded-xl border border-brand-border/40 bg-transparent px-4 py-2.5 text-xs font-medium text-slate-300 transition hover:bg-brand-overlay/50 hover:text-white disabled:opacity-50 cursor-pointer"
+                    className="flex-1 rounded-xl border border-brand-border/40 bg-transparent px-4 py-2.5 text-xs font-medium text-brand-glow/75 transition hover:bg-brand-overlay/50 hover:text-brand-glow disabled:opacity-50 cursor-pointer"
                   >
                     Back
                   </button>
@@ -398,10 +398,10 @@ const DeviceUnlockPopUp = ({
                     disabled={
                       forgotLoading || otp.length < 6 || newPin.length !== 4
                     }
-                    className="flex flex-1 items-center justify-center gap-2 rounded-xl border border-brand/50 bg-brand/25 px-4 py-2.5 text-xs font-semibold text-white transition hover:bg-brand/40 disabled:cursor-not-allowed disabled:opacity-40 cursor-pointer"
+                    className="flex flex-1 items-center justify-center gap-2 rounded-xl border border-brand/50 bg-brand/25 px-4 py-2.5 text-xs font-semibold text-brand-glow transition hover:bg-brand/40 disabled:cursor-not-allowed disabled:opacity-40 cursor-pointer"
                   >
                     {forgotLoading && (
-                      <span className="h-3.5 w-3.5 animate-spin rounded-full border-2 border-white/30 border-t-white" />
+                      <span className="h-3.5 w-3.5 animate-spin rounded-full border-2 border-brand-glow/30 border-t-white" />
                     )}
                     <span>{forgotLoading ? "Resetting..." : "Reset PIN"}</span>
                   </button>
@@ -412,17 +412,17 @@ const DeviceUnlockPopUp = ({
         ) : (
         <form onSubmit={handleSubmit}>
           {successMsg ? (
-            <div className="mb-5 flex items-center justify-center gap-2 rounded-xl border border-emerald-500/40 bg-emerald-500/15 px-3 py-3 text-center text-xs font-medium text-emerald-200">
+            <div className="mb-5 flex items-center justify-center gap-2 rounded-xl border border-status-online/40 bg-status-online/15 px-3 py-3 text-center text-xs font-medium text-status-online">
               <IconCheck size={16} className="shrink-0" />
               <span>{successMsg}</span>
             </div>
           ) : isBlocked ? (
-            <div className="mb-4 rounded-xl border border-amber-500/40 bg-amber-500/15 px-3 py-2.5 text-center text-xs text-amber-200">
+            <div className="mb-4 rounded-xl border border-status-sudo/40 bg-status-sudo/15 px-3 py-2.5 text-center text-xs text-status-sudo">
               <div className="flex items-center justify-center gap-1.5 font-medium">
                 <IconAlertTriangle size={15} />
                 <span>Too many wrong attempts</span>
               </div>
-              <p className="mt-1 text-[11px] text-amber-200/80">
+              <p className="mt-1 text-[11px] text-status-sudo/80">
                 {secondsLeft > 0
                   ? `Try again in ${formatRetryTime(secondsLeft)}`
                   : "Please wait before trying again"}
@@ -431,10 +431,10 @@ const DeviceUnlockPopUp = ({
           ) : (
             (error ||
               (blockedData && typeof blockedData.attemptsLeft === "number")) && (
-              <div className="mb-4 rounded-xl border border-rose-500/40 bg-rose-500/15 px-3 py-2 text-center text-xs text-rose-200">
+              <div className="mb-4 rounded-xl border border-status-offline/40 bg-status-offline/15 px-3 py-2 text-center text-xs text-status-offline">
                 {error && <p>{error}</p>}
                 {blockedData && typeof blockedData.attemptsLeft === "number" && (
-                  <p className="mt-0.5 text-[11px] text-rose-200/80">
+                  <p className="mt-0.5 text-[11px] text-status-offline/80">
                     Attempts remaining: {blockedData.attemptsLeft}
                   </p>
                 )}
@@ -459,7 +459,7 @@ const DeviceUnlockPopUp = ({
                   onChange={(e) => handlePinChange(i, e.target.value)}
                   onKeyDown={(e) => handleKeyDown(i, e)}
                   aria-label={`PIN digit ${i + 1}`}
-                  className="h-14 w-12 rounded-xl border border-brand-border/50 bg-brand-overlay/60 text-center text-2xl font-bold text-white outline-none transition focus:border-brand focus:ring-2 focus:ring-brand/30 disabled:cursor-not-allowed disabled:opacity-40"
+                  className="h-14 w-12 rounded-xl border border-brand-border/50 bg-brand-overlay/60 text-center text-2xl font-bold text-brand-glow outline-none transition focus:border-brand focus:ring-2 focus:ring-brand/30 disabled:cursor-not-allowed disabled:opacity-40"
                 />
               ))}
             </div>
@@ -484,7 +484,7 @@ const DeviceUnlockPopUp = ({
                 type="button"
                 onClick={onClose}
                 disabled={loading}
-                className="flex-1 rounded-xl border border-brand-border/40 bg-transparent px-4 py-2.5 text-xs font-medium text-slate-300 transition hover:bg-brand-overlay/50 hover:text-white disabled:opacity-50 cursor-pointer"
+                className="flex-1 rounded-xl border border-brand-border/40 bg-transparent px-4 py-2.5 text-xs font-medium text-brand-glow/75 transition hover:bg-brand-overlay/50 hover:text-brand-glow disabled:opacity-50 cursor-pointer"
               >
                 Cancel
               </button>
@@ -492,14 +492,14 @@ const DeviceUnlockPopUp = ({
               <button
                 type="submit"
                 disabled={(!isLockMode && !isComplete) || inputsDisabled}
-                className={`flex flex-1 items-center justify-center gap-2 rounded-xl border px-4 py-2.5 text-xs font-semibold text-white transition disabled:cursor-not-allowed disabled:opacity-40 cursor-pointer ${
+                className={`flex flex-1 items-center justify-center gap-2 rounded-xl border px-4 py-2.5 text-xs font-semibold text-brand-glow transition disabled:cursor-not-allowed disabled:opacity-40 cursor-pointer ${
                   isLockMode
-                    ? "border-rose-500/50 bg-rose-500/25 hover:bg-rose-500/40"
+                    ? "border-status-offline/50 bg-status-offline/25 hover:bg-status-offline/40"
                     : "border-brand/50 bg-brand/25 hover:bg-brand/40"
                 }`}
               >
                 {loading && (
-                  <span className="h-3.5 w-3.5 animate-spin rounded-full border-2 border-white/30 border-t-white" />
+                  <span className="h-3.5 w-3.5 animate-spin rounded-full border-2 border-brand-glow/30 border-t-white" />
                 )}
                 <span>
                   {loading

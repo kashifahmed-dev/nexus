@@ -26,8 +26,8 @@ export const PrimaryButton = ({
 }: PrimaryButtonProps) => {
   const baseStyles =
     variant === "solid"
-      ? "w-full py-2.5 bg-purple-600 hover:bg-purple-500 text-white font-medium rounded-xl transition flex items-center justify-center gap-2 cursor-pointer disabled:opacity-50 shadow-lg shadow-purple-600/20"
-      : "w-full py-2.5 bg-black/20 hover:bg-purple-600/30 border border-white/10 text-white font-medium rounded-xl transition flex items-center justify-center gap-2 cursor-pointer disabled:opacity-50";
+      ? "w-full py-2.5 bg-purple-600 hover:bg-purple-500 text-brand-glow font-medium rounded-xl transition flex items-center justify-center gap-2 cursor-pointer disabled:opacity-50 shadow-lg shadow-purple-600/20"
+      : "w-full py-2.5 bg-brand-base/20 hover:bg-purple-600/30 border border-brand-glow/10 text-brand-glow font-medium rounded-xl transition flex items-center justify-center gap-2 cursor-pointer disabled:opacity-50";
 
   return (
     <button

@@ -37,7 +37,7 @@ const Card = ({ cardType, onToggle }: CardProps) => {
   return (
     <div className="w-full max-w-105 bg-linear-to-b from-brand-surface/95 to-brand-card/95 backdrop-blur-xl border border-brand-border/60 rounded-2xl sm:rounded-3xl p-5 sm:p-8 shadow-[0_0_50px_-15px_rgba(255,255,255,0.08)]">
       {/* Title */}
-      <h1 className="text-2xl sm:text-3xl md:text-4xl font-bold text-white text-center mb-4 sm:mb-6 tracking-wide font-shoulders">
+      <h1 className="text-2xl sm:text-3xl md:text-4xl font-bold text-brand-glow text-center mb-4 sm:mb-6 tracking-wide font-shoulders">
         {getTitle()}
       </h1>
 
@@ -45,7 +45,7 @@ const Card = ({ cardType, onToggle }: CardProps) => {
       {errorMsg && (
         <div
           role="alert"
-          className="mb-4 p-2.5 bg-red-500/15 border border-red-500/40 rounded-xl text-xs text-red-200 text-center animate-fade-in"
+          className="mb-4 p-2.5 bg-status-offline/15 border border-status-offline/40 rounded-xl text-xs text-status-offline text-center animate-fade-in"
         >
           {errorMsg}
         </div>
@@ -53,7 +53,7 @@ const Card = ({ cardType, onToggle }: CardProps) => {
       {successMsg && (
         <div
           role="status"
-          className="mb-4 p-2.5 bg-green-500/15 border border-green-500/40 rounded-xl text-xs text-green-200 text-center animate-fade-in"
+          className="mb-4 p-2.5 bg-status-online/15 border border-status-online/40 rounded-xl text-xs text-status-online text-center animate-fade-in"
         >
           {successMsg}
         </div>
