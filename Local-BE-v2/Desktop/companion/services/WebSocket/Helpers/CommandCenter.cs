@@ -76,7 +76,6 @@ public static class CommandCenter
         }
         try
         {
-            _ = ProcessHandler.SendPipeEventAsync("NOTIFICATION", new { msg = $"Ranning the tool: {action}" });
             var response = await TaskService.TryHandleTaskAsync(action, cmdNode, rawCmd);
             if (response == null)
             {
