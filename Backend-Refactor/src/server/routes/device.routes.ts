@@ -8,7 +8,9 @@ import {
   listDeviceImagesHandler,
   listDevicesHandler,
   lockDeviceHandler,
+  resetForgotPinHandler,
   revokeDeviceHandler,
+  sendForgotPinOtpHandler,
   setDevicePinHandler,
   unlockDeviceHandler,
 } from "../handlers/device.handler.js";
@@ -27,6 +29,8 @@ router.post(
 router.get("/pairing-status", userAuth, checkPairingStatusHandler);
 router.post("/pin", userAuth, setDevicePinHandler);
 router.post("/unlock-device", userAuth, unlockDeviceHandler);
+router.post("/forgot-pin/send-otp", userAuth, rateLimiter(3, 60), sendForgotPinOtpHandler);
+router.post("/forgot-pin/reset", userAuth, rateLimiter(5, 60), resetForgotPinHandler);
 router.post("/lock-device", userAuth, lockDeviceHandler);
 router.post("/settings", userAuth, changeDeviceSettingsHandler);
 router.get("/images", userAuth, listDeviceImagesHandler);

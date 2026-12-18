@@ -13,6 +13,8 @@ type EndPoints =
   | "/devices"
   | "/devices/unlock-device"
   | "/devices/lock-device"
+  | "/devices/forgot-pin/send-otp"
+  | "/devices/forgot-pin/reset"
   | "/devices/settings"
   | "/devices/get-images"
   | `/devices/images${string}`

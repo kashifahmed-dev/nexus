@@ -243,10 +243,6 @@ function MainSuspenseWrapper({ children }: { children: React.ReactNode }) {
             setUnlockError(res.msg ?? "Failed to lock device");
           }
         }}
-        onForgotPin={(device) => {
-          resetUnlockModal();
-          router.push("/devices"); // or your reset PIN route
-        }}
       />
     </>
   );

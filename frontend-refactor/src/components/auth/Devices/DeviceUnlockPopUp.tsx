@@ -4,11 +4,14 @@ import React, { useEffect, useRef, useState } from "react";
 import {
   IconAlertTriangle,
   IconCheck,
+  IconKey,
   IconLock,
   IconLockOpen,
   IconX,
 } from "@tabler/icons-react";
-import { BlockedDataType, Device } from "@/store/types/deviceStore.types";
+import { apiRequest } from "@/lib/api";
+import { useDeviceStore } from "@/store/device.store";
+import { BlockedDataType, Device, UnlockDataType } from "@/store/types/deviceStore.types";
 
 export interface DeviceUnlockPopUpProps {
   open: boolean;
@@ -44,9 +47,16 @@ const DeviceUnlockPopUp = ({
 }: DeviceUnlockPopUpProps) => {
   const [pin, setPin] = useState(["", "", "", ""]);
   const [secondsLeft, setSecondsLeft] = useState(0);
+  const [mode, setMode] = useState<"unlock" | "forgot">("unlock");
+  const [otp, setOtp] = useState("");
+  const [newPin, setNewPin] = useState("");
+  const [forgotLoading, setForgotLoading] = useState(false);
+  const [forgotError, setForgotError] = useState<string | null>(null);
+  const [forgotSuccess, setForgotSuccess] = useState<string | null>(null);
+  const [otpCooldown, setOtpCooldown] = useState(0);
   const inputRefs = useRef<Array<HTMLInputElement | null>>([]);
 
-  const isLockMode = Boolean(device?.isUnlocked && onLock && !successMsg);
+  const isLockMode = Boolean(device?.isUnlocked && onLock && !successMsg && mode === "unlock");
 
   useEffect(() => {
     if (blockedData?.blocked) {
@@ -74,6 +84,12 @@ const DeviceUnlockPopUp = ({
   useEffect(() => {
     if (!open) {
       setPin(["", "", "", ""]);
+      setMode("unlock");
+      setOtp("");
+      setNewPin("");
+      setForgotError(null);
+      setForgotSuccess(null);
+      setOtpCooldown(0);
       return;
     }
 
@@ -81,13 +97,19 @@ const DeviceUnlockPopUp = ({
       setPin(["", "", "", ""]);
     }
 
-    if (!isBlocked && !isLockMode && !successMsg) {
+    if (mode === "unlock" && !isBlocked && !isLockMode && !successMsg) {
       const timer = setTimeout(() => {
         inputRefs.current[0]?.focus();
       }, 50);
       return () => clearTimeout(timer);
     }
-  }, [open, device?.id, isBlocked, isLockMode, error, successMsg]);
+  }, [open, device?.id, isBlocked, isLockMode, error, successMsg, mode]);
+
+  useEffect(() => {
+    if (otpCooldown <= 0) return;
+    const t = setInterval(() => setOtpCooldown((c) => c - 1), 1000);
+    return () => clearInterval(t);
+  }, [otpCooldown]);
 
   useEffect(() => {
     if (!open) return;
@@ -164,6 +186,66 @@ const DeviceUnlockPopUp = ({
     await onUnlock(pin.join(""), device);
   };
 
+  const sendResetOtp = async () => {
+    if (forgotLoading || otpCooldown > 0) return;
+    setForgotLoading(true);
+    setForgotError(null);
+    const res = await apiRequest<{ retryAfterSeconds?: number; retryAfter?: number }>(
+      "/devices/forgot-pin/send-otp",
+      { method: "POST" },
+    );
+    setForgotLoading(false);
+
+    if (res.success) {
+      setOtpCooldown(res.data?.retryAfterSeconds ?? 60);
+    } else {
+      if (res.data?.retryAfterSeconds || res.data?.retryAfter) {
+        setOtpCooldown(res.data.retryAfterSeconds ?? res.data.retryAfter ?? 60);
+      }
+      setForgotError(res.msg || "Failed to send OTP.");
+    }
+  };
+
+  const handleEnterForgotMode = async () => {
+    if (onForgotPin && device) onForgotPin(device);
+    setMode("forgot");
+    setForgotError(null);
+    setForgotSuccess(null);
+    await sendResetOtp();
+  };
+
+  const handleResetPinSubmit = async (e: React.FormEvent) => {
+    e.preventDefault();
+    if (forgotLoading || otp.trim().length < 6 || newPin.trim().length !== 4) {
+      return;
+    }
+    setForgotLoading(true);
+    setForgotError(null);
+
+    const res = await apiRequest<UnlockDataType>("/devices/forgot-pin/reset", {
+      method: "POST",
+      body: {
+        deviceId: device.id,
+        otp: otp.trim(),
+        newPin: newPin.trim(),
+      },
+    });
+    setForgotLoading(false);
+
+    if (res.success) {
+      useDeviceStore.getState().updateDeviceStatus(device.id, {
+        isUnlocked: true,
+        unlockedUntil: res.data?.expiresAt ?? null,
+      });
+      setForgotSuccess(res.msg || "Device PIN reset & unlocked!");
+      setTimeout(() => {
+        onClose();
+      }, 1500);
+    } else {
+      setForgotError(res.msg || "Failed to reset device PIN.");
+    }
+  };
+
   return (
     <div
       className="fixed inset-0 z-50 flex items-center justify-center bg-black/70 px-4 backdrop-blur-sm"
@@ -180,7 +262,9 @@ const DeviceUnlockPopUp = ({
         <div className="mb-5 flex items-start justify-between gap-3">
           <div className="flex items-center gap-3">
             <div className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl border border-brand-border/50 bg-brand-overlay text-brand-glow">
-              {isLockMode ? (
+              {mode === "forgot" ? (
+                <IconKey size={20} stroke={1.8} />
+              ) : isLockMode ? (
                 <IconLockOpen size={20} stroke={1.8} />
               ) : (
                 <IconLock size={20} stroke={1.8} />
@@ -191,10 +275,21 @@ const DeviceUnlockPopUp = ({
                 id="unlock-device-title"
                 className="text-base font-semibold text-white"
               >
-                {isLockMode ? "Lock Device" : "Unlock Device"}
+                {mode === "forgot"
+                  ? "Reset Device PIN"
+                  : isLockMode
+                    ? "Lock Device"
+                    : "Unlock Device"}
               </h2>
               <p className="text-xs text-slate-400">
-                {isLockMode ? (
+                {mode === "forgot" ? (
+                  <>
+                    Verify email OTP for{" "}
+                    <span className="font-medium text-brand-glow">
+                      {displayName}
+                    </span>
+                  </>
+                ) : isLockMode ? (
                   <>
                     Lock{" "}
                     <span className="font-medium text-brand-glow">
@@ -226,6 +321,95 @@ const DeviceUnlockPopUp = ({
         </div>
 
         {/* Form */}
+        {mode === "forgot" ? (
+          <form onSubmit={handleResetPinSubmit} className="space-y-4">
+            {forgotSuccess ? (
+              <div className="flex items-center justify-center gap-2 rounded-xl border border-emerald-500/40 bg-emerald-500/15 px-3 py-3 text-center text-xs font-medium text-emerald-200">
+                <IconCheck size={16} className="shrink-0" />
+                <span>{forgotSuccess}</span>
+              </div>
+            ) : (
+              <>
+                {forgotError && (
+                  <div className="rounded-xl border border-rose-500/40 bg-rose-500/15 px-3 py-2 text-center text-xs text-rose-200">
+                    {forgotError}
+                  </div>
+                )}
+
+                <div>
+                  <div className="mb-1.5 flex items-center justify-between">
+                    <label
+                      htmlFor="forgot-pin-otp"
+                      className="text-xs font-medium text-slate-300"
+                    >
+                      6-Digit Email OTP
+                    </label>
+                    <button
+                      type="button"
+                      onClick={sendResetOtp}
+                      disabled={forgotLoading || otpCooldown > 0}
+                      className="text-[11px] font-medium text-brand-glow hover:underline disabled:opacity-50 cursor-pointer"
+                    >
+                      {otpCooldown > 0 ? `Resend in ${otpCooldown}s` : "Resend OTP"}
+                    </button>
+                  </div>
+                  <input
+                    id="forgot-pin-otp"
+                    type="text"
+                    inputMode="numeric"
+                    maxLength={6}
+                    value={otp}
+                    onChange={(e) => setOtp(e.target.value.replace(/\D/g, ""))}
+                    placeholder="Enter 6-digit OTP"
+                    className="w-full rounded-xl border border-brand-border/50 bg-brand-overlay/60 px-3.5 py-2.5 text-sm font-mono tracking-widest text-white outline-none transition focus:border-brand focus:ring-2 focus:ring-brand/30"
+                  />
+                </div>
+
+                <div>
+                  <label
+                    htmlFor="forgot-pin-new"
+                    className="mb-1.5 block text-xs font-medium text-slate-300"
+                  >
+                    New 4-Digit PIN
+                  </label>
+                  <input
+                    id="forgot-pin-new"
+                    type="password"
+                    inputMode="numeric"
+                    maxLength={4}
+                    value={newPin}
+                    onChange={(e) => setNewPin(e.target.value.replace(/\D/g, ""))}
+                    placeholder="••••"
+                    className="w-full rounded-xl border border-brand-border/50 bg-brand-overlay/60 px-3.5 py-2.5 text-sm font-mono tracking-widest text-white outline-none transition focus:border-brand focus:ring-2 focus:ring-brand/30"
+                  />
+                </div>
+
+                <div className="flex items-center gap-2.5 pt-1">
+                  <button
+                    type="button"
+                    onClick={() => setMode("unlock")}
+                    disabled={forgotLoading}
+                    className="flex-1 rounded-xl border border-brand-border/40 bg-transparent px-4 py-2.5 text-xs font-medium text-slate-300 transition hover:bg-brand-overlay/50 hover:text-white disabled:opacity-50 cursor-pointer"
+                  >
+                    Back
+                  </button>
+                  <button
+                    type="submit"
+                    disabled={
+                      forgotLoading || otp.length < 6 || newPin.length !== 4
+                    }
+                    className="flex flex-1 items-center justify-center gap-2 rounded-xl border border-brand/50 bg-brand/25 px-4 py-2.5 text-xs font-semibold text-white transition hover:bg-brand/40 disabled:cursor-not-allowed disabled:opacity-40 cursor-pointer"
+                  >
+                    {forgotLoading && (
+                      <span className="h-3.5 w-3.5 animate-spin rounded-full border-2 border-white/30 border-t-white" />
+                    )}
+                    <span>{forgotLoading ? "Resetting..." : "Reset PIN"}</span>
+                  </button>
+                </div>
+              </>
+            )}
+          </form>
+        ) : (
         <form onSubmit={handleSubmit}>
           {successMsg ? (
             <div className="mb-5 flex items-center justify-center gap-2 rounded-xl border border-emerald-500/40 bg-emerald-500/15 px-3 py-3 text-center text-xs font-medium text-emerald-200">
@@ -281,11 +465,11 @@ const DeviceUnlockPopUp = ({
             </div>
           )}
 
-          {!isLockMode && !successMsg && blockedData?.showForgotPin && onForgotPin && (
+          {!isLockMode && !successMsg && (
             <div className="mb-4 text-center">
               <button
                 type="button"
-                onClick={() => onForgotPin(device)}
+                onClick={handleEnterForgotMode}
                 className="text-xs font-medium text-brand-glow underline-offset-4 hover:underline cursor-pointer"
               >
                 Forgot PIN?
@@ -332,6 +516,7 @@ const DeviceUnlockPopUp = ({
             </div>
           )}
         </form>
+        )}
       </div>
     </div>
   );

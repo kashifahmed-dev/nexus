@@ -19,6 +19,7 @@ import {
   UnlockDeviceSudo,
 } from "../../services/auth/sudo.service.js";
 import { ValidTools } from "../../AI/Tools/main.tool.js";
+import { SendOTPEmail, ValidateOTP } from "../../services/auth/email.service.js";
 
 export const checkPairingStatusHandler = async (
   req: AuthRequest,
@@ -192,6 +193,77 @@ export const lockDeviceHandler = async (req: AuthRequest, res: Response) => {
   const lockResponse = await LockDeviceSudo(req.userId!, device.id);
   const isError = !lockResponse.success || !lockResponse.data;
   return normalResponse(res, isError ? 400 : 200, lockResponse);
+};
+
+export const sendForgotPinOtpHandler = async (
+  req: AuthRequest,
+  res: Response,
+) => {
+  const user = await prisma.user.findUnique({
+    where: { id: req.userId! },
+    select: { email: true },
+  });
+  if (!user?.email) {
+    return normalResponse(res, 404, {
+      success: false,
+      msg: "User account email not found.",
+      data: null,
+    });
+  }
+
+  const result = await SendOTPEmail(user.email, "reset");
+  return normalResponse(res, result.success ? 200 : 400, result);
+};
+
+export const resetForgotPinHandler = async (
+  req: AuthRequest,
+  res: Response,
+) => {
+  const { deviceId, otp, newPin } = req.body;
+  if (!deviceId || !otp || !newPin || String(newPin).length !== 4) {
+    return normalResponse(res, 400, {
+      success: false,
+      msg: "Device ID, 6-digit OTP, and valid 4-digit PIN are required!",
+      data: null,
+    });
+  }
+
+  const user = await prisma.user.findUnique({
+    where: { id: req.userId! },
+    select: { email: true },
+  });
+  if (!user?.email) {
+    return normalResponse(res, 404, {
+      success: false,
+      msg: "User account email not found.",
+      data: null,
+    });
+  }
+
+  const otpCheck = await ValidateOTP(user.email, String(otp));
+  if (!otpCheck.success) {
+    return normalResponse(res, 400, otpCheck);
+  }
+
+  const resetResult = await ResetDeviceSecret(
+    deviceId,
+    req.userId!,
+    String(newPin),
+  );
+  if (!resetResult.success) {
+    return normalResponse(res, 400, resetResult);
+  }
+
+  await ClearDeviceRedisState(req.userId!, deviceId);
+  const unlockResponse = await UnlockDeviceSudo(
+    req.userId!,
+    deviceId,
+    String(newPin),
+  );
+  return normalResponse(res, unlockResponse.success ? 200 : 400, {
+    ...unlockResponse,
+    msg: "Device PIN reset and unlocked successfully!",
+  });
 };
 
 export const revokeDeviceHandler = async (req: AuthRequest, res: Response) => {
