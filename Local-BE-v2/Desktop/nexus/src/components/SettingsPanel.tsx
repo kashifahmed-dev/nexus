@@ -1,7 +1,7 @@
-import React, { useEffect, useState } from "react";
-import { Info } from "lucide-react";
-import { NexusSettings } from "../Types";
-import { useNexusStore } from "../store/useNexusStore";
+import React, { useEffect, useState } from 'react';
+import { Info } from 'lucide-react';
+import { NexusSettings } from '../Types';
+import { useNexusStore } from '../store/useNexusStore';
 
 type SettingsType = {
   id: keyof NexusSettings;
@@ -35,7 +35,7 @@ const SettingsPanel = () => {
         setMinimizeToTray(loaded.minimizeToTray);
         setAutoUpdate(loaded.autoUpdate);
       } catch (err) {
-        console.warn("Failed to load settings:", err);
+        console.warn('Failed to load settings:', err);
       }
     };
     void initSettings();
@@ -62,47 +62,49 @@ const SettingsPanel = () => {
 
   const settings: SettingsType[] = [
     {
-      id: "autoStart",
-      label: "Launch on startup",
-      description: "Start Nexus Desktop automatically when signing in to Windows",
+      id: 'autoStart',
+      label: 'Launch on startup',
+      description:
+        'Start Nexus Desktop automatically when signing in to Windows',
       value: autoStart,
-      toggle: () => toggleSetting("autoStart"),
+      toggle: () => toggleSetting('autoStart'),
     },
     {
-      id: "startMinimized",
-      label: "Start Minimized",
+      id: 'startMinimized',
+      label: 'Start Minimized',
       description: autoStart
-        ? "Keep window tucked into the system tray on Windows login"
-        : "Enable Launch on startup to configure login tray mode",
+        ? 'Keep window tucked into the system tray on Windows login'
+        : 'Enable Launch on startup to configure login tray mode',
       value: startMinimized,
       disabled: !autoStart,
       nested: true,
-      toggle: () => toggleSetting("startMinimized"),
+      toggle: () => toggleSetting('startMinimized'),
     },
     {
-      id: "minimizeToTray",
-      label: "Minimize to tray",
-      description: "Keep Nexus running in the tray instead of quitting on close",
+      id: 'minimizeToTray',
+      label: 'Minimize to tray',
+      description:
+        'Keep Nexus running in the tray instead of quitting on close',
       value: minimizeToTray,
-      toggle: () => toggleSetting("minimizeToTray"),
+      toggle: () => toggleSetting('minimizeToTray'),
     },
     {
-      id: "autoUpdate",
-      label: "Auto Update",
-      description: "Automatically download companion updates when available",
+      id: 'autoUpdate',
+      label: 'Auto Update',
+      description: 'Automatically download companion updates when available',
       value: autoUpdate,
-      toggle: () => toggleSetting("autoUpdate"),
+      toggle: () => toggleSetting('autoUpdate'),
     },
   ];
 
   const privilegeLabel = !isConnected
-    ? "Agent Offline"
+    ? 'Agent Offline'
     : isAdmin
-      ? "Administrator"
-      : "Standard User";
+      ? 'Administrator'
+      : 'Standard User';
 
   return (
-    <div className="flex flex-col w-full max-w-xl mx-auto select-none">
+    <div className="nx-page flex flex-col w-full max-w-xl mx-auto select-none">
       {/* ── Panel Header ── */}
       <div className="mb-5">
         <h1 className="text-base font-semibold text-white tracking-tight">
@@ -122,9 +124,9 @@ const SettingsPanel = () => {
         {settings.map((s) => (
           <div
             key={s.id}
-            className={`flex items-center justify-between py-3.5 gap-4 transition-opacity duration-200 ${
-              s.nested ? "pl-4 ml-1 border-l-2 border-brand/30" : ""
-            } ${s.disabled ? "opacity-45" : ""}`}
+            className={`nx-control-row flex items-center justify-between py-3.5 gap-4 transition-opacity duration-200 ${
+              s.nested ? 'pl-4 ml-1 border-l-2 border-brand/30' : ''
+            } ${s.disabled ? 'opacity-45' : ''}`}
           >
             <div className="min-w-0">
               <p className="text-sm font-medium text-zinc-100">{s.label}</p>
@@ -138,19 +140,21 @@ const SettingsPanel = () => {
               disabled={s.disabled}
               title={s.value ? `Disable ${s.label}` : `Enable ${s.label}`}
               onClick={s.toggle}
-              className={`relative inline-flex h-6 w-11 shrink-0 rounded-full
+              className={`nx-switch relative inline-flex h-6 w-11 shrink-0 rounded-full
                 transition-colors duration-200
                 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand-hover ${
-                  s.disabled ? "opacity-50 cursor-not-allowed" : "cursor-pointer"
+                  s.disabled
+                    ? 'opacity-50 cursor-not-allowed'
+                    : 'cursor-pointer'
                 } ${
-                  s.value ? "bg-brand shadow-[0_0_12px_rgba(168,85,247,0.35)]" : "bg-zinc-700/80"
+                  s.value
+                    ? 'bg-brand shadow-[0_0_12px_rgba(168,85,247,0.35)]'
+                    : 'bg-zinc-700/80'
                 }`}
             >
               <span
-                className={`inline-block h-5 w-5 mt-0.5 rounded-full bg-white
-                  shadow-sm transition-transform duration-200 ${
-                    s.value ? "translate-x-5" : "translate-x-0.5"
-                  }`}
+                className={`nx-switch-thumb inline-block h-[18px] w-[18px] my-auto rounded-full bg-white
+                  shadow-sm transition-transform duration-200 `}
               />
             </button>
           </div>
@@ -168,11 +172,14 @@ const SettingsPanel = () => {
         </div>
         <div className="space-y-2">
           {[
-            { label: "Version", value: "v3.1.0" },
-            { label: "Target", value: "Windows x64" },
-            { label: "Privilege", value: privilegeLabel },
+            { label: 'Version', value: 'v3.1.0' },
+            { label: 'Target', value: 'Windows x64' },
+            { label: 'Privilege', value: privilegeLabel },
           ].map(({ label, value }) => (
-            <div key={label} className="flex items-center justify-between text-xs">
+            <div
+              key={label}
+              className="flex items-center justify-between text-xs"
+            >
               <span className="text-zinc-500">{label}</span>
               <span className="font-mono text-zinc-200">{value}</span>
             </div>

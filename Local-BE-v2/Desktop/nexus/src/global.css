@@ -1,0 +1,215 @@
+@import 'tailwindcss';
+@theme {
+  --color-brand-base: #050505;
+  --color-brand-surface: #0d0d0d;
+  --color-brand-card: #141414;
+  --color-brand-overlay: #1c1c1c;
+  --color-brand-border: #2b2b2b;
+  --color-brand: #e5e5e5;
+  --color-brand-hover: #fff;
+  --color-brand-glow: #f5f5f5;
+  --color-status-online: #34d399;
+  --color-status-offline: #f87171;
+  --color-status-sudo: #fbbf24;
+}
+:root {
+  color-scheme: dark;
+  --nx-bg: #050505;
+  --nx-sidebar: #0d0d0d;
+  --nx-surface: #0d0d0d;
+  --nx-card: #141414;
+  --nx-border: #2b2b2b;
+  --nx-line: rgba(255, 255, 255, 0.075);
+  --nx-text: #e5e5e5;
+  --nx-muted: #a3a3a3;
+  font-family:
+    Inter,
+    -apple-system,
+    BlinkMacSystemFont,
+    'Segoe UI',
+    sans-serif;
+  background: var(--nx-bg);
+  color: var(--nx-text);
+  font-synthesis: none;
+  text-rendering: optimizeLegibility;
+  -webkit-font-smoothing: antialiased;
+}
+* {
+  box-sizing: border-box;
+}
+html,
+body,
+#root {
+  width: 100%;
+  min-width: 0;
+  min-height: 100%;
+  margin: 0;
+}
+body {
+  min-height: 100vh;
+  overflow: hidden;
+  background: var(--nx-bg);
+  color: var(--nx-text);
+}
+button,
+input {
+  font: inherit;
+}
+button:focus-visible,
+input:focus-visible {
+  outline: 2px solid rgba(229, 229, 229, 0.7);
+  outline-offset: 2px;
+}
+::selection {
+  background: rgba(229, 229, 229, 0.2);
+  color: #fff;
+}
+::-webkit-scrollbar {
+  width: 6px;
+  height: 6px;
+}
+::-webkit-scrollbar-track {
+  background: transparent;
+}
+::-webkit-scrollbar-thumb {
+  background: rgba(255, 255, 255, 0.18);
+  border-radius: 999px;
+}
+::-webkit-scrollbar-thumb:hover {
+  background: rgba(255, 255, 255, 0.32);
+}
+progress {
+  appearance: none;
+  -webkit-appearance: none;
+}
+progress::-webkit-progress-bar {
+  background: rgba(255, 255, 255, 0.08);
+  border-radius: 999px;
+}
+progress::-webkit-progress-value,
+progress::-moz-progress-bar {
+  background: #e5e5e5;
+  border-radius: 999px;
+}
+
+.nx-brand-mark {
+  display: contents;
+}
+.nx-brand-mark img {
+  width: 27px;
+  height: 27px;
+  object-fit: contain;
+}
+.nx-page {
+  width: 100%;
+  max-width: 850px;
+  margin-inline: auto;
+}
+.nx-control-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 18px;
+  min-height: 64px;
+}
+.nx-control-row > :first-child {
+  min-width: 0;
+}
+.nx-control-row button[role='switch'] {
+  flex: 0 0 42px;
+  align-self: center;
+}
+.nx-cloud-state {
+  display: flex;
+  align-items: center;
+  gap: 9px;
+  min-height: 24px;
+}
+.nx-statusbar {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+}
+@media (max-width: 700px) {
+}
+@media (prefers-reduced-motion: reduce) {
+  *,
+  *::before,
+  *::after {
+    animation-duration: 0.01ms !important;
+    transition-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+  }
+}
+
+/* Consistent inset toggle geometry for all Electron settings. */
+.nx-switch[role='switch'] {
+  box-sizing: border-box !important;
+  width: 44px !important;
+  min-width: 44px !important;
+  height: 24px !important;
+  min-height: 24px !important;
+  padding: 2px !important;
+  display: inline-flex !important;
+  align-items: center !important;
+  justify-content: flex-start !important;
+  overflow: hidden !important;
+  border: 1px solid #414141 !important;
+  border-radius: 999px !important;
+  background: #262626 !important;
+  box-shadow: none !important;
+  transform: none !important;
+}
+.nx-switch[role='switch'][aria-checked='true'] {
+  border-color: #e5e5e5 !important;
+  background: #e5e5e5 !important;
+}
+.nx-switch[role='switch'] > .nx-switch-thumb {
+  box-sizing: border-box !important;
+  display: block !important;
+  flex: 0 0 18px !important;
+  width: 18px !important;
+  min-width: 18px !important;
+  height: 18px !important;
+  margin: 0 !important;
+  border: 0 !important;
+  border-radius: 50% !important;
+  background: #e5e5e5 !important;
+  box-shadow: 0 1px 2px rgba(0, 0, 0, 0.22) !important;
+  transform: translateX(0) !important;
+  transition:
+    transform 0.18s ease,
+    background 0.18s ease !important;
+}
+.nx-switch[role='switch'][aria-checked='true'] > .nx-switch-thumb {
+  background: #090909 !important;
+  transform: translateX(18px) !important;
+}
+.nx-switch[role='switch']:disabled {
+  cursor: not-allowed;
+  opacity: 0.48;
+}
+
+/* Match the frontend's restrained monochrome device-setup atmosphere. */
+.nx-app-backdrop {
+  isolation: isolate;
+  background:
+    radial-gradient(
+      ellipse at 50% 0%,
+      rgba(255, 255, 255, 0.075),
+      transparent 52%
+    ),
+    var(--nx-bg) !important;
+}
+.nx-app-backdrop::before {
+  position: absolute;
+  z-index: -1;
+  inset: 0;
+  background-image:
+    linear-gradient(rgba(255, 255, 255, 0.025) 1px, transparent 1px),
+    linear-gradient(90deg, rgba(255, 255, 255, 0.025) 1px, transparent 1px);
+  background-size: 42px 42px;
+  content: '';
+  pointer-events: none;
+  mask-image: linear-gradient(to bottom, #000, transparent 85%);
+}

@@ -33,11 +33,11 @@ const Sidebar = ({ activeTab, onTabChange }: SidebarProps) => {
         : "bg-amber-400";
 
   return (
-    <aside className="flex flex-col w-52 h-full           bg-[radial-gradient(ellipse_80%_50%_at_20%_-10%,rgba(168,85,247,0.14),transparent),radial-gradient(ellipse_60%_50%_at_90%_100%,rgba(91,33,182,0.10),transparent)] border-r border-white/[0.07] p-3.5 shrink-0 select-none">
+    <aside className="flex flex-col w-52 h-full border-r border-white/[0.07] p-3.5 shrink-0 select-none">
       {/* ── Brand Header ── */}
       <div className="flex items-center justify-between gap-2 pb-4 mb-4 border-b border-white/[0.06]">
         <div className="flex items-center gap-2.5 min-w-0">
-          <div className="w-9 h-9  border-white/[0.08] flex items-center justify-center shrink-0">
+          <div className="nx-brand-mark shrink-0">
             <img
               src={nexusLogo}
               alt="Nexus Logo"

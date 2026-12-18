@@ -1,6 +1,6 @@
-import React, { useState } from "react";
-import { Laptop, ArrowRight, Loader2, AlertCircle, Play } from "lucide-react";
-import { useNexusStore } from "../store/useNexusStore";
+import React, { useState } from 'react';
+import { Laptop, ArrowRight, Loader2, AlertCircle, Play } from 'lucide-react';
+import { useNexusStore } from '../store/useNexusStore';
 
 const DeviceUnpaired = () => {
   const deviceName = useNexusStore((state) => state.deviceName);
@@ -9,19 +9,20 @@ const DeviceUnpaired = () => {
   const isStartingAgent = useNexusStore((state) => state.isStartingAgent);
   const startAgent = useNexusStore((state) => state.startAgent);
 
-  const [code, setCode] = useState("");
+  const [code, setCode] = useState('');
   const [isSubmitting, setIsSubmitting] = useState(false);
   const [error, setError] = useState<string | null>(null);
 
-  const canPair = isConnected && isCloudConnected && !isSubmitting && Boolean(code.trim());
+  const canPair =
+    isConnected && isCloudConnected && !isSubmitting && Boolean(code.trim());
 
   const handlePair = async (e?: React.FormEvent) => {
     if (e) e.preventDefault();
     if (!isConnected || !isCloudConnected) return;
 
-    const cleanCode = code.trim().toUpperCase().replace(/^NX-/i, "");
+    const cleanCode = code.trim().toUpperCase().replace(/^NX-/i, '');
     if (!cleanCode) {
-      setError("Please enter the 6-digit code");
+      setError('Please enter the 6-digit code');
       return;
     }
 
@@ -30,15 +31,16 @@ const DeviceUnpaired = () => {
 
     try {
       const result = await window.nexusAPI?.pairWithCode?.(cleanCode);
-      const res = typeof result === "string" ? JSON.parse(result) : result;
+      const res = typeof result === 'string' ? JSON.parse(result) : result;
       if (res?.success) {
         await useNexusStore.getState().fetchCode();
       } else {
-        setError(res?.message || "Invalid or expired pairing code");
-        setCode("");
+        setError(res?.message || 'Invalid or expired pairing code');
+        setCode('');
       }
     } catch (err: unknown) {
-      const msg = err instanceof Error ? err.message : "Failed to connect to agent";
+      const msg =
+        err instanceof Error ? err.message : 'Failed to connect to agent';
       setError(msg);
     } finally {
       setIsSubmitting(false);
@@ -46,7 +48,7 @@ const DeviceUnpaired = () => {
   };
 
   return (
-    <div className="flex flex-col w-full max-w-xl mx-auto select-none">
+    <div className="nx-page flex flex-col w-full max-w-xl mx-auto select-none">
       {/* ── Section Header ── */}
       <div className="mb-5">
         <h1 className="text-base font-semibold text-white tracking-tight">
@@ -76,14 +78,14 @@ const DeviceUnpaired = () => {
 
             <div className="flex flex-col min-w-0">
               <p className="text-sm font-semibold text-white truncate">
-                {deviceName || "Nexus Desktop"}
+                {deviceName || 'Nexus Desktop'}
               </p>
               <p className="text-[11px] font-mono text-zinc-400 truncate">
                 {!isConnected
-                  ? "Starting background companion agent..."
+                  ? 'Starting background companion agent...'
                   : !isCloudConnected
-                    ? "Connecting to Nexus Cloud..."
-                    : "Ready to link with your account"}
+                    ? 'Connecting to Nexus Cloud...'
+                    : 'Ready to link with your account'}
               </p>
             </div>
           </div>
