@@ -124,19 +124,19 @@ export default function McpPage() {
   };
 
   return (
-    <div className="flex-1 overflow-y-auto bg-brand-base px-4 py-8 text-white sm:px-6 lg:px-8">
+    <div className="flex-1 overflow-y-auto bg-brand-base px-4 py-8 text-brand-glow sm:px-6 lg:px-8">
       <div className="mx-auto flex max-w-4xl flex-col gap-6">
         {/* Header */}
         <div className="flex flex-wrap items-center justify-between gap-4">
           <div className="flex items-center gap-3">
-            <div className="flex h-11 w-11 shrink-0 items-center justify-center rounded-xl border border-brand/40 bg-brand/15 text-brand-glow shadow-[0_0_20px_rgba(167,139,250,0.15)]">
+            <div className="flex h-11 w-11 shrink-0 items-center justify-center rounded-xl border border-brand/40 bg-brand/15 text-brand-glow ">
               <IconPlugConnected className="h-5 w-5 shrink-0" stroke={1.8} />
             </div>
             <div>
-              <h1 className="text-xl font-bold tracking-tight text-white">
+              <h1 className="text-xl font-bold tracking-tight text-brand-glow">
                 Universal Agent MCP Connection
               </h1>
-              <p className="text-xs text-zinc-400">
+              <p className="text-xs text-brand-glow/65">
                 Connect Claude Desktop, Cursor, VS Code, or Antigravity to your
                 paired PCs.
               </p>
@@ -152,25 +152,25 @@ export default function McpPage() {
         </div>
 
         {error && (
-          <div className="rounded-xl border border-rose-500/30 bg-rose-500/10 px-4 py-3 text-xs text-rose-300">
+          <div className="rounded-xl border border-status-offline/30 bg-status-offline/10 px-4 py-3 text-xs text-status-offline">
             {error}
           </div>
         )}
 
         {/* Main Glass Card */}
-        <section className="rounded-2xl border border-brand-border/40 bg-brand-surface/70 p-5 shadow-[0_8px_30px_rgba(0,0,0,0.5)] backdrop-blur-xl space-y-5">
+        <section className="rounded-2xl border border-brand-border/40 bg-brand-surface/70 p-5  backdrop-blur-xl space-y-5">
           <div className="flex items-center gap-2">
             <IconSparkles
               className="h-4 w-4 shrink-0 text-brand-hover"
               stroke={1.8}
             />
-            <h2 className="text-sm font-semibold text-white">
+            <h2 className="text-sm font-semibold text-brand-glow">
               Your Universal MCP Endpoint
             </h2>
           </div>
 
           {loading ? (
-            <div className="rounded-xl border border-brand-border/30 bg-brand-base/60 py-8 text-center text-xs font-semibold text-zinc-400 animate-pulse">
+            <div className="rounded-xl border border-brand-border/30 bg-brand-base/60 py-8 text-center text-xs font-semibold text-brand-glow/65 animate-pulse">
               Preparing your encrypted MCP endpoint...
             </div>
           ) : (
@@ -186,7 +186,7 @@ export default function McpPage() {
                   disabled={refreshing}
                   title="Refresh MCP token"
                   aria-label="Refresh MCP token"
-                  className="inline-flex items-center gap-1.5 rounded-xl border border-brand-border/50 bg-brand-card px-3.5 py-2.5 text-xs font-semibold text-zinc-200 transition-all duration-150 hover:border-brand/50 hover:bg-brand-overlay hover:text-white active:scale-95 disabled:opacity-50 cursor-pointer"
+                  className="inline-flex items-center gap-1.5 rounded-xl border border-brand-border/50 bg-brand-card px-3.5 py-2.5 text-xs font-semibold text-brand-glow/90 transition-all duration-150 hover:border-brand/50 hover:bg-brand-overlay hover:text-brand-glow active:scale-95 disabled:opacity-50 cursor-pointer"
                 >
                   <IconRefresh
                     className={`h-3.5 w-3.5 shrink-0 ${refreshing ? "animate-spin" : ""}`}
@@ -200,7 +200,7 @@ export default function McpPage() {
                   disabled={!mcpData?.token}
                   title="Copy Universal MCP URL"
                   aria-label="Copy Universal MCP URL"
-                  className="inline-flex items-center gap-1.5 rounded-xl bg-brand px-3.5 py-2.5 text-xs font-semibold text-white transition-all duration-150 hover:bg-brand-hover hover:text-brand-base active:scale-95 disabled:opacity-50 cursor-pointer"
+                  className="inline-flex items-center gap-1.5 rounded-xl bg-brand px-3.5 py-2.5 text-xs text-brand-base font-semibold transition-all duration-150 hover:bg-brand-hover  active:scale-95 disabled:opacity-50 cursor-pointer"
                 >
                   {copiedType === "url" ? (
                     <>
@@ -236,8 +236,8 @@ export default function McpPage() {
                   aria-pressed={activeTab === tab.id}
                   className={`rounded-lg border px-3 py-1.5 text-xs font-medium transition-all duration-150 cursor-pointer ${
                     activeTab === tab.id
-                      ? "border-brand/50 bg-brand/20 text-white"
-                      : "border-brand-border/30 bg-brand-base/40 text-zinc-400 hover:text-zinc-200"
+                      ? "border-brand/50 bg-brand/20 text-brand-glow"
+                      : "border-brand-border/30 bg-brand-base/40 text-brand-glow/65 hover:text-brand-glow/90"
                   }`}
                 >
                   {tab.label}
@@ -252,34 +252,34 @@ export default function McpPage() {
                 disabled={!mcpData?.token}
                 title="Copy JSON config"
                 aria-label="Copy JSON config"
-                className="absolute right-3 top-3 flex h-8 w-8 items-center justify-center rounded-lg border border-brand-border/40 bg-brand-surface/80 text-zinc-400 transition-all hover:border-brand/50 hover:text-brand-hover active:scale-95 cursor-pointer"
+                className="absolute right-3 top-3 flex h-8 w-8 items-center justify-center rounded-lg border border-brand-border/40 bg-brand-surface/80 text-brand-glow/65 transition-all hover:border-brand/50 hover:text-brand-hover active:scale-95 cursor-pointer"
               >
                 {copiedType === "config" ? (
-                  <IconCheck className="h-4 w-4 shrink-0 text-emerald-400" />
+                  <IconCheck className="h-4 w-4 shrink-0 text-status-online" />
                 ) : (
                   <IconCopy className="h-4 w-4 shrink-0" />
                 )}
               </button>
-              <pre className="overflow-x-auto pr-10 font-mono text-xs leading-relaxed text-zinc-200">
+              <pre className="overflow-x-auto pr-10 font-mono text-xs leading-relaxed text-brand-glow/90">
                 {configSnippet}
               </pre>
             </div>
           </div>
 
           {/* Security Note */}
-          <div className="flex items-start gap-2.5 rounded-xl border border-brand-border/30 bg-brand-base/50 p-3.5 text-xs text-zinc-400">
+          <div className="flex items-start gap-2.5 rounded-xl border border-brand-border/30 bg-brand-base/50 p-3.5 text-xs text-brand-glow/65">
             <IconShieldLock className="mt-0.5 h-4 w-4 shrink-0 text-brand-hover" />
             <p>
               Every MCP tool call is still protected by your{" "}
-              <span className="font-semibold text-zinc-200">
+              <span className="font-semibold text-brand-glow/90">
                 4-digit Sudo PIN lock
               </span>
               ,{" "}
-              <span className="font-semibold text-zinc-200">
+              <span className="font-semibold text-brand-glow/90">
                 Companion Service switch
               </span>
               , and{" "}
-              <span className="font-semibold text-zinc-200">
+              <span className="font-semibold text-brand-glow/90">
                 Tool Permissions
               </span>
               . Keep your URL private and refresh it anytime if exposed.
@@ -290,17 +290,17 @@ export default function McpPage() {
 
       {/* Refresh Confirmation Modal */}
       {confirmOpen && (
-        <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/70 px-4 backdrop-blur-sm">
-          <div className="w-full max-w-md rounded-2xl border border-brand-border/50 bg-brand-surface p-6 shadow-[0_8px_30px_rgba(0,0,0,0.6)] space-y-4">
+        <div className="fixed inset-0 z-50 flex items-center justify-center bg-brand-base/70 px-4 backdrop-blur-sm">
+          <div className="w-full max-w-md rounded-2xl border border-brand-border/50 bg-brand-surface p-6  space-y-4">
             <div className="flex items-start gap-3">
-              <div className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl border border-amber-500/30 bg-amber-500/10 text-amber-400">
+              <div className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl border border-status-sudo/30 bg-status-sudo/10 text-status-sudo">
                 <IconAlertTriangle className="h-5 w-5 shrink-0" />
               </div>
               <div>
-                <h3 className="text-base font-bold text-white">
+                <h3 className="text-base font-bold text-brand-glow">
                   Refresh MCP Token?
                 </h3>
-                <p className="mt-1 text-xs leading-relaxed text-zinc-400">
+                <p className="mt-1 text-xs leading-relaxed text-brand-glow/65">
                   Doing this will immediately disconnect all active MCP client
                   connections of Nexus (Claude Desktop, Cursor, VS Code,
                   Antigravity), and you will have to re-setup them with the new
@@ -314,7 +314,7 @@ export default function McpPage() {
                 type="button"
                 onClick={() => setConfirmOpen(false)}
                 disabled={refreshing}
-                className="rounded-xl border border-brand-border/50 bg-brand-card px-4 py-2 text-xs font-medium text-zinc-300 transition hover:text-white cursor-pointer"
+                className="rounded-xl border border-brand-border/50 bg-brand-card px-4 py-2 text-xs font-medium text-brand-glow/75 transition hover:text-brand-glow cursor-pointer"
               >
                 Cancel
               </button>
@@ -322,7 +322,7 @@ export default function McpPage() {
                 type="button"
                 onClick={handleConfirmRefresh}
                 disabled={refreshing}
-                className="rounded-xl bg-rose-500 px-4 py-2 text-xs font-semibold text-white transition hover:bg-rose-400 active:scale-95 disabled:opacity-50 cursor-pointer"
+                className="rounded-xl bg-status-offline px-4 py-2 text-xs font-semibold text-brand-glow transition hover:bg-status-offline active:scale-95 disabled:opacity-50 cursor-pointer"
               >
                 {refreshing ? "Refreshing..." : "Confirm Refresh"}
               </button>

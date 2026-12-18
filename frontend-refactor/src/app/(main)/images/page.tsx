@@ -118,15 +118,15 @@ export default function ImagesPage() {
   const isLocked = Boolean(activeDevice?.hasPin && !activeDevice?.isUnlocked);
 
   return (
-    <div className="flex-1 overflow-y-auto bg-brand-base px-4 py-6 text-white sm:px-6 lg:px-8">
+    <div className="flex-1 overflow-y-auto bg-brand-base px-4 py-6 text-brand-glow sm:px-6 lg:px-8">
       <div className="mx-auto flex max-w-6xl flex-col gap-6 pb-10">
         {/* Header */}
         <div className="flex flex-wrap items-center justify-between gap-4">
           <div>
-            <h1 className="text-xl font-semibold tracking-tight text-white">
+            <h1 className="text-xl font-semibold tracking-tight text-brand-glow">
               Local Screenshots
             </h1>
-            <p className="mt-1 text-xs text-slate-400">
+            <p className="mt-1 text-xs text-brand-glow/65">
               Stored privately on{" "}
               <span className="text-brand-glow">
                 {activeDevice?.deviceName || "your PC"}
@@ -140,7 +140,7 @@ export default function ImagesPage() {
               <button
                 type="button"
                 onClick={() => setUnlockingDevice(activeDevice)}
-                className="inline-flex items-center gap-1.5 rounded-xl border border-rose-500/40 bg-rose-500/15 px-3.5 py-2 text-xs font-medium text-rose-200 transition hover:bg-rose-500/25 cursor-pointer"
+                className="inline-flex items-center gap-1.5 rounded-xl border border-status-offline/40 bg-status-offline/15 px-3.5 py-2 text-xs font-medium text-status-offline transition hover:bg-status-offline/25 cursor-pointer"
               >
                 <IconLock size={14} />
                 <span>Unlock Device to View</span>
@@ -150,7 +150,7 @@ export default function ImagesPage() {
               type="button"
               onClick={() => loadImages(null)}
               disabled={loading}
-              className="inline-flex items-center gap-1.5 rounded-xl border border-brand-border/60 bg-brand-surface px-3.5 py-2 text-xs font-medium text-slate-200 transition hover:border-brand hover:text-white cursor-pointer"
+              className="inline-flex items-center gap-1.5 rounded-xl border border-brand-border/60 bg-brand-surface px-3.5 py-2 text-xs font-medium text-brand-glow/90 transition hover:border-brand hover:text-brand-glow cursor-pointer"
             >
               <IconRefresh size={14} className={loading ? "animate-spin" : ""} />
               <span>Refresh</span>
@@ -162,13 +162,13 @@ export default function ImagesPage() {
         {loading && items.length === 0 ? (
           <div className="flex flex-col items-center justify-center gap-3 rounded-2xl border border-brand-border/50 bg-brand-surface p-12 text-center">
             <span className="h-6 w-6 animate-spin rounded-full border-2 border-brand/40 border-t-brand-glow" />
-            <p className="text-xs text-slate-300">Loading screenshots...</p>
+            <p className="text-xs text-brand-glow/75">Loading screenshots...</p>
           </div>
         ) : items.length === 0 ? (
           <div className="flex flex-col items-center justify-center gap-2 rounded-2xl border border-dashed border-brand-border/50 bg-brand-surface p-12 text-center">
-            <IconPhoto size={28} className="text-slate-500" />
-            <p className="text-sm font-medium text-white">No screenshots yet</p>
-            <p className="text-xs text-slate-400">
+            <IconPhoto size={28} className="text-brand-glow/50" />
+            <p className="text-sm font-medium text-brand-glow">No screenshots yet</p>
+            <p className="text-xs text-brand-glow/65">
               Screenshots captured on this device will appear here.
             </p>
           </div>
@@ -179,7 +179,7 @@ export default function ImagesPage() {
                 key={item.imageId}
                 className="flex flex-col overflow-hidden rounded-xl border border-brand-border/50 bg-brand-surface"
               >
-                <div className="relative flex h-48 items-center justify-center bg-black/30">
+                <div className="relative flex h-48 items-center justify-center bg-brand-base/30">
                   {item.base64 ? (
                     <button
                       type="button"
@@ -198,7 +198,7 @@ export default function ImagesPage() {
                       />
                     </button>
                   ) : item.isDeleted ? (
-                    <span className="text-xs text-rose-300">
+                    <span className="text-xs text-status-offline">
                       Image was deleted from device
                     </span>
                   ) : isLocked ? (
@@ -207,17 +207,17 @@ export default function ImagesPage() {
                       onClick={() =>
                         activeDevice && setUnlockingDevice(activeDevice)
                       }
-                      className="inline-flex items-center gap-1.5 rounded-lg border border-brand-border/60 bg-brand-card px-3 py-1.5 text-xs text-brand-glow hover:text-white cursor-pointer"
+                      className="inline-flex items-center gap-1.5 rounded-lg border border-brand-border/60 bg-brand-card px-3 py-1.5 text-xs text-brand-glow hover:text-brand-glow cursor-pointer"
                     >
                       <IconLock size={14} />
                       <span>Locked</span>
                     </button>
                   ) : !activeDevice?.online ? (
-                    <span className="text-xs text-slate-500">
+                    <span className="text-xs text-brand-glow/50">
                       Device offline
                     </span>
                   ) : (
-                    <span className="inline-flex items-center gap-1.5 text-xs text-slate-400">
+                    <span className="inline-flex items-center gap-1.5 text-xs text-brand-glow/65">
                       <IconEye size={14} />
                       <span>{item.error || "Waiting for device..."}</span>
                     </span>
@@ -225,10 +225,10 @@ export default function ImagesPage() {
                 </div>
 
                 <div className="flex items-center justify-between gap-2 border-t border-brand-border/30 px-3 py-2.5 text-[11px]">
-                  <span className="truncate font-mono text-slate-300">
+                  <span className="truncate font-mono text-brand-glow/75">
                     {item.imageId}
                   </span>
-                  <span className="shrink-0 text-slate-500">
+                  <span className="shrink-0 text-brand-glow/50">
                     {new Date(item.createdAt).toLocaleDateString()}
                   </span>
                 </div>
@@ -244,7 +244,7 @@ export default function ImagesPage() {
               type="button"
               onClick={() => loadImages(nextCursor)}
               disabled={loadingMore}
-              className="rounded-xl border border-brand-border/60 bg-brand-surface px-5 py-2.5 text-xs font-medium text-brand-glow transition hover:border-brand hover:bg-brand-overlay/60 hover:text-white disabled:opacity-50 cursor-pointer"
+              className="rounded-xl border border-brand-border/60 bg-brand-surface px-5 py-2.5 text-xs font-medium text-brand-glow transition hover:border-brand hover:bg-brand-overlay/60 hover:text-brand-glow disabled:opacity-50 cursor-pointer"
             >
               {loadingMore ? "Loading..." : "Load More"}
             </button>
@@ -255,7 +255,7 @@ export default function ImagesPage() {
       {/* Fullscreen Preview */}
       {previewSrc && (
         <div
-          className="fixed inset-0 z-50 flex items-center justify-center bg-black/85 p-4 backdrop-blur-sm"
+          className="fixed inset-0 z-50 flex items-center justify-center bg-brand-base/85 p-4 backdrop-blur-sm"
           onClick={() => setPreviewSrc(null)}
         >
           <Image

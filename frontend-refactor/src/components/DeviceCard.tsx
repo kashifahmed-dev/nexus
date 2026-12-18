@@ -58,11 +58,11 @@ function DeviceCard({ device }: { device: Device }) {
           </div>
 
           <div className="min-w-0">
-            <h3 className="truncate text-base font-semibold text-white">
+            <h3 className="truncate text-base font-semibold text-brand-glow">
               {device.deviceName || device.name || "Unknown Device"}
             </h3>
 
-            <p className="truncate font-mono text-xs text-neutral-500">
+            <p className="truncate font-mono text-xs text-brand-glow/50">
               {subtitle}
             </p>
           </div>
@@ -73,12 +73,12 @@ function DeviceCard({ device }: { device: Device }) {
           className={`inline-flex shrink-0 items-center gap-1.5 rounded-md border px-2.5 py-1 text-xs font-medium ${
             isOnline
               ? "border-status-online/20 bg-status-online/10 text-status-online"
-              : "border-brand-border bg-brand-card text-neutral-500"
+              : "border-brand-border bg-brand-card text-brand-glow/50"
           }`}
         >
           <span
             className={`h-1.5 w-1.5 rounded-full ${
-              isOnline ? "animate-pulse bg-status-online" : "bg-neutral-500"
+              isOnline ? "animate-pulse bg-status-online" : "bg-brand-glow/50"
             }`}
           />
           {isOnline ? "Online" : "Offline"}
@@ -92,7 +92,7 @@ function DeviceCard({ device }: { device: Device }) {
       <div className="grid grid-cols-2 gap-3 text-xs">
         {/* Service Status */}
         <div className="flex items-center justify-between rounded-lg border border-brand-border bg-brand-base px-3 py-2.5">
-          <span className="text-neutral-500">Service</span>
+          <span className="text-brand-glow/50">Service</span>
 
           <span
             className={`font-medium ${
@@ -105,14 +105,14 @@ function DeviceCard({ device }: { device: Device }) {
 
         {/* Access Status */}
         <div className="flex items-center justify-between rounded-lg border border-brand-border bg-brand-base px-3 py-2.5">
-          <span className="text-neutral-500">Access</span>
+          <span className="text-brand-glow/50">Access</span>
 
           {!device.hasPin ? (
             <span className="font-medium text-status-sudo">PIN Missing</span>
           ) : (
             <span
               className={`font-medium ${
-                device.isUnlocked ? "text-green-400" : "text-red-400"
+                device.isUnlocked ? "text-status-online" : "text-status-offline"
               }`}
             >
               {device.isUnlocked ? "Unlocked" : "Locked"}
@@ -128,7 +128,7 @@ function DeviceCard({ device }: { device: Device }) {
           type="button"
           onClick={handleCopyId}
           title="Copy Device ID"
-          className="flex min-w-0 items-center gap-1.5 font-mono text-neutral-500 transition-colors hover:text-white"
+          className="flex min-w-0 items-center gap-1.5 font-mono text-brand-glow/50 transition-colors hover:text-brand-glow"
         >
           <span>ID: {device.id.slice(0, 8)}...</span>
 
@@ -173,7 +173,7 @@ function DeviceCard({ device }: { device: Device }) {
           <button
             type="button"
             onClick={handleManage}
-            className="font-medium text-neutral-400 transition-colors hover:text-white"
+            className="font-medium text-brand-glow/65 transition-colors hover:text-brand-glow"
           >
             {!device.hasPin ? "Finish Setup →" : "Manage →"}
           </button>

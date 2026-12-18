@@ -131,7 +131,7 @@ export default function ChatLayout({
       {!_hasHydrated || !token || isLoading ? (
         <div className="flex-1 flex flex-col items-center justify-center gap-3 bg-brand-base">
           <span className="w-6 h-6 border-2 border-purple-400 border-t-transparent rounded-full animate-spin" />
-          <div className="text-sm text-slate-300">
+          <div className="text-sm text-brand-glow/75">
             Loading chat please wait ...
           </div>
           {/* Keeps child route mounted so ChatSessionContent can sync params.id -> activeSessionId */}

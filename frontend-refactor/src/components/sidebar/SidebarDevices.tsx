@@ -34,7 +34,7 @@ function DeviceRow({
 
   return (
     <div
-      className={`group flex items-center gap-1 rounded-lg px-2 py-2 ${selected ? "bg-white/[0.09]" : "hover:bg-white/[0.05]"}`}
+      className={`group flex items-center gap-1 rounded-lg px-2 py-2 ${selected ? "bg-brand-glow/[0.09]" : "hover:bg-brand-glow/[0.05]"}`}
     >
       <button
         onClick={onSelect}
@@ -42,16 +42,16 @@ function DeviceRow({
         className="flex min-w-0 flex-1 items-center gap-2.5 text-left"
       >
         <span
-          className={`flex h-8 w-8 items-center justify-center rounded-lg border ${d.online ? "border-emerald-500/20 bg-emerald-500/10 text-emerald-400" : "border-white/10 text-zinc-500"}`}
+          className={`flex h-8 w-8 items-center justify-center rounded-lg border ${d.online ? "border-status-online/20 bg-status-online/10 text-status-online" : "border-brand-glow/10 text-brand-glow/50"}`}
         >
           <IconDeviceDesktop size={16} />
         </span>
         <span className="min-w-0 flex-1">
-          <span className="block truncate text-xs font-medium text-zinc-200">
+          <span className="block truncate text-xs font-medium text-brand-glow/90">
             {name}
           </span>
           <span
-            className={`mt-0.5 block truncate text-[10px] ${d.online ? "text-emerald-400" : "text-zinc-500"}`}
+            className={`mt-0.5 block truncate text-[10px] ${d.online ? "text-status-online" : "text-brand-glow/50"}`}
           >
             {d.online
               ? "Online"
@@ -65,7 +65,7 @@ function DeviceRow({
         title={
           d.service ? "Companion service active" : "Companion service paused"
         }
-        className={d.service ? "text-zinc-300" : "text-zinc-600"}
+        className={d.service ? "text-brand-glow/75" : "text-brand-glow/40"}
       >
         <IconBolt size={14} />
       </span>
@@ -79,7 +79,7 @@ function DeviceRow({
               : "No device PIN"
         }
         aria-label={`Lock status for ${name}`}
-        className={`flex h-7 w-7 items-center justify-center rounded-md border transition-colors ${!d.hasPin ? "border-transparent text-zinc-500 hover:bg-white/5" : locked ? "border-red-500/20 bg-red-500/10 text-red-300 hover:bg-red-500/15" : "border-emerald-500/20 bg-emerald-500/10 text-emerald-300 hover:bg-emerald-500/15"}`}
+        className={`flex h-7 w-7 items-center justify-center rounded-md border transition-colors ${!d.hasPin ? "border-transparent text-brand-glow/50 hover:bg-brand-glow/5" : locked ? "border-status-offline/20 bg-status-offline/10 text-status-offline hover:bg-status-offline/15" : "border-status-online/20 bg-status-online/10 text-status-online hover:bg-status-online/15"}`}
       >
         {locked ? <IconLock size={14} /> : <IconLockOpen size={14} />}
       </button>
@@ -87,7 +87,7 @@ function DeviceRow({
         onClick={onSettings}
         title="Device settings"
         aria-label={`Settings for ${name}`}
-        className="flex h-7 w-7 items-center justify-center rounded-md text-zinc-500 hover:bg-white/10 hover:text-white"
+        className="flex h-7 w-7 items-center justify-center rounded-md text-brand-glow/50 hover:bg-brand-glow/10 hover:text-brand-glow"
       >
         <IconSettings size={14} />
       </button>
@@ -98,15 +98,15 @@ export default function SidebarDevices(p: Props) {
   return (
     <section
       id="sidebar-device-list"
-      className="mx-1 mt-1 rounded-xl border border-white/[0.08] bg-black/20 p-2"
+      className="mx-1 mt-1 rounded-xl border border-brand-glow/[0.08] bg-brand-base/20 p-2"
     >
       <div className="mb-1 flex items-center justify-between px-1 pb-2">
         <div>
-          <p className="text-[10px] font-semibold uppercase tracking-[0.14em] text-zinc-500">
+          <p className="text-[10px] font-semibold uppercase tracking-[0.14em] text-brand-glow/50">
             Paired devices
           </p>
-          <p className="mt-0.5 text-[10px] text-zinc-600">
-            {p.devices.filter((d) => d.online).length} connected Ã‚Â·{" "}
+          <p className="mt-0.5 text-[10px] text-brand-glow/40">
+            {p.devices.filter((d) => d.online).length} connected{" "}
             {p.devices.length} total
           </p>
         </div>
@@ -131,18 +131,18 @@ export default function SidebarDevices(p: Props) {
           />
         ))}
         {p.loading && !p.devices.length && (
-          <p className="py-4 text-center text-xs text-zinc-500">
-            Loading devicesÃ¢â‚¬Â¦
+          <p className="py-4 text-center text-xs text-brand-glow/50">
+            Loading devices
           </p>
         )}
         {!p.loading && !p.devices.length && (
           <div className="py-5 text-center">
             <IconDeviceDesktop
-              className="mx-auto mb-2 text-zinc-600"
+              className="mx-auto mb-2 text-brand-glow/40"
               size={20}
             />
-            <p className="text-xs text-zinc-400">No devices paired</p>
-            <p className="mt-1 text-[10px] text-zinc-600">
+            <p className="text-xs text-brand-glow/65">No devices paired</p>
+            <p className="mt-1 text-[10px] text-brand-glow/40">
               Use + to connect a PC
             </p>
           </div>

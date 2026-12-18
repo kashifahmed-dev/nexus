@@ -140,10 +140,10 @@ export default function DeviceSettings({ deviceId }: DeviceSettingsProps) {
   if (!device) {
     if (isDeviceLoading) {
       return (
-        <div className="flex-1 overflow-y-auto bg-brand-base px-4 py-10 text-white sm:px-6 lg:px-8">
+        <div className="flex-1 overflow-y-auto bg-brand-base px-4 py-10 text-brand-glow sm:px-6 lg:px-8">
           <div className="mx-auto flex max-w-2xl flex-col items-center justify-center gap-3 rounded-2xl border border-brand-border/50 bg-brand-surface p-10 text-center">
             <span className="h-6 w-6 animate-spin rounded-full border-2 border-brand/40 border-t-brand-glow" />
-            <p className="text-sm font-medium text-slate-300">
+            <p className="text-sm font-medium text-brand-glow/75">
               Loading device settings...
             </p>
           </div>
@@ -152,18 +152,18 @@ export default function DeviceSettings({ deviceId }: DeviceSettingsProps) {
     }
 
     return (
-      <div className="flex-1 overflow-y-auto bg-brand-base px-4 py-10 text-white sm:px-6 lg:px-8">
+      <div className="flex-1 overflow-y-auto bg-brand-base px-4 py-10 text-brand-glow sm:px-6 lg:px-8">
         <div className="mx-auto max-w-2xl rounded-2xl border border-brand-border/50 bg-brand-surface p-10 text-center">
-          <div className="mx-auto mb-4 flex h-12 w-12 items-center justify-center rounded-xl border border-brand-border/50 bg-brand-card text-slate-400">
+          <div className="mx-auto mb-4 flex h-12 w-12 items-center justify-center rounded-xl border border-brand-border/50 bg-brand-card text-brand-glow/65">
             <IconDeviceDesktop size={24} />
           </div>
-          <p className="text-base font-semibold text-white">Device not found</p>
-          <p className="mt-1 text-xs text-slate-400">
+          <p className="text-base font-semibold text-brand-glow">Device not found</p>
+          <p className="mt-1 text-xs text-brand-glow/65">
             This device may still be syncing or may have been revoked.
           </p>
           <Link
             href="/devices"
-            className="mt-6 inline-flex items-center gap-2 rounded-xl border border-brand-border/60 bg-brand-card px-4 py-2 text-xs font-medium text-brand-glow transition hover:border-brand hover:text-white"
+            className="mt-6 inline-flex items-center gap-2 rounded-xl border border-brand-border/60 bg-brand-card px-4 py-2 text-xs font-medium text-brand-glow transition hover:border-brand hover:text-brand-glow"
           >
             <IconArrowLeft size={15} />
             <span>Back to Devices</span>
@@ -287,12 +287,12 @@ export default function DeviceSettings({ deviceId }: DeviceSettingsProps) {
   };
 
   return (
-    <div className="flex-1 overflow-y-auto bg-brand-base px-4 py-6 text-white sm:px-6 lg:px-8">
+    <div className="flex-1 overflow-y-auto bg-brand-base px-4 py-6 text-brand-glow sm:px-6 lg:px-8">
       <div className="mx-auto flex max-w-4xl flex-col gap-6 pb-10">
         {/* Top Back Link */}
         <Link
           href="/devices"
-          className="inline-flex w-fit items-center gap-1.5 text-xs font-medium text-slate-400 transition hover:text-white"
+          className="inline-flex w-fit items-center gap-1.5 text-xs font-medium text-brand-glow/65 transition hover:text-brand-glow"
         >
           <IconArrowLeft size={15} />
           <span>Back to Devices</span>
@@ -308,14 +308,14 @@ export default function DeviceSettings({ deviceId }: DeviceSettingsProps) {
 
               <div>
                 <div className="flex flex-wrap items-center gap-2.5">
-                  <h1 className="text-xl font-semibold tracking-tight text-white">
+                  <h1 className="text-xl font-semibold tracking-tight text-brand-glow">
                     {displayName}
                   </h1>
                   <span
                     className={`inline-flex items-center gap-1.5 rounded-full border px-2.5 py-0.5 text-[11px] font-medium ${
                       isOnline
-                        ? "border-emerald-500/30 bg-emerald-500/10 text-emerald-300"
-                        : "border-white/10 bg-white/5 text-slate-400"
+                        ? "border-status-online/30 bg-status-online/10 text-status-online"
+                        : "border-brand-glow/10 bg-brand-glow/5 text-brand-glow/65"
                     }`}
                   >
                     {isOnline ? (
@@ -328,15 +328,15 @@ export default function DeviceSettings({ deviceId }: DeviceSettingsProps) {
                   <span
                     className={`inline-flex items-center gap-1.5 rounded-full border px-2.5 py-0.5 text-[11px] font-medium ${
                       device.service
-                        ? "border-emerald-500/30 bg-emerald-500/10 text-emerald-300"
-                        : "border-amber-500/30 bg-amber-500/10 text-amber-300"
+                        ? "border-status-online/30 bg-status-online/10 text-status-online"
+                        : "border-status-sudo/30 bg-status-sudo/10 text-status-sudo"
                     }`}
                   >
                     Service {device.service ? "Active" : "Inactive"}
                   </span>
                 </div>
 
-                <p className="mt-1 text-xs text-slate-400">
+                <p className="mt-1 text-xs text-brand-glow/65">
                   {device.ipAddress
                     ? `IP: ${device.ipAddress}`
                     : "No active IP"}
@@ -351,8 +351,8 @@ export default function DeviceSettings({ deviceId }: DeviceSettingsProps) {
               onClick={() => setUnlockingDevice(device)}
               className={`inline-flex items-center gap-2 rounded-xl border px-4 py-2.5 text-xs font-semibold transition cursor-pointer ${
                 isLocked
-                  ? "border-rose-500/40 bg-rose-500/15 text-rose-200 hover:bg-rose-500/25"
-                  : "border-emerald-500/40 bg-emerald-500/15 text-emerald-200 hover:bg-emerald-500/25"
+                  ? "border-status-offline/40 bg-status-offline/15 text-status-offline hover:bg-status-offline/25"
+                  : "border-status-online/40 bg-status-online/15 text-status-online hover:bg-status-online/25"
               }`}
             >
               {isLocked ? <IconLock size={16} /> : <IconLockOpen size={16} />}
@@ -367,18 +367,18 @@ export default function DeviceSettings({ deviceId }: DeviceSettingsProps) {
           <section className="rounded-2xl border border-brand-border/50 bg-brand-surface p-5">
             <div className="mb-4 flex items-center gap-2">
               <IconEdit size={16} className="text-brand-glow" />
-              <h2 className="text-sm font-semibold text-white">General</h2>
+              <h2 className="text-sm font-semibold text-brand-glow">General</h2>
             </div>
 
             <form onSubmit={handleRenameSubmit} className="flex flex-col gap-3">
-              <label className="flex flex-col gap-1.5 text-xs text-slate-400">
+              <label className="flex flex-col gap-1.5 text-xs text-brand-glow/65">
                 <span>Device Name</span>
                 <input
                   type="text"
                   value={deviceName}
                   onChange={(e) => setDeviceName(e.target.value)}
                   placeholder="My Workstation"
-                  className="rounded-xl border border-brand-border/50 bg-brand-card px-3.5 py-2.5 text-sm text-white outline-none transition focus:border-brand focus:ring-2 focus:ring-brand/25"
+                  className="rounded-xl border border-brand-border/50 bg-brand-card px-3.5 py-2.5 text-sm text-brand-glow outline-none transition focus:border-brand focus:ring-2 focus:ring-brand/25"
                 />
               </label>
 
@@ -386,8 +386,8 @@ export default function DeviceSettings({ deviceId }: DeviceSettingsProps) {
                 <span
                   className={`text-xs ${
                     nameFeedback?.type === "error"
-                      ? "text-rose-300"
-                      : "text-emerald-300"
+                      ? "text-status-offline"
+                      : "text-status-online"
                   }`}
                 >
                   {nameFeedback?.msg ?? ""}
@@ -395,7 +395,7 @@ export default function DeviceSettings({ deviceId }: DeviceSettingsProps) {
                 <button
                   type="submit"
                   disabled={!nameChanged || savingName}
-                  className="rounded-xl border border-brand/50 bg-brand/20 px-4 py-2 text-xs font-medium text-white transition hover:bg-brand/35 disabled:cursor-not-allowed disabled:opacity-40 cursor-pointer"
+                  className="rounded-xl border border-brand/50 bg-brand/20 px-4 py-2 text-xs font-medium text-brand-glow transition hover:bg-brand/35 disabled:cursor-not-allowed disabled:opacity-40 cursor-pointer"
                 >
                   {savingName ? "Saving..." : "Save Name"}
                 </button>
@@ -408,17 +408,17 @@ export default function DeviceSettings({ deviceId }: DeviceSettingsProps) {
             <div className="mb-4 flex items-center justify-between gap-2">
               <div className="flex items-center gap-2">
                 <IconKey size={16} className="text-brand-glow" />
-                <h2 className="text-sm font-semibold text-white">
+                <h2 className="text-sm font-semibold text-brand-glow">
                   Security & PIN
                 </h2>
               </div>
               <span
                 className={`rounded-md border px-2 py-0.5 text-[11px] transition-colors ${
                   isChangePinError === "error"
-                    ? "border-rose-500/40 bg-rose-500/15 text-rose-300"
+                    ? "border-status-offline/40 bg-status-offline/15 text-status-offline"
                     : isChangePinError === "success"
-                      ? "border-emerald-500/40 bg-emerald-500/15 text-emerald-300"
-                      : "border-brand-border/40 bg-brand-base text-slate-300"
+                      ? "border-status-online/40 bg-status-online/15 text-status-online"
+                      : "border-brand-border/40 bg-brand-base text-brand-glow/75"
                 }`}
               >
                 {changePinAlert || (device.hasPin ? "PIN Set" : "No PIN")}
@@ -428,10 +428,10 @@ export default function DeviceSettings({ deviceId }: DeviceSettingsProps) {
             <p
               className={`text-xs transition-colors ${
                 isChangePinError === "error"
-                  ? "text-rose-300"
+                  ? "text-status-offline"
                   : isChangePinError === "success"
-                    ? "text-emerald-300"
-                    : "text-slate-400"
+                    ? "text-status-online"
+                    : "text-brand-glow/65"
               }`}
             >
               {changePinMsg ||
@@ -443,14 +443,14 @@ export default function DeviceSettings({ deviceId }: DeviceSettingsProps) {
                 <button
                   type="button"
                   onClick={() => setShowPinForm(true)}
-                  className="rounded-xl border border-brand-border/60 bg-brand-card px-3.5 py-2 text-xs font-medium text-brand-glow transition hover:border-brand hover:text-white cursor-pointer"
+                  className="rounded-xl border border-brand-border/60 bg-brand-card px-3.5 py-2 text-xs font-medium text-brand-glow transition hover:border-brand hover:text-brand-glow cursor-pointer"
                 >
                   {device.hasPin ? "Change PIN" : "Set PIN"}
                 </button>
                 <button
                   type="button"
                   onClick={() => setUnlockingDevice(device)}
-                  className="rounded-xl border border-brand-border/40 px-3.5 py-2 text-xs font-medium text-slate-300 transition hover:bg-brand-overlay/50 hover:text-white cursor-pointer"
+                  className="rounded-xl border border-brand-border/40 px-3.5 py-2 text-xs font-medium text-brand-glow/75 transition hover:bg-brand-overlay/50 hover:text-brand-glow cursor-pointer"
                 >
                   {isLocked ? "Unlock Now" : "Lock Now"}
                 </button>
@@ -472,12 +472,12 @@ export default function DeviceSettings({ deviceId }: DeviceSettingsProps) {
                       setNewPin(e.target.value.replace(/\D/g, "").slice(0, 4))
                     }
                     placeholder="Enter 4-digit PIN"
-                    className="flex-1 rounded-xl border border-brand-border/50 bg-brand-card px-3.5 py-2 text-sm tracking-widest text-white outline-none transition focus:border-brand"
+                    className="flex-1 rounded-xl border border-brand-border/50 bg-brand-card px-3.5 py-2 text-sm tracking-widest text-brand-glow outline-none transition focus:border-brand"
                   />
                   <button
                     type="submit"
                     disabled={newPin.length !== 4 || savingPin}
-                    className="rounded-xl border border-brand/50 bg-brand/25 px-3.5 py-2 text-xs font-semibold text-white transition hover:bg-brand/40 disabled:cursor-not-allowed disabled:opacity-40 cursor-pointer"
+                    className="rounded-xl border border-brand/50 bg-brand/25 px-3.5 py-2 text-xs font-semibold text-brand-glow transition hover:bg-brand/40 disabled:cursor-not-allowed disabled:opacity-40 cursor-pointer"
                   >
                     {savingPin ? "Saving..." : "Save PIN"}
                   </button>
@@ -487,7 +487,7 @@ export default function DeviceSettings({ deviceId }: DeviceSettingsProps) {
                       setShowPinForm(false);
                       setNewPin("");
                     }}
-                    className="rounded-xl border border-brand-border/40 px-3 py-2 text-xs text-slate-400 transition hover:text-white cursor-pointer"
+                    className="rounded-xl border border-brand-border/40 px-3 py-2 text-xs text-brand-glow/65 transition hover:text-brand-glow cursor-pointer"
                   >
                     Cancel
                   </button>
@@ -499,25 +499,25 @@ export default function DeviceSettings({ deviceId }: DeviceSettingsProps) {
 
         {/* Device Information */}
         <section className="rounded-2xl border border-brand-border/50 bg-brand-surface p-5">
-          <h2 className="mb-4 text-sm font-semibold text-white">
+          <h2 className="mb-4 text-sm font-semibold text-brand-glow">
             Connection & Hardware Details
           </h2>
 
           <div className="grid grid-cols-1 gap-3 text-xs sm:grid-cols-2 lg:grid-cols-4">
             <div className="rounded-xl border border-brand-border/40 bg-brand-card p-3.5">
-              <span className="text-slate-400">Device ID</span>
+              <span className="text-brand-glow/65">Device ID</span>
               <div className="mt-1.5 flex items-center justify-between gap-2">
-                <code className="truncate font-mono text-slate-200">
+                <code className="truncate font-mono text-brand-glow/90">
                   {device.id}
                 </code>
                 <button
                   type="button"
                   onClick={handleCopyId}
-                  className="shrink-0 text-slate-400 transition hover:text-white cursor-pointer"
+                  className="shrink-0 text-brand-glow/65 transition hover:text-brand-glow cursor-pointer"
                   title="Copy Device ID"
                 >
                   {copied ? (
-                    <IconCheck size={14} className="text-emerald-400" />
+                    <IconCheck size={14} className="text-status-online" />
                   ) : (
                     <IconCopy size={14} />
                   )}
@@ -526,22 +526,22 @@ export default function DeviceSettings({ deviceId }: DeviceSettingsProps) {
             </div>
 
             <div className="rounded-xl border border-brand-border/40 bg-brand-card p-3.5">
-              <span className="text-slate-400">IP Address</span>
-              <p className="mt-1.5 font-mono text-slate-200">
+              <span className="text-brand-glow/65">IP Address</span>
+              <p className="mt-1.5 font-mono text-brand-glow/90">
                 {device.ipAddress || "Unavailable"}
               </p>
             </div>
 
             <div className="rounded-xl border border-brand-border/40 bg-brand-card p-3.5">
-              <span className="text-slate-400">Sudo Session</span>
-              <p className="mt-1.5 text-slate-200">
+              <span className="text-brand-glow/65">Sudo Session</span>
+              <p className="mt-1.5 text-brand-glow/90">
                 {device.isUnlocked ? "Active" : "Locked"}
               </p>
             </div>
 
             <div className="rounded-xl border border-brand-border/40 bg-brand-card p-3.5">
-              <span className="text-slate-400">Last Seen</span>
-              <p className="mt-1.5 truncate text-slate-200">
+              <span className="text-brand-glow/65">Last Seen</span>
+              <p className="mt-1.5 truncate text-brand-glow/90">
                 {isOnline
                   ? "Active now"
                   : device.lastSeen
@@ -558,10 +558,10 @@ export default function DeviceSettings({ deviceId }: DeviceSettingsProps) {
             <div className="flex items-center gap-2">
               <IconShield size={16} className="text-brand-glow" />
               <div>
-                <h2 className="text-sm font-semibold text-white">
+                <h2 className="text-sm font-semibold text-brand-glow">
                   Tool Permissions (Agent & MCP)
                 </h2>
-                <p className="text-xs text-slate-400">
+                <p className="text-xs text-brand-glow/65">
                   Control which tools Nexus Agent and MCP clients can invoke on
                   this PC.
                 </p>
@@ -584,26 +584,26 @@ export default function DeviceSettings({ deviceId }: DeviceSettingsProps) {
                   <div className="flex min-w-0 items-center gap-3">
                     <IconTerminal2
                       size={16}
-                      className="shrink-0 text-slate-400"
+                      className="shrink-0 text-brand-glow/65"
                     />
                     <div className="min-w-0">
                       <div className="flex items-center gap-2">
-                        <span className="text-xs font-medium text-white">
+                        <span className="text-xs font-medium text-brand-glow">
                           {tool.label}
                         </span>
                         <span
                           className={`rounded px-1.5 py-0.5 text-[10px] uppercase ${
                             tool.risk === "high"
-                              ? "bg-rose-500/15 text-rose-300"
+                              ? "bg-status-offline/15 text-status-offline"
                               : tool.risk === "medium"
-                                ? "bg-amber-500/15 text-amber-300"
-                                : "bg-emerald-500/15 text-emerald-300"
+                                ? "bg-status-sudo/15 text-status-sudo"
+                                : "bg-status-online/15 text-status-online"
                           }`}
                         >
                           {tool.risk}
                         </span>
                       </div>
-                      <p className="truncate text-[11px] text-slate-400">
+                      <p className="truncate text-[11px] text-brand-glow/65">
                         {tool.description}
                       </p>
                     </div>
@@ -624,7 +624,7 @@ export default function DeviceSettings({ deviceId }: DeviceSettingsProps) {
                     }`}
                   >
                     <span
-                      className={`block h-4 w-4 rounded-full bg-white transition-transform ${
+                      className={`block h-4 w-4 rounded-full bg-brand-glow transition-transform ${
                         enabled ? "translate-x-4.5" : "translate-x-0.5"
                       }`}
                     />
@@ -638,8 +638,8 @@ export default function DeviceSettings({ deviceId }: DeviceSettingsProps) {
             <p
               className={`mt-3 text-xs ${
                 toolsFeedback.type === "success"
-                  ? "text-emerald-300"
-                  : "text-rose-300"
+                  ? "text-status-online"
+                  : "text-status-offline"
               }`}
             >
               {toolsFeedback.msg}
@@ -648,7 +648,7 @@ export default function DeviceSettings({ deviceId }: DeviceSettingsProps) {
 
           {toolsChanged && (
             <div className="mt-4 flex flex-wrap items-center justify-between gap-3 rounded-xl border border-brand-border/50 bg-brand-card px-4 py-3">
-              <p className="text-xs text-slate-300">
+              <p className="text-xs text-brand-glow/75">
                 You have unsaved tool permission changes.
               </p>
               <div className="flex items-center gap-2">
@@ -656,7 +656,7 @@ export default function DeviceSettings({ deviceId }: DeviceSettingsProps) {
                   type="button"
                   onClick={handleToolsCancel}
                   disabled={savingTools}
-                  className="rounded-lg border border-brand-border/50 bg-brand-surface px-3 py-1.5 text-xs font-medium text-slate-300 transition hover:text-white disabled:opacity-50 cursor-pointer"
+                  className="rounded-lg border border-brand-border/50 bg-brand-surface px-3 py-1.5 text-xs font-medium text-brand-glow/75 transition hover:text-brand-glow disabled:opacity-50 cursor-pointer"
                 >
                   Cancel
                 </button>
@@ -664,7 +664,7 @@ export default function DeviceSettings({ deviceId }: DeviceSettingsProps) {
                   type="button"
                   onClick={handleToolsSave}
                   disabled={savingTools}
-                  className="rounded-lg bg-brand px-3.5 py-1.5 text-xs font-medium text-white transition hover:bg-brand-bright disabled:opacity-50 cursor-pointer"
+                  className="rounded-lg bg-brand px-3.5 py-1.5 text-xs font-medium text-brand-glow transition hover:bg-brand-bright disabled:opacity-50 cursor-pointer"
                 >
                   {savingTools ? "Saving..." : "Save Changes"}
                 </button>
@@ -674,18 +674,18 @@ export default function DeviceSettings({ deviceId }: DeviceSettingsProps) {
         </section>
 
         {/* Danger Zone */}
-        <section className="rounded-2xl border border-rose-500/30 bg-rose-500/5 p-5">
+        <section className="rounded-2xl border border-status-offline/30 bg-status-offline/5 p-5">
           <div className="flex flex-wrap items-center justify-between gap-4">
             <div className="flex items-start gap-3">
               <IconAlertTriangle
                 size={18}
-                className="mt-0.5 shrink-0 text-rose-400"
+                className="mt-0.5 shrink-0 text-status-offline"
               />
               <div>
-                <h2 className="text-sm font-semibold text-rose-200">
+                <h2 className="text-sm font-semibold text-status-offline">
                   Revoke Device
                 </h2>
-                <p className="mt-0.5 text-xs text-slate-400">
+                <p className="mt-0.5 text-xs text-brand-glow/65">
                   Permanently unlink this PC from your Nexus account and
                   invalidate its device token.
                 </p>
@@ -696,7 +696,7 @@ export default function DeviceSettings({ deviceId }: DeviceSettingsProps) {
               <button
                 type="button"
                 onClick={() => setConfirmRevoke(true)}
-                className="inline-flex shrink-0 items-center gap-1.5 rounded-xl border border-rose-500/40 bg-rose-500/15 px-4 py-2 text-xs font-medium text-rose-200 transition hover:bg-rose-500/25 cursor-pointer"
+                className="inline-flex shrink-0 items-center gap-1.5 rounded-xl border border-status-offline/40 bg-status-offline/15 px-4 py-2 text-xs font-medium text-status-offline transition hover:bg-status-offline/25 cursor-pointer"
               >
                 <IconTrash size={15} />
                 <span>Revoke Device</span>
@@ -707,7 +707,7 @@ export default function DeviceSettings({ deviceId }: DeviceSettingsProps) {
                   type="button"
                   onClick={() => setConfirmRevoke(false)}
                   disabled={revoking}
-                  className="rounded-xl border border-brand-border/40 px-3 py-2 text-xs text-slate-300 transition hover:text-white cursor-pointer"
+                  className="rounded-xl border border-brand-border/40 px-3 py-2 text-xs text-brand-glow/75 transition hover:text-brand-glow cursor-pointer"
                 >
                   Cancel
                 </button>
@@ -715,7 +715,7 @@ export default function DeviceSettings({ deviceId }: DeviceSettingsProps) {
                   type="button"
                   onClick={handleRevoke}
                   disabled={revoking}
-                  className="rounded-xl border border-rose-500/60 bg-rose-500/30 px-4 py-2 text-xs font-semibold text-white transition hover:bg-rose-500/45 disabled:opacity-50 cursor-pointer"
+                  className="rounded-xl border border-status-offline/60 bg-status-offline/30 px-4 py-2 text-xs font-semibold text-brand-glow transition hover:bg-status-offline/45 disabled:opacity-50 cursor-pointer"
                 >
                   {revoking ? "Revoking..." : "Confirm Revoke"}
                 </button>

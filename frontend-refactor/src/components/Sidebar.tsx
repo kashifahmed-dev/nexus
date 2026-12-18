@@ -96,7 +96,7 @@ function SidebarRail({
     },
   ];
   return (
-    <aside className="flex h-full w-[60px] shrink-0 flex-col items-center justify-between border-r border-white/[0.08] bg-[#090909] py-3">
+    <aside className="flex h-full w-[60px] shrink-0 flex-col items-center justify-between border-r border-brand-glow/[0.08] bg-brand-surface py-3">
       <div className="flex flex-col items-center gap-2">
         <button
           onClick={onExpand}
@@ -106,7 +106,7 @@ function SidebarRail({
         >
           <IconLayoutSidebarLeftExpand size={18} />
         </button>
-        <div className="my-1 h-px w-7 bg-white/10" />
+        <div className="my-1 h-px w-7 bg-brand-glow/10" />
         {items.map((i) => (
           <button
             key={i.label}
@@ -126,7 +126,7 @@ function SidebarRail({
         >
           <IconDeviceDesktop size={18} />
           {online && (
-            <span className="absolute right-2 top-2 h-1.5 w-1.5 rounded-full bg-emerald-400 ring-2 ring-[#090909]" />
+            <span className="absolute right-2 top-2 h-1.5 w-1.5 rounded-full bg-status-online ring-2 ring-brand-surface" />
           )}
         </button>
       </div>
@@ -134,7 +134,7 @@ function SidebarRail({
         onClick={onExpand}
         title={userName || "Expand sidebar"}
         aria-label="Expand sidebar"
-        className="flex h-9 w-9 items-center justify-center rounded-full border border-white/15 bg-white text-[10px] font-bold text-black"
+        className="flex h-9 w-9 items-center justify-center rounded-full border border-brand-glow/15 bg-brand-glow text-[10px] font-bold text-brand-base"
       >
         {userName?.trim().slice(0, 2).toUpperCase() || "NX"}
       </button>
@@ -191,7 +191,7 @@ export default function Sidebar({
       />
     );
   return (
-    <aside className="flex h-full w-[272px] shrink-0 flex-col overflow-hidden border-r border-white/[0.08] bg-[#090909] px-3 py-3">
+    <aside className="flex h-full w-[272px] shrink-0 flex-col overflow-hidden border-r border-brand-glow/[0.08] bg-brand-surface px-3 py-3">
       <SidebarHeader onSearch={search} onCollapse={onToggleCollapse} />
       <SidebarNavigation
         devicesOpen={devicesOpen}

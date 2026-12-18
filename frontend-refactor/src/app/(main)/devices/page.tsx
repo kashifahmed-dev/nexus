@@ -8,21 +8,21 @@ export default function DevicesPage() {
   const isDeviceLoading = useDeviceStore((state) => state.isDeviceLoading);
 
   return (
-    <div className="min-h-screen bg-brand-base px-4 py-8 text-white sm:px-6 lg:px-8">
+    <div className="min-h-screen bg-brand-base px-4 py-8 text-brand-glow sm:px-6 lg:px-8">
       <div className="mx-auto max-w-7xl">
         {/* Page Header */}
         <div className="mb-8 flex items-center justify-between gap-4">
           <div>
-            <h1 className="text-2xl font-semibold tracking-tight text-white">
+            <h1 className="text-2xl font-semibold tracking-tight text-brand-glow">
               Connected Devices
             </h1>
 
-            <p className="mt-1 text-sm text-neutral-500">
+            <p className="mt-1 text-sm text-brand-glow/50">
               Manage and monitor active workstations on your network.
             </p>
           </div>
 
-          <span className="shrink-0 rounded-md border border-brand-border bg-brand-surface px-3 py-1.5 text-sm font-medium text-neutral-300">
+          <span className="shrink-0 rounded-md border border-brand-border bg-brand-surface px-3 py-1.5 text-sm font-medium text-brand-glow/75">
             {devices.length} {devices.length === 1 ? "Device" : "Devices"}
           </span>
         </div>
@@ -31,7 +31,7 @@ export default function DevicesPage() {
         {isDeviceLoading && devices.length === 0 ? (
           <div className="flex flex-col items-center justify-center gap-3 rounded-xl border border-brand-border bg-brand-surface p-12 text-center">
             <span className="h-6 w-6 animate-spin rounded-full border-2 border-brand/40 border-t-brand-glow" />
-            <p className="text-sm font-medium text-slate-300">
+            <p className="text-sm font-medium text-brand-glow/75">
               Loading devices...
             </p>
           </div>
@@ -44,7 +44,7 @@ export default function DevicesPage() {
         ) : (
           /* Empty State */
           <div className="rounded-xl border border-dashed border-brand-border bg-brand-surface p-12 text-center">
-            <div className="mx-auto mb-4 flex h-12 w-12 items-center justify-center rounded-lg border border-brand-border bg-brand-card text-neutral-500">
+            <div className="mx-auto mb-4 flex h-12 w-12 items-center justify-center rounded-lg border border-brand-border bg-brand-card text-brand-glow/50">
               <svg
                 className="h-6 w-6"
                 fill="none"
@@ -60,9 +60,9 @@ export default function DevicesPage() {
               </svg>
             </div>
 
-            <p className="text-sm font-medium text-white">No devices found</p>
+            <p className="text-sm font-medium text-brand-glow">No devices found</p>
 
-            <p className="mt-1 text-xs text-neutral-500">
+            <p className="mt-1 text-xs text-brand-glow/50">
               Waiting for incoming WebSocket device list...
             </p>
           </div>

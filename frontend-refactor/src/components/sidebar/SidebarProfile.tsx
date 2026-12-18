@@ -10,16 +10,16 @@ export default function SidebarProfile({
 }) {
   const initials = name?.trim().slice(0, 2).toUpperCase() || "NX";
   return (
-    <footer className="mt-3 shrink-0 border-t border-white/[0.08] pt-3">
+    <footer className="mt-3 shrink-0 border-t border-brand-glow/[0.08] pt-3">
       <div className="flex items-center gap-2.5 rounded-xl px-2 py-2">
-        <span className="flex h-8 w-8 shrink-0 items-center justify-center rounded-full border border-white/15 bg-white text-[10px] font-bold text-black">
+        <span className="flex h-8 w-8 shrink-0 items-center justify-center rounded-full border border-brand-glow/15 bg-brand-glow text-[10px] font-bold text-brand-base">
           {initials}
         </span>
         <span className="min-w-0 flex-1">
-          <span className="block truncate text-xs font-medium text-zinc-200">
+          <span className="block truncate text-xs font-medium text-brand-glow/90">
             {name || "Nexus User"}
           </span>
-          <span className="mt-0.5 block truncate text-[10px] text-zinc-500">
+          <span className="mt-0.5 block truncate text-[10px] text-brand-glow/50">
             {email || "Signed in"}
           </span>
         </span>
