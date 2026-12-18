@@ -35,7 +35,7 @@ const Card = ({ cardType, onToggle }: CardProps) => {
   };
 
   return (
-    <div className="w-full max-w-105 bg-linear-to-b from-brand-surface/95 to-brand-card/95 backdrop-blur-xl border border-brand-border/60 rounded-2xl sm:rounded-3xl p-5 sm:p-8 shadow-[0_0_50px_-15px_rgba(168,85,247,0.35)]">
+    <div className="w-full max-w-105 bg-linear-to-b from-brand-surface/95 to-brand-card/95 backdrop-blur-xl border border-brand-border/60 rounded-2xl sm:rounded-3xl p-5 sm:p-8 shadow-[0_0_50px_-15px_rgba(255,255,255,0.08)]">
       {/* Title */}
       <h1 className="text-2xl sm:text-3xl md:text-4xl font-bold text-white text-center mb-4 sm:mb-6 tracking-wide font-shoulders">
         {getTitle()}

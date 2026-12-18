@@ -72,7 +72,7 @@ const NavBar = ({
                 unoptimized
                 src="https://i.ibb.co/NgXjccp7/Neon-Purple-Orbital-N-Emblem.png"
                 alt="Nexus Logo"
-                className="transition-transform group-hover:scale-105"
+                className="grayscale transition-transform group-hover:scale-105"
               />
               <span className="font-shoulders font-bold text-xl tracking-wider text-brand-glow group-hover:text-white transition-colors">
                 NEXUS
@@ -104,7 +104,7 @@ const NavBar = ({
                   href={item.href}
                   className={`flex items-center gap-2 px-4 py-1.5 rounded-full text-xs font-medium transition-all ${
                     active
-                      ? "bg-brand/25 text-white border border-brand/45 shadow-sm shadow-purple-950/60"
+                      ? "bg-brand/25 text-white border border-brand/45 shadow-sm shadow-black/60"
                       : "text-white/60 hover:text-white hover:bg-white/[0.05] border border-transparent"
                   }`}
                 >

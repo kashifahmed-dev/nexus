@@ -30,7 +30,7 @@ export const AgentSubmitBar = ({
         type="submit"
         disabled={disabled || loading}
         aria-label={prompt}
-        className="p-2.5 bg-brand hover:bg-brand-hover border border-brand-glow/40 text-white rounded-xl shadow-[0_0_20px_-4px_rgba(168,85,247,0.65)] transition flex items-center justify-center cursor-pointer disabled:opacity-50 disabled:cursor-not-allowed"
+        className="size-11 shrink-0 bg-brand hover:bg-brand-hover border border-brand-glow/40 text-black rounded-xl shadow-[0_0_16px_-5px_rgba(255,255,255,0.18)] transition flex items-center justify-center cursor-pointer disabled:opacity-50 disabled:cursor-not-allowed"
       >
         <IconSend size={18} className={loading ? "animate-pulse" : ""} />
       </button>

@@ -30,7 +30,7 @@ const HeroSection = ({ cardType }: HeroSectionProps) => {
     <div className="flex flex-col justify-center w-full max-w-xl px-2 md:px-4">
       <div className="inline-flex items-center gap-2 self-start px-3 py-1 mb-5 rounded-full bg-brand/10 border border-brand/30 text-xs font-medium text-brand-glow">
         <span className="w-1.5 h-1.5 rounded-full bg-status-online animate-pulse" />
-        <span>Zero-Trust Desktop Agent · v2.0</span>
+        <span>Zero-Trust Desktop Agent Â· v2.0</span>
       </div>
 
       {/* Title */}
@@ -39,14 +39,14 @@ const HeroSection = ({ cardType }: HeroSectionProps) => {
           <span className="block text-4xl md:text-6xl font-bold font-shoulders tracking-wider uppercase text-white">
             Welcome Back <span className="whitespace-nowrap">to the</span>{" "}
             <br />
-            <span className="text-brand-hover drop-shadow-[0_0_20px_rgba(168,85,247,0.4)]">
+            <span className="text-brand-hover drop-shadow-[0_0_20px_rgba(255,255,255,0.12)]">
               Nexus Ecosystem
             </span>
           </span>
         ) : (
           <span className="block text-4xl md:text-6xl font-bold font-shoulders tracking-wider uppercase text-white">
             READY TO CONTROL YOUR PC <br />
-            <span className="text-brand-hover drop-shadow-[0_0_20px_rgba(168,85,247,0.4)]">
+            <span className="text-brand-hover drop-shadow-[0_0_20px_rgba(255,255,255,0.12)]">
               WITH PURE INTELLIGENCE
             </span>
           </span>
