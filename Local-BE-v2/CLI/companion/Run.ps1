@@ -1,1 +1,6 @@
-start-process pwsh -argumentlist '-command dotnet run -- --stop && cd D:/coding/projects/next/nexus_v2/local-be-v2 && dotnet run -- --service' -Verb RunAs
+﻿Write-Output "First line"
+Write-Output "Second line"
+Write-Output "Added thisline too with nexus mcp through chatgpt (cyrus)" 
+Write-Output "Changed the third line through Nexus"
+Write-Output "Fourth line"
+Write-Output "Fifth line"
