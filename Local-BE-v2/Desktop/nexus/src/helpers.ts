@@ -48,6 +48,12 @@ const HandleEvent = (text: string): boolean => {
         showNotification(title, body);
         break;
       }
+      case "NOTIFICATION": {
+        const title = evt.data?.msg ?? "Notification from Nexus";
+        const body = evt.data ?? "No Data Defined";
+        showNotification(title, body);
+        break;
+      }
     }
   } catch (err) {
     console.error("Failed to parse pipe event:", err);
