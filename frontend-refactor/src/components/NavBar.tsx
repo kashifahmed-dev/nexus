@@ -1,6 +1,7 @@
 "use client";
 
 import React, { useState } from "react";
+import Image from "next/image";
 import {
   IconDeviceDesktop,
   IconLayoutDashboard,
@@ -12,6 +13,7 @@ import {
 import Link from "next/link";
 import { usePathname } from "next/navigation";
 import { useAuthStore } from "@/store/userData.store";
+import nexusLogo from "@/assets/nexus_main_logo.png";
 
 type NavLinkItem = {
   title: string;
@@ -83,9 +85,7 @@ const NavBar = ({ onToggleRightPanel }: NavBarProps) => {
         <div className="flex min-w-0 items-center">
           {(isLanding || isAuthPage) && (
             <Link href="/" className="group inline-flex items-center gap-2.5">
-              <span className="flex size-8 items-center justify-center rounded-[10px] border border-brand-glow/20 bg-brand-glow text-[17px] font-bold leading-none text-brand-base transition-transform group-hover:scale-105">
-                N
-              </span>
+              <Image src={nexusLogo} alt="Nexus" width={32} height={32} priority className="size-8 object-contain transition-transform group-hover:scale-105" />
               <span className="font-shoulders text-xl font-bold tracking-[0.14em] text-brand-glow transition-colors group-hover:text-brand-glow/75">
                 NEXUS
                 <span className="ml-1 align-top font-sans text-[9px] font-medium tracking-[0.16em] text-brand-glow/40">
