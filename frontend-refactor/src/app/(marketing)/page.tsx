@@ -1,5 +1,7 @@
+import Image from "next/image";
 import Link from "next/link";
 import MarketingCta from "@/components/MarketingCta";
+import nexusLogo from "@/assets/nexus_main_logo.png";
 import {
   ArrowRight,
   ArrowDownRight,
@@ -98,7 +100,7 @@ function ProductPreview() {
         <div className="grid min-h-[345px] grid-cols-[54px_1fr] sm:min-h-[380px] sm:grid-cols-[164px_1fr]">
           <aside className="flex flex-col border-r border-white/[0.07] bg-[#090909] p-2.5 sm:p-3">
             <div className="mb-5 hidden items-center gap-2.5 px-1 sm:flex">
-              <span className="flex size-7 items-center justify-center rounded-lg bg-white text-xs font-bold text-black">N</span>
+              <Image src={nexusLogo} alt="Nexus" width={28} height={28} className="size-7 object-contain" />
               <span className="text-[11px] font-semibold tracking-[0.16em] text-white/75">NEXUS</span>
             </div>
             <div className="flex flex-col gap-2">
