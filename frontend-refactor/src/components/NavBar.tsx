@@ -94,6 +94,15 @@ const NavBar = ({
           )} */}
         </div>
 
+        {isLanding && (
+          <nav aria-label="Main navigation" className="hidden items-center gap-4 lg:gap-7 md:flex">
+            <Link href="#mcp" className="text-xs text-brand-glow/55 transition-colors hover:text-brand-glow focus-visible:rounded-sm focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-white">Nexus MCP</Link>
+            <Link href="#capabilities" className="text-xs text-brand-glow/55 transition-colors hover:text-brand-glow focus-visible:rounded-sm focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-white">Capabilities</Link>
+            <Link href="#how-it-works" className="text-xs text-brand-glow/55 transition-colors hover:text-brand-glow focus-visible:rounded-sm focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-white">How it works</Link>
+            <Link href="#security" className="text-xs text-brand-glow/55 transition-colors hover:text-brand-glow focus-visible:rounded-sm focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-white">Security</Link>
+          </nav>
+        )}
+
         {visibleLinks.length > 0 && (
           <nav className="hidden md:flex items-center gap-1 p-1 rounded-full bg-brand-surface/80 border border-white/10">
             {visibleLinks.map((item) => {
