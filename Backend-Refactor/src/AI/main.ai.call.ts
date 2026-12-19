@@ -8,6 +8,8 @@ import {
 import { ProviderInit } from "./Providers/main.provider.js";
 import { Providers } from "./Providers/providers.data.js";
 import { fixMalformedJson } from "./agents/jsonFixer.agent.js";
+import { incrementUsedTokens } from "./Token_Expense/Token.calculator.js";
+import { logFail, logInfo } from "../../Tests/helper.logs.js";
 
 export type AgentRole = "executor" | "summarizer" | "researcher" | "planner";
 
@@ -17,6 +19,7 @@ export interface CallAIOptions {
   systemPrompt?: string;
   models?: AllModelsNames[];
   isJson?: boolean;
+  userId?: string;
 }
 
 // Find provider instance dynamically using includes (Zero hardcoding!)
@@ -162,9 +165,31 @@ export async function callAI(options: CallAIOptions): Promise<AIResponse> {
             `Provider ${providerInstance.provider} returned failure`,
         );
       }
-
+      const parsed = await parseResponse(res, isJson);
+      if (options.userId) {
+        try {
+          const inputText =
+            (options.systemPrompt || "") +
+            options.messages.map((m) => m.content || "").join("\n");
+          const usage = await incrementUsedTokens(
+            res,
+            options.userId,
+            inputText,
+            parsed.text || "",
+          );
+          logInfo(
+            "TOKEN",
+            `${model}: +${usage.added} (today: ${usage.used}/${usage.limit})`,
+            "green",
+          );
+        } catch (error: any) {
+          logFail(
+            `Fail to increment the token usage!\nError: ${error.message}`,
+          );
+        }
+      }
       if (res) {
-        return parseResponse(res, isJson);
+        return parsed;
       }
     } catch (err: any) {
       console.warn(

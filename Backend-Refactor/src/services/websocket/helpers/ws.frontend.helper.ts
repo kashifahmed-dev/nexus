@@ -69,6 +69,7 @@ import { CallNexus } from "../../../AI/nexus.main.js";
 import { WorkingOnStore } from "../../../stores/workingonStore.store.js";
 import { createChatSession } from "../../../DB/chatSession.db.js";
 import { CheckSudoStatus } from "../../auth/sudo.service.js";
+import { getDailyTokenUsage } from "../../../AI/Token_Expense/Token.calculator.js";
 import WebSocket from "ws";
 
 const handleChatSend = async (
@@ -126,8 +127,32 @@ const handleChatSend = async (
     });
     return;
   }
-  //Abort controller on stop button
+
+  try {
+    const usage = await getDailyTokenUsage(clientFE.userId);
+    if (usage.remaining <= 0) {
+      clientFE.send({
+        type: "ai_done",
+        sessionId: targetSessionId || "",
+        stage: "aborted",
+        reply: `Daily AI token limit reached (${usage.limit.toLocaleString()}). Resets at ${usage.resetAt.toISOString()}.`,
+        workSeconds: 0,
+        isAborted: true,
+      });
+      return;
+    }
+  } catch (err) {
+    console.warn("[TOKENS] Pre-check skipped due to Redis error:", err);
+  }
+  const usage = await getDailyTokenUsage(clientFE.userId);
+  if (usage.remaining < 0) {
+    clientFE.send({
+      type: "ai_done",
+      sessionId: targetSessionId,
+    });
+  }
   if (!targetSessionId) {
+    //Abort controller on stop button
     const title =
       content.split(" ").length > 6
         ? content.split(" ").slice(0, 4).join(" ").trim() + "..."

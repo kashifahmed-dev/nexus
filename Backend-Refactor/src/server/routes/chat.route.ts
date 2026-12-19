@@ -6,8 +6,26 @@ import {
   getUserChatSessions,
 } from "../../DB/chatSession.db.js";
 import { normalResponse } from "../helpers/response.helper.js";
+import { getDailyTokenUsage } from "../../AI/Token_Expense/Token.calculator.js";
 
 const router = Router();
+router.get("/usage", userAuth, async (req: AuthRequest, res: Response) => {
+  try {
+    const usage = await getDailyTokenUsage(req.userId!);
+    return normalResponse(res, 200, {
+      success: true,
+      msg: "Token usage fetched successfully",
+      data: usage,
+    });
+  } catch (error: any) {
+    console.error("[GET /chat/usage ERROR]:", error);
+    return normalResponse(res, 500, {
+      success: false,
+      msg: "Something went wrong. Please try again.",
+      data: null,
+    });
+  }
+});
 router.get("/sessions", userAuth, async (req: AuthRequest, res: Response) => {
   try {
     const sessions = await getUserChatSessions(req.userId!, 10);
@@ -17,9 +35,10 @@ router.get("/sessions", userAuth, async (req: AuthRequest, res: Response) => {
       data: sessions,
     });
   } catch (error: any) {
+    console.error("[GET /chat/sessions ERROR]:", error);
     return normalResponse(res, 500, {
       success: false,
-      msg: error.message || "Something went wrong while fetching chat",
+      msg: "Something went wrong. Please try again.",
       data: null,
     });
   }

@@ -48,12 +48,14 @@ app.use((req, res, next) => {
     logInfo(
       "Handling Request",
       `[${time}] | ${req.method} | ${req.originalUrl} | ${JSON.stringify(req.body)}`,
+      "cyan",
     );
 
   res.on("error", (err) => {
     if (isDevMode)
       logFail(
         `[HTTP ERROR] ${req.method},${req.originalUrl},${res.statusCode}, Error: ${err}`,
+        "red",
       );
   });
   res.on("finish", () => {
@@ -63,6 +65,7 @@ app.use((req, res, next) => {
       logInfo(
         "Outgoing Reqeust",
         `[${endTime}] | ${req.method} | ${req.originalUrl} | ${res.statusCode}  | ${duration}ms`,
+        "blue",
       );
     }
   });

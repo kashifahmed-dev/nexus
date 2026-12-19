@@ -12,6 +12,7 @@ export interface LiveGeminiOptions {
 export interface LiveGeminiResponse {
   text: string;
   success: boolean;
+  usageMetadata?: any;
   error?: string;
 }
 
@@ -36,6 +37,7 @@ export const liveGeminiCall = async (
   const ai = new GoogleGenAI({ apiKey });
 
   return new Promise((resolve) => {
+    let usageMetadata: any = undefined;
     let transcriptionText = "";
     let modelTurnText = "";
     let isResolved = false;
@@ -57,7 +59,7 @@ export const liveGeminiCall = async (
       if (isResolved) return;
       isResolved = true;
       clearTimeout(timeoutHandle);
-      resolve({ text, success, error });
+      resolve({ text, success, error, usageMetadata });
     };
 
     (async () => {
@@ -82,13 +84,16 @@ export const liveGeminiCall = async (
           callbacks: {
             onopen: () => {},
             onmessage: (message: any) => {
-              // 1. Collect real-time audio transcription text
+              if (message.usageMetadata) {
+                usageMetadata = message.usageMetadata;
+              }
+              // Collect real-time audio transcription text
               if (message.serverContent?.outputTranscription?.text) {
                 transcriptionText +=
                   message.serverContent.outputTranscription.text;
               }
 
-              // 2. Collect any direct model turn text parts
+              // Collect any direct model turn text parts
               if (message.serverContent?.modelTurn?.parts) {
                 for (const part of message.serverContent.modelTurn.parts) {
                   if (part.text) {
@@ -97,7 +102,7 @@ export const liveGeminiCall = async (
                 }
               }
 
-              // 3. When model completes turn, resolve immediately
+              // When model completes turn, resolve immediately
               if (message.serverContent?.turnComplete) {
                 const finalResult =
                   transcriptionText.trim() || modelTurnText.trim();
@@ -131,7 +136,7 @@ export const liveGeminiCall = async (
           },
         });
 
-        // 2. Format chat messages into Gemini Live turns
+        //  Format chat messages into Gemini Live turns
         const turns = options.chatMessages.map((msg) => ({
           role:
             msg.role === "assistant"
@@ -153,7 +158,7 @@ export const liveGeminiCall = async (
           turns.push({ role: "user", parts: [{ text: "Hello" }] });
         }
 
-        // 3. Send client content turns to active Live session
+        //  Send client content turns to active Live session
         await session.sendClientContent({
           turns,
           turnComplete: true,

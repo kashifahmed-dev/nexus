@@ -399,7 +399,7 @@ export class Agent {
         role: "executor",
         systemPrompt,
         models: this.models,
-        maxSteps: 15,
+        maxSteps: 20,
         isJson: this.config.json,
       },
       messages: [
@@ -422,6 +422,7 @@ export class Agent {
           signal,
           aiMessage,
         ),
+      userId: WorkingOnStore.getRun(runId)?.userId,
     });
 
     return {

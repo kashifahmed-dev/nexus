@@ -2,6 +2,8 @@ import { ChatMessageType } from "../Types/chat.types.js";
 import { AIResponse, NormalizedToolCall } from "../Types/main.types.js";
 import { AgentInstance } from "./type.js";
 import { callAI } from "../main.ai.call.js";
+import { WorkingOnStore } from "../../stores/workingonStore.store.js";
+import { getDailyTokenUsage } from "../Token_Expense/Token.calculator.js";
 
 export interface AgentLoopOptions {
   agent: AgentInstance;
@@ -13,6 +15,7 @@ export interface AgentLoopOptions {
   ) => Promise<string>;
   onStepProgress?: (step: number, action: string) => void;
   signal?: AbortSignal;
+  userId?: string;
 }
 
 export interface AgentLoopResult {
@@ -41,6 +44,19 @@ export const runAgentLoop = async (
       break;
     }
 
+    if (options.userId) {
+      try {
+        const usage = await getDailyTokenUsage(options.userId);
+        if (usage.remaining <= 0) {
+          finalMessage =
+            "Daily AI token limit reached (1,000,000). Please try again after UTC midnight.";
+          break;
+        }
+      } catch (err) {
+        console.warn("[TOKENS] Loop check skipped due to Redis error:", err);
+      }
+    }
+
     turns++;
     onStepProgress?.(turns, `Step ${turns} of ${maxTurns} executing...`);
 
@@ -51,6 +67,7 @@ export const runAgentLoop = async (
       systemPrompt: agent.systemPrompt,
       models: agent.models,
       isJson: agent.isJson,
+      userId: options.userId,
     });
 
     lastResponse = response;
