@@ -1,6 +1,6 @@
-import React from 'react';
-import { WifiOff, Loader2, Play, Laptop } from 'lucide-react';
-import { useNexusStore } from '../store/useNexusStore';
+import React from "react";
+import { WifiOff, Loader2, Play, Laptop } from "lucide-react";
+import { useNexusStore } from "../store/useNexusStore";
 
 const PendingUnpair = () => {
   const deviceName = useNexusStore((state) => state.deviceName);
@@ -42,14 +42,14 @@ const PendingUnpair = () => {
 
             <div className="flex flex-col min-w-0">
               <p className="text-sm font-semibold text-white truncate">
-                {deviceName || 'Nexus Desktop'}
+                {deviceName || "Nexus Desktop"}
               </p>
               <p className="text-[11px] font-mono text-zinc-400 truncate">
                 {!isConnected
-                  ? 'Companion agent offline'
+                  ? "Companion agent offline"
                   : !isCloudConnected
-                    ? 'Waiting for internet connection...'
-                    : 'Revoking cloud credentials...'}
+                    ? "Waiting for internet connection..."
+                    : "Revoking cloud credentials..."}
               </p>
             </div>
           </div>
@@ -112,13 +112,13 @@ const PendingUnpair = () => {
             <div className="space-y-1">
               <p className="text-sm font-semibold text-rose-200">
                 {!isConnected
-                  ? 'Agent Offline — Unpair Pending'
-                  : 'You Are Offline'}
+                  ? "Agent Offline — Unpair Pending"
+                  : "You Are Offline"}
               </p>
               <p className="text-xs text-rose-300/80 max-w-sm leading-relaxed">
                 {!isConnected
-                  ? 'Start the Nexus background service to complete cloud unpairing before pairing again.'
-                  : 'Waiting for an internet connection to finish unpairing this PC from Nexus Cloud. It will complete automatically once connected.'}
+                  ? "Start the Nexus background service to complete cloud unpairing before pairing again."
+                  : "Waiting for an internet connection to finish unpairing this PC from Nexus Cloud. It will complete automatically once connected."}
               </p>
             </div>
           </div>

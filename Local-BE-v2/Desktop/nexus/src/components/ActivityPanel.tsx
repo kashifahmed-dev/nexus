@@ -17,10 +17,11 @@ const ActivityPanel = () => {
       {/* ── Empty State ── */}
       <div
         className="flex-1 flex flex-col items-center justify-center rounded-2xl
-          bg-brand-surface/50 border border-dashed "
+          bg-brand-surface/50 border border-dashed border-white/[0.1]
+          shadow-[inset_0_1px_0_rgba(255,255,255,0.04)] py-12 px-6 text-center space-y-3"
       >
         <div
-          className="w-11 h-11 rounded-2xl  border border-white/[0.08]
+          className="w-11 h-11 rounded-2xl bg-white/[0.04] border border-white/[0.08]
             flex items-center justify-center mx-auto"
         >
           <ClipboardList className="w-5 h-5 text-brand-glow/70 shrink-0" />

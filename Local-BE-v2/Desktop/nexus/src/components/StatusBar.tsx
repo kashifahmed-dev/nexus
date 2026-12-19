@@ -11,7 +11,7 @@ const StatusBar = () => {
   const version = "v3.1.0";
 
   return (
-    <footer className="nx-statusbar flex items-center justify-between px-5 h-8 border-t border-white/6  shrink-0 select-none">
+    <footer className="nx-statusbar flex items-center justify-between px-5 h-8 border-t border-white/6 bg-brand-surface/90 shrink-0 select-none">
       {/* Left: Connection Status */}
       <div className="flex items-center gap-2">
         {!isConnected ? (

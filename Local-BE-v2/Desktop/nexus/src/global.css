@@ -1,4 +1,4 @@
-@import 'tailwindcss';
+@import "tailwindcss";
 @theme {
   --color-brand-base: #050505;
   --color-brand-surface: #0d0d0d;
@@ -26,7 +26,7 @@
     Inter,
     -apple-system,
     BlinkMacSystemFont,
-    'Segoe UI',
+    "Segoe UI",
     sans-serif;
   background: var(--nx-bg);
   color: var(--nx-text);
@@ -115,7 +115,7 @@ progress::-moz-progress-bar {
 .nx-control-row > :first-child {
   min-width: 0;
 }
-.nx-control-row button[role='switch'] {
+.nx-control-row button[role="switch"] {
   flex: 0 0 42px;
   align-self: center;
 }
@@ -143,7 +143,7 @@ progress::-moz-progress-bar {
 }
 
 /* Consistent inset toggle geometry for all Electron settings. */
-.nx-switch[role='switch'] {
+.nx-switch[role="switch"] {
   box-sizing: border-box !important;
   width: 44px !important;
   min-width: 44px !important;
@@ -160,11 +160,11 @@ progress::-moz-progress-bar {
   box-shadow: none !important;
   transform: none !important;
 }
-.nx-switch[role='switch'][aria-checked='true'] {
+.nx-switch[role="switch"][aria-checked="true"] {
   border-color: #e5e5e5 !important;
   background: #e5e5e5 !important;
 }
-.nx-switch[role='switch'] > .nx-switch-thumb {
+.nx-switch[role="switch"] > .nx-switch-thumb {
   box-sizing: border-box !important;
   display: block !important;
   flex: 0 0 18px !important;
@@ -181,11 +181,11 @@ progress::-moz-progress-bar {
     transform 0.18s ease,
     background 0.18s ease !important;
 }
-.nx-switch[role='switch'][aria-checked='true'] > .nx-switch-thumb {
+.nx-switch[role="switch"][aria-checked="true"] > .nx-switch-thumb {
   background: #090909 !important;
   transform: translateX(18px) !important;
 }
-.nx-switch[role='switch']:disabled {
+.nx-switch[role="switch"]:disabled {
   cursor: not-allowed;
   opacity: 0.48;
 }
@@ -209,7 +209,7 @@ progress::-moz-progress-bar {
     linear-gradient(rgba(255, 255, 255, 0.025) 1px, transparent 1px),
     linear-gradient(90deg, rgba(255, 255, 255, 0.025) 1px, transparent 1px);
   background-size: 42px 42px;
-  content: '';
+  content: "";
   pointer-events: none;
   mask-image: linear-gradient(to bottom, #000, transparent 85%);
 }
