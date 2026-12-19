@@ -14,9 +14,11 @@ import { BlockedDataType } from "@/store/types/deviceStore.types";
 function SidebarGuard({
   collapsed,
   onToggleCollapse,
+  onAfterNavigate,
 }: {
   collapsed: boolean;
   onToggleCollapse: () => void;
+  onAfterNavigate?: () => void;
 }) {
   const {
     devices,
@@ -34,18 +36,34 @@ function SidebarGuard({
       devices={devices}
       isDeviceLoading={isDeviceLoading}
       selectedDeviceId={selectedDeviceId}
-      onDeviceSelect={(d) => setSelectedDevice(d.id)}
-      onDeviceLockToggle={(d) => setUnlockingDevice(d)}
-      onDeviceSettings={(d) => router.push("/devices/" + d.id)}
+      onDeviceSelect={(d) => {
+        setSelectedDevice(d.id);
+        onAfterNavigate?.();
+      }}
+      onDeviceLockToggle={(d) => {
+        setUnlockingDevice(d);
+        onAfterNavigate?.();
+      }}
+      onDeviceSettings={(d) => {
+        router.push("/devices/" + d.id);
+        onAfterNavigate?.();
+      }}
       onToggleCollapse={onToggleCollapse}
       // Navigation and Chat
       activeChatId={activeSessionId}
-      onNewChat={() => router.push("/chat")}
-      onOpenChat={(id) => router.push(`/chat/${id}`)}
+      onNewChat={() => {
+        router.push("/chat");
+        onAfterNavigate?.();
+      }}
+      onOpenChat={(id) => {
+        router.push(`/chat/${id}`);
+        onAfterNavigate?.();
+      }}
       onNavigate={(page) => {
         if (page === "add-device") router.push("/auth/device-setup");
         if (page === "images") router.push("/images");
         if (page === "mcp") router.push("/mcp");
+        onAfterNavigate?.();
       }}
       chats={sessions}
       onReloadChat={fetchChatSessions}
@@ -56,8 +74,13 @@ function MainSuspenseWrapper({ children }: { children: React.ReactNode }) {
   const pathname = usePathname();
   const isAuthRoute = pathname?.startsWith("/auth");
   const [sidebarCollapsed, setSidebarCollapsed] = useState(false);
+  const [mobileSidebarOpen, setMobileSidebarOpen] = useState(false);
   const { token, _hasHydrated } = useAuthStore();
   const router = useRouter();
+
+  useEffect(() => {
+    setMobileSidebarOpen(false);
+  }, [pathname]);
 
   //Unlocking Device
   const {
@@ -187,15 +210,39 @@ function MainSuspenseWrapper({ children }: { children: React.ReactNode }) {
 
   return (
     <>
-      <div className="flex flex-1 min-h-0 w-full overflow-hidden">
-        <SidebarGuard
-          collapsed={sidebarCollapsed}
-          onToggleCollapse={() => setSidebarCollapsed((v) => !v)}
-        />
+      <div className="relative flex flex-1 min-h-0 w-full overflow-hidden">
+        {/* Desktop persistent sidebar */}
+        <div className="hidden h-full shrink-0 md:flex">
+          <SidebarGuard
+            collapsed={sidebarCollapsed}
+            onToggleCollapse={() => setSidebarCollapsed((v) => !v)}
+          />
+        </div>
+
+        {/* Mobile absolute overlay sidebar */}
+        {mobileSidebarOpen && (
+          <div className="absolute inset-0 z-50 flex md:hidden">
+            <button
+              type="button"
+              aria-label="Close sidebar"
+              onClick={() => setMobileSidebarOpen(false)}
+              className="absolute inset-0 bg-black/60 backdrop-blur-[2px] cursor-pointer"
+            />
+            <div className="relative z-10 flex h-full max-w-[85vw] shadow-2xl shadow-black/60">
+              <SidebarGuard
+                collapsed={false}
+                onToggleCollapse={() => setMobileSidebarOpen(false)}
+                onAfterNavigate={() => setMobileSidebarOpen(false)}
+              />
+            </div>
+          </div>
+        )}
+
         <div className="flex-1 min-w-0 flex flex-col overflow-hidden">
           <NavBar
             sidebarCollapsed={sidebarCollapsed}
-            onToggleLeftSidebar={() => setSidebarCollapsed((v) => !v)}
+            leftSidebarOpen={mobileSidebarOpen}
+            onToggleLeftSidebar={() => setMobileSidebarOpen((v) => !v)}
           />
           <div className="flex-1 min-h-0 flex flex-col overflow-hidden">
             {children}

@@ -5,6 +5,7 @@ import Image from "next/image";
 import {
   IconDeviceDesktop,
   IconLayoutDashboard,
+  IconLayoutSidebarLeftExpand,
   IconLayoutSidebarRight,
   IconMenu2,
   IconMessageAi,
@@ -48,11 +49,16 @@ const LANDING_LINKS = [
 
 export type NavBarProps = {
   sidebarCollapsed?: boolean;
+  leftSidebarOpen?: boolean;
   onToggleLeftSidebar?: () => void;
   onToggleRightPanel?: () => void;
 };
 
-const NavBar = ({ onToggleRightPanel }: NavBarProps) => {
+const NavBar = ({
+  leftSidebarOpen = false,
+  onToggleLeftSidebar,
+  onToggleRightPanel,
+}: NavBarProps) => {
   const pathname = usePathname();
   const [mobileOpen, setMobileOpen] = useState(false);
   const token = useAuthStore((state) => state.token);
@@ -96,13 +102,27 @@ const NavBar = ({ onToggleRightPanel }: NavBarProps) => {
           )}
 
           {!isLanding && !isAuthPage && (
-            <div className="flex min-w-0 flex-col justify-center leading-none">
-              <span className="text-[9px] font-semibold uppercase tracking-[0.2em] text-brand-glow/35">
-                Nexus workspace
-              </span>
-              <span className="mt-1 truncate text-[13px] font-medium text-brand-glow/85">
-                {currentPage}
-              </span>
+            <div className="flex min-w-0 items-center gap-2.5">
+              {onToggleLeftSidebar && (
+                <button
+                  type="button"
+                  onClick={onToggleLeftSidebar}
+                  aria-label={leftSidebarOpen ? "Close sidebar" : "Open sidebar"}
+                  aria-expanded={leftSidebarOpen}
+                  title={leftSidebarOpen ? "Close sidebar" : "Open sidebar"}
+                  className="inline-flex size-9 shrink-0 items-center justify-center rounded-lg border border-brand-glow/[0.08] text-brand-glow/70 transition-colors hover:bg-brand-glow/[0.06] hover:text-brand-glow focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand/40 md:hidden cursor-pointer"
+                >
+                  <IconLayoutSidebarLeftExpand size={18} stroke={1.7} />
+                </button>
+              )}
+              <div className="flex min-w-0 flex-col justify-center leading-none">
+                <span className="text-[9px] font-semibold uppercase tracking-[0.2em] text-brand-glow/35">
+                  Nexus workspace
+                </span>
+                <span className="mt-1 truncate text-[13px] font-medium text-brand-glow/85">
+                  {currentPage}
+                </span>
+              </div>
             </div>
           )}
         </div>
