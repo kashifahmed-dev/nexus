@@ -14,7 +14,8 @@ COPY prisma.config.ts ./
 COPY prisma ./prisma
 
 # Install dependencies (includes tsx used by `npm run server`)
-RUN npm ci
+# Use npm install instead of npm ci to avoid npm 10 vs 11 lockfile mismatch on gcp-metadata
+RUN npm install --no-audit --no-fund
 
 # Generate Prisma client
 RUN npx prisma generate
