@@ -19,6 +19,10 @@ import {
   WandSparkles,
 } from "lucide-react";
 import TechText from "@/components/TechText";
+import DotGrid from "@/components/DotGrid";
+import ShinyText from "@/components/ShinyText";
+import SpotlightCard from "@/components/SpotlightCard";
+import BorderGlow from "@/components/BorderGlow";
 
 const capabilities = [
   {
@@ -97,14 +101,34 @@ export default function LandingPage() {
       />
       <div
         aria-hidden="true"
-        className="pointer-events-none absolute inset-x-0 top-0 -z-10 h-[780px] opacity-[0.18] [background-image:linear-gradient(rgba(255,255,255,0.055)_1px,transparent_1px),linear-gradient(90deg,rgba(255,255,255,0.055)_1px,transparent_1px)] [background-size:56px_56px] [mask-image:linear-gradient(to_bottom,black,transparent_88%)]"
-      />
+        className="pointer-events-none absolute inset-x-0 top-0 -z-10 h-[780px] [mask-image:linear-gradient(to_bottom,black_55%,transparent_96%)]"
+      >
+        <DotGrid
+          dotSize={2}
+          gap={30}
+          baseColor="#2e2e2e"
+          activeColor="#ffffff"
+          proximity={150}
+          strength={0.65}
+          glow={0.3}
+          fade={0.7}
+          opacity={0.55}
+          intro={false}
+          clickShock={false}
+        />
+      </div>
 
       <section className="mx-auto grid max-w-7xl items-center gap-12 px-4 pb-16 pt-12 sm:px-6 sm:pt-16 lg:grid-cols-[0.86fr_1.14fr] lg:gap-12 lg:pb-24 lg:pt-20 xl:gap-16">
         <div className="relative z-10 max-w-xl">
           <div className="inline-flex items-center gap-2 rounded-full border border-white/[0.12] bg-white/[0.035] px-3 py-1.5 text-[10px] font-medium uppercase tracking-[0.15em] text-white/60">
-            <span className="size-1.5 rounded-full bg-emerald-300" /> Nexus MCP
-            · Windows desktop
+            <span className="size-1.5 rounded-full bg-emerald-300" />
+            <ShinyText
+              text="Nexus MCP · Windows desktop"
+              color="#a3a3a3"
+              shineColor="#ffffff"
+              speed={3.2}
+              delay={1.8}
+            />
           </div>
           <h1 className="mt-5 flex w-full flex-col">
             <span className="sr-only">Your AI. Your PC.</span>
@@ -211,93 +235,105 @@ export default function LandingPage() {
             </p>
           </div>
 
-          <div className="relative overflow-hidden rounded-3xl border border-white/[0.1] bg-[#080808] p-5 sm:p-7">
-            <div
-              aria-hidden="true"
-              className="absolute -right-12 -top-24 size-64 rounded-full bg-white/[0.045] blur-3xl"
-            />
-            <div className="relative">
-              <div className="flex items-center justify-between gap-3">
-                <p className="text-[10px] font-medium uppercase tracking-[0.16em] text-white/40">
-                  One connection · more capable AI
-                </p>
-                <span className="rounded-full border border-white/[0.09] px-2.5 py-1 text-[9px] text-white/45">
-                  Concept preview
-                </span>
-              </div>
-              <div className="mt-5 grid grid-cols-3 gap-2 sm:gap-3">
-                {["Claude", "Cursor", "Antigravity"].map((client) => (
-                  <div
-                    key={client}
-                    className="flex min-h-14 items-center justify-center gap-2 rounded-xl border border-white/[0.08] bg-white/[0.025] px-2 text-center text-[10px] font-medium text-white/70 sm:text-xs"
-                  >
-                    <Bot size={14} className="hidden text-white/45 sm:block" />
-                    {client}
-                  </div>
-                ))}
-              </div>
+          <BorderGlow
+            glowColor="0 0 88"
+            colors={["#ffffff", "#a3a3a3", "#525252"]}
+            backgroundColor="#080808"
+            borderRadius={24}
+            glowRadius={34}
+            glowIntensity={0.5}
+            fillOpacity={0.16}
+            edgeSensitivity={28}
+            className="w-full"
+          >
+            <div className="relative overflow-hidden rounded-3xl p-5 sm:p-7">
               <div
-                className="relative mx-auto flex h-16 w-full max-w-sm items-center justify-center"
                 aria-hidden="true"
-              >
-                <span className="absolute inset-x-8 top-1/2 h-px bg-gradient-to-r from-transparent via-white/25 to-transparent" />
-                <span className="relative flex size-9 items-center justify-center rounded-full border border-white/[0.12] bg-[#101010] text-white/70">
-                  <ArrowDownRight size={15} />
-                </span>
-              </div>
-              <div className="mx-auto flex max-w-sm items-center justify-between gap-3 rounded-2xl border border-white/[0.13] bg-white/[0.045] p-3.5 sm:p-4">
-                <span className="flex size-10 shrink-0 items-center justify-center rounded-xl bg-white text-black">
-                  <Cable size={18} />
-                </span>
-                <span className="min-w-0 flex-1">
-                  <span className="block text-sm font-semibold text-white">
-                    Nexus MCP
+                className="pointer-events-none absolute -right-12 -top-24 size-64 rounded-full bg-white/[0.045] blur-3xl"
+              />
+              <div className="relative">
+                <div className="flex items-center justify-between gap-3">
+                  <p className="text-[10px] font-medium uppercase tracking-[0.16em] text-white/40">
+                    One connection · more capable AI
+                  </p>
+                  <span className="rounded-full border border-white/[0.09] px-2.5 py-1 text-[9px] text-white/45">
+                    Concept preview
                   </span>
-                  <span className="mt-1 block text-[10px] leading-4 text-white/45">
-                    Authenticated connection to your paired device
+                </div>
+                <div className="mt-5 grid grid-cols-3 gap-2 sm:gap-3">
+                  {["Claude", "Cursor", "Antigravity"].map((client) => (
+                    <div
+                      key={client}
+                      className="flex min-h-14 items-center justify-center gap-2 rounded-xl border border-white/[0.08] bg-white/[0.025] px-2 text-center text-[10px] font-medium text-white/70 sm:text-xs"
+                    >
+                      <Bot size={14} className="hidden text-white/45 sm:block" />
+                      {client}
+                    </div>
+                  ))}
+                </div>
+                <div
+                  className="relative mx-auto flex h-16 w-full max-w-sm items-center justify-center"
+                  aria-hidden="true"
+                >
+                  <span className="absolute inset-x-8 top-1/2 h-px bg-gradient-to-r from-transparent via-white/25 to-transparent" />
+                  <span className="relative flex size-9 items-center justify-center rounded-full border border-white/[0.12] bg-[#101010] text-white/70">
+                    <ArrowDownRight size={15} />
                   </span>
-                </span>
-                <ArrowRight size={15} className="shrink-0 text-white/40" />
-              </div>
-              <div
-                className="relative mx-auto flex h-14 w-full max-w-sm items-center justify-center"
-                aria-hidden="true"
-              >
-                <span className="absolute left-1/2 top-0 h-full w-px -translate-x-1/2 bg-gradient-to-b from-white/25 to-transparent" />
-                <span className="relative flex size-7 items-center justify-center rounded-full border border-white/[0.1] bg-[#101010] text-white/65">
-                  <ArrowDownRight size={13} />
-                </span>
-              </div>
-              <div className="mx-auto flex max-w-sm items-center gap-3 rounded-2xl border border-white/[0.08] bg-white/[0.025] p-3.5 sm:p-4">
-                <span className="flex size-10 shrink-0 items-center justify-center rounded-xl border border-white/[0.09] bg-white/[0.04] text-white/65">
-                  <Monitor size={18} />
-                </span>
-                <span className="min-w-0 flex-1">
-                  <span className="block text-sm font-semibold text-white/85">
-                    Your Windows companion
+                </div>
+                <div className="mx-auto flex max-w-sm items-center justify-between gap-3 rounded-2xl border border-white/[0.13] bg-white/[0.045] p-3.5 sm:p-4">
+                  <span className="flex size-10 shrink-0 items-center justify-center rounded-xl bg-white text-black">
+                    <Cable size={18} />
                   </span>
-                  <span className="mt-1 block text-[10px] leading-4 text-white/40">
-                    Runs actions on the device you paired
+                  <span className="min-w-0 flex-1">
+                    <span className="block text-sm font-semibold text-white">
+                      Nexus MCP
+                    </span>
+                    <span className="mt-1 block text-[10px] leading-4 text-white/45">
+                      Authenticated connection to your paired device
+                    </span>
                   </span>
-                </span>
-                <ShieldCheck size={16} className="shrink-0 text-white/45" />
-              </div>
-              <div className="mt-5 flex flex-wrap gap-2 border-t border-white/[0.07] pt-4 text-[10px] text-white/50">
-                <span className="rounded-lg bg-white/[0.04] px-2.5 py-1.5">
-                  Find files
-                </span>
-                <span className="rounded-lg bg-white/[0.04] px-2.5 py-1.5">
-                  Launch apps
-                </span>
-                <span className="rounded-lg bg-white/[0.04] px-2.5 py-1.5">
-                  Inspect screen
-                </span>
-                <span className="rounded-lg bg-white/[0.04] px-2.5 py-1.5">
-                  Run commands
-                </span>
+                  <ArrowRight size={15} className="shrink-0 text-white/40" />
+                </div>
+                <div
+                  className="relative mx-auto flex h-14 w-full max-w-sm items-center justify-center"
+                  aria-hidden="true"
+                >
+                  <span className="absolute left-1/2 top-0 h-full w-px -translate-x-1/2 bg-gradient-to-b from-white/25 to-transparent" />
+                  <span className="relative flex size-7 items-center justify-center rounded-full border border-white/[0.1] bg-[#101010] text-white/65">
+                    <ArrowDownRight size={13} />
+                  </span>
+                </div>
+                <div className="mx-auto flex max-w-sm items-center gap-3 rounded-2xl border border-white/[0.08] bg-white/[0.025] p-3.5 sm:p-4">
+                  <span className="flex size-10 shrink-0 items-center justify-center rounded-xl border border-white/[0.09] bg-white/[0.04] text-white/65">
+                    <Monitor size={18} />
+                  </span>
+                  <span className="min-w-0 flex-1">
+                    <span className="block text-sm font-semibold text-white/85">
+                      Your Windows companion
+                    </span>
+                    <span className="mt-1 block text-[10px] leading-4 text-white/40">
+                      Runs actions on the device you paired
+                    </span>
+                  </span>
+                  <ShieldCheck size={16} className="shrink-0 text-white/45" />
+                </div>
+                <div className="mt-5 flex flex-wrap gap-2 border-t border-white/[0.07] pt-4 text-[10px] text-white/50">
+                  <span className="rounded-lg bg-white/[0.04] px-2.5 py-1.5">
+                    Find files
+                  </span>
+                  <span className="rounded-lg bg-white/[0.04] px-2.5 py-1.5">
+                    Launch apps
+                  </span>
+                  <span className="rounded-lg bg-white/[0.04] px-2.5 py-1.5">
+                    Inspect screen
+                  </span>
+                  <span className="rounded-lg bg-white/[0.04] px-2.5 py-1.5">
+                    Run commands
+                  </span>
+                </div>
               </div>
             </div>
-          </div>
+          </BorderGlow>
         </div>
       </section>
 
@@ -327,23 +363,30 @@ export default function LandingPage() {
             <div className="grid gap-3 sm:grid-cols-3">
               {capabilities.map(
                 ({ icon: Icon, eyebrow, title, description }) => (
-                  <article
+                  <SpotlightCard
                     key={eyebrow}
-                    className="rounded-2xl border border-white/[0.08] bg-[#0b0b0b] p-5 transition duration-200 hover:-translate-y-0.5 hover:border-white/[0.16] motion-reduce:transform-none motion-reduce:transition-none"
+                    spotlightColor="#ffffff"
+                    intensity={0.09}
+                    spotlightSize={220}
+                    borderGlow={0.42}
+                    proximity={90}
+                    className="rounded-2xl! bg-[#0b0b0b]! p-5! transition duration-200 hover:-translate-y-0.5 motion-reduce:transform-none motion-reduce:transition-none"
                   >
-                    <span className="flex size-10 items-center justify-center rounded-xl border border-white/[0.09] bg-white/[0.04] text-white/75">
-                      <Icon size={18} strokeWidth={1.7} />
-                    </span>
-                    <p className="mt-5 text-[9px] font-medium tracking-[0.16em] text-white/35">
-                      {eyebrow}
-                    </p>
-                    <h3 className="mt-2 text-base font-semibold tracking-tight text-white">
-                      {title}
-                    </h3>
-                    <p className="mt-2 text-xs leading-5 text-white/50">
-                      {description}
-                    </p>
-                  </article>
+                    <article>
+                      <span className="flex size-10 items-center justify-center rounded-xl border border-white/[0.09] bg-white/[0.04] text-white/75">
+                        <Icon size={18} strokeWidth={1.7} />
+                      </span>
+                      <p className="mt-5 text-[9px] font-medium tracking-[0.16em] text-white/35">
+                        {eyebrow}
+                      </p>
+                      <h3 className="mt-2 text-base font-semibold tracking-tight text-white">
+                        {title}
+                      </h3>
+                      <p className="mt-2 text-xs leading-5 text-white/50">
+                        {description}
+                      </p>
+                    </article>
+                  </SpotlightCard>
                 ),
               )}
             </div>
@@ -374,32 +417,40 @@ export default function LandingPage() {
         <div className="mt-10 grid gap-3 md:grid-cols-2 lg:grid-cols-4">
           {setupSteps.map(
             ({ number, title, description, icon: Icon }, index) => (
-              <article
-                key={number}
-                className="relative rounded-2xl border border-white/[0.08] bg-white/[0.02] p-5 sm:p-6"
-              >
-                <div className="flex items-center justify-between">
-                  <span className="font-mono text-xs tracking-wider text-white/35">
-                    {number}
-                  </span>
-                  <span className="flex size-10 items-center justify-center rounded-xl border border-white/[0.09] bg-white/[0.035] text-white/70">
-                    <Icon size={17} strokeWidth={1.7} />
-                  </span>
-                </div>
-                <h3 className="mt-7 text-base font-semibold text-white">
-                  {title}
-                </h3>
-                <p className="mt-2 max-w-xs text-sm leading-6 text-white/50">
-                  {description}
-                </p>
+              <div key={number} className="relative">
+                <SpotlightCard
+                  spotlightColor="#ffffff"
+                  intensity={0.08}
+                  spotlightSize={220}
+                  borderGlow={0.38}
+                  proximity={80}
+                  className="h-full rounded-2xl! bg-[#0d0d0d]! p-5! sm:p-6!"
+                >
+                  <article>
+                    <div className="flex items-center justify-between">
+                      <span className="font-mono text-xs tracking-wider text-white/35">
+                        {number}
+                      </span>
+                      <span className="flex size-10 items-center justify-center rounded-xl border border-white/[0.09] bg-white/[0.035] text-white/70">
+                        <Icon size={17} strokeWidth={1.7} />
+                      </span>
+                    </div>
+                    <h3 className="mt-7 text-base font-semibold text-white">
+                      {title}
+                    </h3>
+                    <p className="mt-2 max-w-xs text-sm leading-6 text-white/50">
+                      {description}
+                    </p>
+                  </article>
+                </SpotlightCard>
                 {index < setupSteps.length - 1 && (
                   <ArrowDownRight
                     aria-hidden="true"
                     size={16}
-                    className="absolute -right-2.5 top-1/2 z-10 hidden text-white/25 md:block"
+                    className="pointer-events-none absolute -right-2.5 top-1/2 z-10 hidden text-white/25 md:block"
                   />
                 )}
-              </article>
+              </div>
             ),
           )}
         </div>
@@ -428,7 +479,14 @@ export default function LandingPage() {
             />
           </div>
           <div className="grid gap-3 sm:grid-cols-2">
-            <div className="rounded-2xl border border-white/[0.08] bg-white/[0.025] p-5">
+            <SpotlightCard
+              spotlightColor="#ffffff"
+              intensity={0.08}
+              spotlightSize={220}
+              borderGlow={0.38}
+              proximity={80}
+              className="rounded-2xl! bg-[#101010]! p-5!"
+            >
               <div className="flex size-10 items-center justify-center rounded-xl border border-white/[0.09] bg-white/[0.04] text-white/75">
                 <LockKeyhole size={17} />
               </div>
@@ -439,8 +497,15 @@ export default function LandingPage() {
                 Connect a companion to your account and set a PIN for device
                 access.
               </p>
-            </div>
-            <div className="rounded-2xl border border-white/[0.08] bg-white/[0.025] p-5">
+            </SpotlightCard>
+            <SpotlightCard
+              spotlightColor="#ffffff"
+              intensity={0.08}
+              spotlightSize={220}
+              borderGlow={0.38}
+              proximity={80}
+              className="rounded-2xl! bg-[#101010]! p-5!"
+            >
               <div className="flex size-10 items-center justify-center rounded-xl border border-white/[0.09] bg-white/[0.04] text-white/75">
                 <Unplug size={17} />
               </div>
@@ -451,8 +516,15 @@ export default function LandingPage() {
                 Use device controls to lock or unlock a paired companion from
                 your account.
               </p>
-            </div>
-            <div className="rounded-2xl border border-white/[0.08] bg-white/[0.025] p-5 sm:col-span-2">
+            </SpotlightCard>
+            <SpotlightCard
+              spotlightColor="#ffffff"
+              intensity={0.08}
+              spotlightSize={260}
+              borderGlow={0.38}
+              proximity={80}
+              className="rounded-2xl! bg-[#101010]! p-5! sm:col-span-2"
+            >
               <div className="flex items-center gap-3">
                 <span className="flex size-10 shrink-0 items-center justify-center rounded-xl border border-white/[0.09] bg-white/[0.04] text-white/75">
                   <Sparkles size={17} />
@@ -467,35 +539,54 @@ export default function LandingPage() {
                   </p>
                 </div>
               </div>
-            </div>
+            </SpotlightCard>
           </div>
         </div>
       </section>
 
       <section className="mx-auto max-w-7xl px-4 py-16 sm:px-6 lg:py-24">
-        <div className="relative overflow-hidden rounded-[28px] border border-white/[0.12] bg-[radial-gradient(ellipse_at_85%_15%,rgba(255,255,255,0.12),transparent_42%),linear-gradient(135deg,#171717,#0b0b0b_65%)] px-6 py-9 sm:px-10 sm:py-12 lg:px-14 lg:py-14">
-          <div
-            aria-hidden="true"
-            className="absolute -bottom-28 -right-10 size-72 rounded-full border border-white/[0.06]"
-          />
-          <div className="relative flex flex-col justify-between gap-7 md:flex-row md:items-center">
-            <div className="max-w-2xl">
-              <p className="text-[10px] font-medium uppercase tracking-[0.19em] text-white/45">
-                Start with one device
-              </p>
-              <h2 className="mt-3 text-3xl font-semibold tracking-[-0.055em] text-white sm:text-4xl">
-                Connect your AI to your PC.
-              </h2>
-              <p className="mt-3 text-sm leading-6 text-white/55">
-                Set up Nexus MCP and put your first desktop task in motion.
-              </p>
-            </div>
-            <MarketingCta
-              className="inline-flex min-h-12 shrink-0 items-center justify-center gap-2 rounded-xl bg-white px-5 text-sm font-semibold text-black transition hover:bg-white/85 focus-visible:outline-2 focus-visible:outline-offset-3 focus-visible:outline-white"
-              signedOutLabel="Connect your AI"
+        <BorderGlow
+          animated
+          glowColor="0 0 92"
+          colors={["#ffffff", "#737373", "#d4d4d4"]}
+          backgroundColor="#0b0b0b"
+          borderRadius={28}
+          glowRadius={38}
+          glowIntensity={0.42}
+          fillOpacity={0.12}
+          edgeSensitivity={28}
+          className="w-full"
+        >
+          <div className="relative overflow-hidden rounded-[28px] bg-[radial-gradient(ellipse_at_85%_15%,rgba(255,255,255,0.12),transparent_42%),linear-gradient(135deg,#171717,#0b0b0b_65%)] px-6 py-9 sm:px-10 sm:py-12 lg:px-14 lg:py-14">
+            <div
+              aria-hidden="true"
+              className="pointer-events-none absolute -bottom-28 -right-10 size-72 rounded-full border border-white/[0.06]"
             />
+            <div className="relative flex flex-col justify-between gap-7 md:flex-row md:items-center">
+              <div className="max-w-2xl">
+                <p className="text-[10px] font-medium uppercase tracking-[0.19em] text-white/45">
+                  <ShinyText
+                    text="Start with one device"
+                    color="#737373"
+                    shineColor="#ffffff"
+                    speed={3.2}
+                    delay={2}
+                  />
+                </p>
+                <h2 className="mt-3 text-3xl font-semibold tracking-[-0.055em] text-white sm:text-4xl">
+                  Connect your AI to your PC.
+                </h2>
+                <p className="mt-3 text-sm leading-6 text-white/55">
+                  Set up Nexus MCP and put your first desktop task in motion.
+                </p>
+              </div>
+              <MarketingCta
+                className="inline-flex min-h-12 shrink-0 items-center justify-center gap-2 rounded-xl bg-white px-5 text-sm font-semibold text-black transition hover:bg-white/85 focus-visible:outline-2 focus-visible:outline-offset-3 focus-visible:outline-white"
+                signedOutLabel="Connect your AI"
+              />
+            </div>
           </div>
-        </div>
+        </BorderGlow>
       </section>
 
       <footer className="border-t border-white/[0.07]">
