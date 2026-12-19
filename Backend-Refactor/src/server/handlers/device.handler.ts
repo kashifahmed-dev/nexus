@@ -19,7 +19,10 @@ import {
   UnlockDeviceSudo,
 } from "../../services/auth/sudo.service.js";
 import { ValidTools } from "../../AI/Tools/main.tool.js";
-import { SendOTPEmail, ValidateOTP } from "../../services/auth/email.service.js";
+import {
+  SendOTPEmail,
+  ValidateOTP,
+} from "../../services/auth/email.service.js";
 
 export const checkPairingStatusHandler = async (
   req: AuthRequest,
@@ -162,6 +165,7 @@ export const listDevicesHandler = async (req: AuthRequest, res: Response) => {
 
 export const unlockDeviceHandler = async (req: AuthRequest, res: Response) => {
   const { device, secretpin }: { device: Device; secretpin: string } = req.body;
+
   const userDevice = WebSocketService.getDevice(req.userId!, device.id);
   if (!userDevice) {
     return normalResponse(res, 503, {
@@ -498,7 +502,102 @@ export const listDeviceImagesHandler = async (
     });
   }
 };
+export const deleteDeviceImagesHandler = async (
+  req: AuthRequest,
+  res: Response,
+) => {
+  const { deviceId, imageIds }: { deviceId?: string; imageIds?: string[] } =
+    req.body;
 
+  // Validate input
+  if (!deviceId || !Array.isArray(imageIds) || imageIds.length === 0) {
+    return normalResponse(res, 400, {
+      success: false,
+      msg: "deviceId and non-empty imageIds array are required.",
+      data: null,
+    });
+  }
+  if (imageIds.length > 50) {
+    return normalResponse(res, 400, {
+      success: false,
+      msg: "A maximum of 50 images can be deleted at once.",
+      data: null,
+    });
+  }
+
+  try {
+    // Check ownership + only allow imageIds that really belong to this device/user
+    const rows = await prisma.image.findMany({
+      where: {
+        deviceId,
+        imageId: { in: imageIds },
+        device: { userId: req.userId! },
+      },
+      select: { imageId: true },
+    });
+
+    const validIds = rows.map((r) => r.imageId);
+    if (validIds.length === 0) {
+      return normalResponse(res, 404, {
+        success: false,
+        msg: "No matching images found for this device.",
+        data: null,
+      });
+    }
+
+    // Tell companion to delete PNG files (also checks online + unlocked!)
+    const cmdRes = await WebSocketService.sendCmdRequest(
+      req.userId!,
+      deviceId,
+      {
+        action: "delete_images",
+        param: { imageIds: validIds },
+      },
+    );
+
+    // Only hard-delete DB rows if companion succeeded
+    if (!cmdRes?.isSuccess) {
+      return normalResponse(res, 502, {
+        success: false,
+        msg: cmdRes?.msg || "Companion failed to delete image files.",
+        data: null,
+      });
+    }
+
+    const deleted = await prisma.image.deleteMany({
+      where: { deviceId, imageId: { in: validIds } },
+    });
+
+    //  Return deleted IDs so frontend can drop them from state
+    return normalResponse(res, 200, {
+      success: true,
+      msg: `Deleted ${deleted.count} image(s).`,
+      data: { deletedIds: validIds, count: deleted.count },
+    });
+  } catch (error: any) {
+    const msg = error?.message || "";
+    if (msg.includes("DEVICE LOCKED")) {
+      return normalResponse(res, 403, {
+        success: false,
+        msg: "Device is locked. Unlock it first to delete screenshots.",
+        data: null,
+      });
+    }
+    if (msg.includes("DEVICE NOT FOUND") || msg.includes("SERVICE DISABLED")) {
+      return normalResponse(res, 503, {
+        success: false,
+        msg: "Device must be online with service enabled to delete screenshots.",
+        data: null,
+      });
+    }
+    console.error("[DELETE DEVICE IMAGES ERROR]:", error);
+    return normalResponse(res, 500, {
+      success: false,
+      msg: "Failed to delete images from device.",
+      data: null,
+    });
+  }
+};
 export const getDeviceImagesHandler = async (
   req: AuthRequest,
   res: Response,

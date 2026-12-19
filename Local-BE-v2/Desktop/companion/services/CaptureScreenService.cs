@@ -102,4 +102,25 @@ public static class CaptureScreenShots
             return (false, null, $"Error To get Images: {ex.Message}");
         }
     }
+    public static async Task<(bool Success, string Message)> DeleteImageBase64ByIds(string[] imageIds)
+    {
+        try
+        {
+            foreach (var imageId in imageIds)
+            {
+                if (Path.GetFileName(imageId) != imageId) continue; // Skip currepted file name
+
+                string imageFile = Path.Combine(imageSavePath, imageId);
+
+                if (!File.Exists(imageFile)) continue; // Skip Already deleted one
+                File.Delete(imageFile);
+            }
+            return (true, "ALL IMAGE FILE DELETED SUCCESSFULLY");
+        }
+        catch (Exception ex)
+        {
+
+            return (false, $"ERROR WHILE DELETING THE IMAGE FILES: {ex.Message}");
+        }
+    }
 }

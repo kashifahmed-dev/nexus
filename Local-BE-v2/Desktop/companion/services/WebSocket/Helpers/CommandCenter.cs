@@ -16,6 +16,7 @@ public static class CommandCenter
         ["system_info"] = (cmd, raw) => Task.FromResult<CommandResponse?>(HandleSystemInfo(raw)),
         ["capture_screen"] = async (cmd, raw) => await HandleCaptureScreen(raw),
         ["get_images"] = HandleGetImagesByIds,
+        ["delete_images"] = HandleDeleteImagesByIds,
         ["launch_app"] = HandleLaunchAppAsync,
         ["search_app"] = HandleSearchAppAsync,
         ["search"] = HandleSearchAsync,
@@ -156,6 +157,41 @@ public static class CommandCenter
             IsSuccess = success,
             ExitCode = success ? 0 : 1,
             Images = images
+        };
+
+    }
+    private static async Task<CommandResponse?> HandleDeleteImagesByIds(JsonNode? cmd, string rawCmd)
+    {
+        var cmdObj = cmd as JsonObject;
+        var param = cmdObj?["param"] as JsonObject;
+        var idsNode = param?["imageIds"] ?? cmdObj?["imageIds"];
+        string[] imageIds = idsNode is JsonArray arr
+                            ? [
+                                .. arr.Select(ReadString)
+                                      .Where(s => !string.IsNullOrWhiteSpace(s))
+                                      .Select(s => s!)
+                            ]
+                            : [];
+        if (imageIds.Length == 0)
+        {
+            return new CommandResponse
+            {
+                Cmd = rawCmd,
+                Msg = "imageIds array is required",
+                TerminalError = "imageIds array is required",
+                IsSuccess = false,
+                ExitCode = 1
+            };
+        }
+        var (success, msg) = await CaptureScreenShots.DeleteImageBase64ByIds(imageIds);
+        return new CommandResponse
+        {
+            Cmd = rawCmd,
+            Msg = msg,
+            TerminalOutput = success ? msg : "",
+            TerminalError = success ? "" : msg,
+            IsSuccess = success,
+            ExitCode = success ? 0 : 1,
         };
 
     }
