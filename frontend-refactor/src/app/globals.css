@@ -290,22 +290,184 @@ body {
 }
 
 /* Fresh-chat welcome state */
-.nx-chat-welcome{width:100%;min-height:min(590px,calc(100vh - 250px));display:flex;flex-direction:column;align-items:center;justify-content:center;padding:42px 16px 54px;text-align:center;animation:nx-chat-enter .45s ease both}
-.nx-chat-welcome-mark{width:54px;height:54px;display:grid;place-items:center;margin-bottom:24px;border:1px solid var(--color-brand-border);border-radius:18px;background:linear-gradient(145deg,var(--color-brand-card),var(--color-brand-surface));color:var(--color-brand);box-shadow:0 12px 40px rgba(0,0,0,.22)}
-.nx-chat-eyebrow{margin:0 0 12px;color:var(--color-brand-glow);font-size:10px;font-weight:650;letter-spacing:.2em}
-.nx-chat-welcome h1{margin:0;color:var(--color-brand-glow);font-size:clamp(27px,3.2vw,38px);font-weight:650;letter-spacing:-.055em;line-height:1.12}
-.nx-chat-welcome-copy{max-width:430px;margin:13px 0 30px;color:var(--color-text-muted,#929292);font-size:13px;line-height:1.7}
-.nx-chat-starters{width:min(100%,650px);display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:10px;text-align:left}
-.nx-chat-starters button{min-width:0;min-height:82px;display:flex;align-items:center;gap:11px;padding:13px;border:1px solid var(--color-brand-border);border-radius:13px;background:rgba(255,255,255,.018);color:var(--color-brand-glow);text-align:left;transition:background .18s,border-color .18s,transform .18s}
-.nx-chat-starters button:hover{transform:translateY(-2px);border-color:rgba(255,255,255,.2);background:rgba(255,255,255,.055)}
-.nx-chat-starter-icon{width:34px;height:34px;flex:0 0 34px;display:grid;place-items:center;border:1px solid var(--color-brand-border);border-radius:10px;background:var(--color-brand-card);color:var(--color-brand-glow)}
-.nx-chat-starters button>span:nth-child(2){min-width:0;display:flex;flex:1;flex-direction:column;gap:5px}
-.nx-chat-starters strong{overflow:hidden;color:var(--color-brand-glow);font-size:11px;font-weight:600;text-overflow:ellipsis;white-space:nowrap}
-.nx-chat-starters small{overflow:hidden;color:var(--color-text-muted,#929292);font-size:10px;text-overflow:ellipsis;white-space:nowrap}
-.nx-chat-starter-arrow{flex:0 0 auto;color:#666;transition:color .18s,transform .18s}
-.nx-chat-starters button:hover .nx-chat-starter-arrow{transform:translate(2px,-2px);color:var(--color-brand-glow)}
-.nx-chat-welcome-foot{display:flex;align-items:center;gap:8px;margin-top:25px;color:#777;font-size:10px}
-.nx-chat-welcome-foot span{width:6px;height:6px;border-radius:50%;background:#34d399;box-shadow:0 0 10px rgba(52,211,153,.35)}
-@keyframes nx-chat-enter{from{opacity:0;transform:translateY(8px)}to{opacity:1;transform:translateY(0)}}
-@media(max-width:700px){.nx-chat-welcome{min-height:auto;padding:55px 4px 35px}.nx-chat-starters{grid-template-columns:1fr}.nx-chat-starters button{min-height:68px}.nx-chat-welcome-copy{margin-bottom:23px}}
-@media(prefers-reduced-motion:reduce){.nx-chat-welcome{animation:none}.nx-chat-starters button,.nx-chat-starter-arrow{transition:none}}
+.nx-chat-welcome {
+  width: 100%;
+  min-height: min(590px, calc(100vh - 250px));
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  padding: 42px 16px 54px;
+  text-align: center;
+  animation: nx-chat-enter 0.45s ease both;
+}
+
+.nx-chat-welcome-mark {
+  width: 54px;
+  height: 54px;
+  display: grid;
+  place-items: center;
+  margin-bottom: 24px;
+  border: 1px solid var(--color-brand-border);
+  border-radius: 18px;
+  background: linear-gradient(145deg, var(--color-brand-card), var(--color-brand-surface));
+  color: var(--color-brand);
+  box-shadow: 0 12px 40px rgba(0, 0, 0, 0.22);
+}
+
+.nx-chat-eyebrow {
+  margin: 0 0 12px;
+  color: var(--color-brand-glow);
+  font-size: 10px;
+  font-weight: 650;
+  letter-spacing: 0.2em;
+}
+
+.nx-chat-welcome h1 {
+  margin: 0;
+  color: var(--color-brand-glow);
+  font-size: clamp(27px, 3.2vw, 38px);
+  font-weight: 650;
+  letter-spacing: -0.055em;
+  line-height: 1.12;
+}
+
+.nx-chat-welcome-copy {
+  max-width: 430px;
+  margin: 13px 0 30px;
+  color: color-mix(in srgb, var(--color-brand-glow) 60%, transparent);
+  font-size: 13px;
+  line-height: 1.7;
+}
+
+.nx-chat-starters {
+  width: min(100%, 650px);
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 10px;
+  text-align: left;
+}
+
+.nx-chat-starters button {
+  min-width: 0;
+  min-height: 82px;
+  display: flex;
+  align-items: center;
+  gap: 11px;
+  padding: 13px;
+  border: 1px solid var(--color-brand-border);
+  border-radius: 13px;
+  background: rgba(255, 255, 255, 0.018);
+  color: var(--color-brand-glow);
+  text-align: left;
+  cursor: pointer;
+  transition: background 0.18s, border-color 0.18s, transform 0.18s;
+}
+
+.nx-chat-starters button:hover {
+  transform: translateY(-2px);
+  border-color: rgba(255, 255, 255, 0.2);
+  background: rgba(255, 255, 255, 0.055);
+}
+
+.nx-chat-starter-icon {
+  width: 34px;
+  height: 34px;
+  flex: 0 0 34px;
+  display: grid;
+  place-items: center;
+  border: 1px solid var(--color-brand-border);
+  border-radius: 10px;
+  background: var(--color-brand-card);
+  color: var(--color-brand-glow);
+}
+
+.nx-chat-starters button > span:nth-child(2) {
+  min-width: 0;
+  display: flex;
+  flex: 1;
+  flex-direction: column;
+  gap: 5px;
+}
+
+.nx-chat-starters strong {
+  overflow: hidden;
+  color: var(--color-brand-glow);
+  font-size: 11px;
+  font-weight: 600;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.nx-chat-starters small {
+  overflow: hidden;
+  color: color-mix(in srgb, var(--color-brand-glow) 60%, transparent);
+  font-size: 10px;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.nx-chat-starter-arrow {
+  flex: 0 0 auto;
+  color: color-mix(in srgb, var(--color-brand-glow) 45%, transparent);
+  transition: color 0.18s, transform 0.18s;
+}
+
+.nx-chat-starters button:hover .nx-chat-starter-arrow {
+  transform: translate(2px, -2px);
+  color: var(--color-brand-glow);
+}
+
+.nx-chat-welcome-foot {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  margin-top: 25px;
+  color: color-mix(in srgb, var(--color-brand-glow) 50%, transparent);
+  font-size: 10px;
+}
+
+.nx-chat-welcome-foot span {
+  width: 6px;
+  height: 6px;
+  border-radius: 50%;
+  background: var(--color-status-online);
+  box-shadow: 0 0 10px color-mix(in srgb, var(--color-status-online) 35%, transparent);
+}
+
+@keyframes nx-chat-enter {
+  from {
+    opacity: 0;
+    transform: translateY(8px);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0);
+  }
+}
+
+@media (max-width: 700px) {
+  .nx-chat-welcome {
+    min-height: auto;
+    padding: 55px 4px 35px;
+  }
+  .nx-chat-starters {
+    grid-template-columns: 1fr;
+  }
+  .nx-chat-starters button {
+    min-height: 68px;
+  }
+  .nx-chat-welcome-copy {
+    margin-bottom: 23px;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .nx-chat-welcome {
+    animation: none;
+  }
+  .nx-chat-starters button,
+  .nx-chat-starter-arrow {
+    transition: none;
+  }
+}
