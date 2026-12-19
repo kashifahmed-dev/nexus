@@ -109,12 +109,15 @@ export const env = {
 
 // Line 6 wala `import ... from "../Tests/main.test.js"` DELETE kar do!
 
+const OPTIONAL_ENV_KEYS = new Set(["TUNNEL_FE_URL"]);
+
 export const EnvVarCheck = async (
   testKeys: Record<string, any> = env,
 ): Promise<void> => {
   return new Promise((resolve, reject) => {
     const notPresentKeys: string[] = [];
     for (const [key, val] of Object.entries(testKeys)) {
+      if (OPTIONAL_ENV_KEYS.has(key)) continue;
       if (
         val === "" ||
         val === undefined ||

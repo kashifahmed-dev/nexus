@@ -20,6 +20,7 @@ DisableProgramGroupPage=yes
 
 ; Strictly require Administrator upfront via standard Windows UAC dialog
 PrivilegesRequired=admin
+MinVersion=10.0.17763
 UsedUserAreasWarning=no
 ChangesEnvironment=yes
 ArchitecturesInstallIn64BitMode=x64compatible

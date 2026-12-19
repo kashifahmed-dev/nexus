@@ -76,7 +76,10 @@ class WebSocketClient {
   }
 
   public disconnect() {
+    this.shouldRestart = false;
+    if (!this.ws && !this.reconnectTimer) return;
     if (this.reconnectTimer) clearTimeout(this.reconnectTimer);
+    this.reconnectTimer = null;
     if (this.ws) this.ws.close();
     this.ws = null;
   }
