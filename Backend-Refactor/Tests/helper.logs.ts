@@ -1,6 +1,4 @@
-import { env } from "../configs/env.config.js";
-
-const isDevMode = env.NODE_ENV !== "production";
+import { env, isDevMode } from "../configs/env.config.js";
 
 export const ANSI_COLORS = {
   reset: "\x1b[0m",

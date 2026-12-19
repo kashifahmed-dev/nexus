@@ -99,6 +99,7 @@ export const env = {
 
 // Line 6 wala `import ... from "../Tests/main.test.js"` DELETE kar do!
 
+export const isDevMode = env.NODE_ENV !== "production";
 const OPTIONAL_ENV_KEYS = new Set(["TUNNEL_FE_URL"]);
 
 export const EnvVarCheck = async (
