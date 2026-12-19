@@ -23,7 +23,8 @@ app.use(
         !origin ||
         origin.includes("localhost") ||
         origin.includes(env.LOCAL_IP || "192.168") ||
-        origin.includes(env.FE_URL || "nexuspcai.vercel.app")
+        origin.includes(env.FE_URL || "nexuspcai.vercel.app") ||
+        (Boolean(env.TUNNEL_FE_URL) && origin === env.TUNNEL_FE_URL)
       ) {
         callback(null, true);
       } else {

@@ -138,10 +138,6 @@ export const AuthenticateDevice = async (
     userDevices = new Map<string, ClientDeviceSession>();
     deviceClients.set(userId, userDevices);
   }
-  if (userDevices.has(deviceId)) {
-    const oldDevice = userDevices.get(deviceId);
-    oldDevice?.ws.terminate();
-  }
   const deviceDoc = await prisma.device.findFirst({
     where: {
       id: deviceId,
@@ -156,6 +152,10 @@ export const AuthenticateDevice = async (
       }),
     );
     return;
+  }
+  if (userDevices.has(deviceId)) {
+    const oldDevice = userDevices.get(deviceId);
+    oldDevice?.ws.terminate();
   }
   const deviceName = deviceDoc.deviceName || "Nexus Device";
   const ipAddress = payload.ipAddress || (payload as any)?.ipAddress || "";

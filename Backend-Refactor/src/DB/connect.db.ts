@@ -5,7 +5,7 @@ import { PrismaClient } from "@prisma/client";
 import { env } from "../../configs/env.config.js";
 const pool = new pg.Pool({
   connectionString: env.DATABASE_URL,
-  connectionTimeoutMillis: 8000,
+  connectionTimeoutMillis: 20000,
   max: 10,
   idleTimeoutMillis: 30000,
 });

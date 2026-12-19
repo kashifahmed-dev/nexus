@@ -1,5 +1,4 @@
 import WebSocket from "ws";
-
 export abstract class BaseWSSession {
   public isAuthenticated: boolean = false;
   constructor(
@@ -9,6 +8,9 @@ export abstract class BaseWSSession {
     this.ws.on("message", (raw) =>
       this.onMessage(raw).catch((err: any) => console.log(err.message)),
     );
+    this.ws.on("error", (rawError) => {
+      console.error("[WS ERROR]: ", rawError.message);
+    });
     this.ws.on("close", () => this.onClose());
   }
   public send(payload: any) {

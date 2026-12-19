@@ -26,7 +26,7 @@ const isDev = (process.env.NODE_ENV || "development") === "development";
 // URLs for Cors
 const FE_URL = process.env.FE_URL;
 const LOCAL_IP = process.env.LOCAL_IP;
-
+const TUNNEL_FE_URL = process.env.TUNNEL_FE_URL;
 //  Database & Auth
 const MONGO_URI = process.env.MONGO_URI || "";
 const JWT_SECRET = process.env.JWT_SECRET;
@@ -104,6 +104,7 @@ export const env = {
   SUDO_REFRESH_THRESHOLD,
   FE_URL,
   LOCAL_IP,
+  TUNNEL_FE_URL,
 };
 
 // Line 6 wala `import ... from "../Tests/main.test.js"` DELETE kar do!

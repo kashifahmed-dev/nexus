@@ -127,6 +127,8 @@ export const CallNexus = async (
       isComplete: result.isComplete,
     };
   } catch (error: any) {
+    console.error("[CallNexus ERROR]:", error);
+
     const workSeconds = Math.max(
       1,
       Math.round((Date.now() - startTime) / 1000),
@@ -134,24 +136,28 @@ export const CallNexus = async (
     const isAborted = signal?.aborted || error?.name === "AbortError";
     const errorMessage = isAborted
       ? "Process was stopped by user."
-      : `Execution encountered an error: ${error?.message || "Unknown error"}`;
+      : "Something went wrong. Please try again.";
 
-    // Persist Aborted / Failed Assistant Message
-    const assistantMessage = await createChatMessage({
-      chatSessionId: sessionId,
-      role: "assistant",
-      content: errorMessage,
-      workSeconds,
-      isAborted: true,
-    });
+    let assistantMessageId = "";
 
-    // Save whatever steps ran so far
-    await saveExecutions(assistantMessage.id, runId);
+    try {
+      const assistantMessage = await createChatMessage({
+        chatSessionId: sessionId,
+        role: "assistant",
+        content: errorMessage,
+        workSeconds,
+        isAborted: true,
+      });
+      assistantMessageId = assistantMessage.id;
+      await saveExecutions(assistantMessage.id, runId);
+    } catch (dbErr) {
+      console.error("[CallNexus DB SAVE ERROR]:", dbErr);
+    }
 
     return {
       sessionId,
       userMessageId: userMessage.id,
-      assistantMessageId: assistantMessage.id,
+      assistantMessageId,
       reply: errorMessage,
       workSeconds,
       isComplete: false,

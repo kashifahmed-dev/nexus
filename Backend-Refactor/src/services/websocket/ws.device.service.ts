@@ -105,6 +105,7 @@ export class ClientDeviceSession extends BaseWSSession {
         deviceDisconnectionTimers.set(
           this.deviceId,
           setTimeout(async () => {
+            deviceDisconnectionTimers.delete(this.deviceId);
             const lastSeen = new Date();
             // background update no waiting for to update the last seen at
             try {
@@ -114,9 +115,7 @@ export class ClientDeviceSession extends BaseWSSession {
                   lastSeen,
                 },
               });
-            } catch (error) {
-              logFail("[WS] Can't able to update the LastSeen Time");
-            }
+            } catch (error) {}
             WebSocketService.sendToClient(this.userId, {
               type: "device_status",
               device: {

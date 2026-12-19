@@ -59,8 +59,16 @@ export class WebSocketService {
     }
   }
   private static async onConnection(ws: WebSocket) {
+    ws.on("error", (err) => {
+      console.error("[WS INITIAL ERROR]:", err.message);
+    });
     ws.on("message", (raw: WebSocket.RawData) => {
-      this.onInitialMessage(raw, ws);
+      this.onInitialMessage(raw, ws).catch((err) => {
+        console.error("[WS INITIAL MESSAGE ERROR]:", err);
+        if (ws.readyState === WebSocket.OPEN) {
+          ws.close(1013, "Temporarily unavailable"); // tells client to retry
+        }
+      });
     });
   }
 
