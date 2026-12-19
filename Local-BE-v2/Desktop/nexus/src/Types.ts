@@ -6,8 +6,20 @@ export interface NexusSettings {
   autoUpdate: boolean;
 }
 
+export interface NexusStatusPayload {
+  deviceName?: string;
+  isConnected?: boolean;
+  isCloudConnected?: boolean;
+  ipAddress?: string;
+  isServiceEnabled?: boolean;
+  isPaired?: boolean;
+  isPendingUnpair?: boolean;
+  isAdmin?: boolean;
+}
+
 export interface NexusAPI {
   onLog: (callback: (log: string) => void) => () => void;
+  onStatusChange: (callback: (status: NexusStatusPayload) => void) => () => void;
   pairWithCode: (code: string) => Promise<string>;
   getNexusStatus: () => Promise<string>;
   unpair: () => Promise<string>;

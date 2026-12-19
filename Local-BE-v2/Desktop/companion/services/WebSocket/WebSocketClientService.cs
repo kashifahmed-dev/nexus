@@ -29,6 +29,7 @@ public class WebSocketClientService : BackgroundService
     protected override async Task ExecuteAsync(CancellationToken stoppingToken)
     {
         Console.WriteLine("Websocket client service started");
+        bool loggedOffline = false;
         while (!stoppingToken.IsCancellationRequested)
         {
             CancellationTokenSource? connCts = null;
@@ -41,9 +42,12 @@ public class WebSocketClientService : BackgroundService
                 ws.Options.KeepAliveInterval = TimeSpan.FromSeconds(15);
                 _activeWs = ws;
 
-                Console.WriteLine("[WS] Connecting to Cloud Backend...");
+                if (!loggedOffline)
+                    Console.WriteLine("[WS] Connecting to Cloud Backend...");
                 await ws.ConnectAsync(new Uri(_backendurl), connToken);
                 DeviceStateManager.IsConnectedToBackend = true;
+                loggedOffline = false;
+                _ = ProcessHandler.PushStatusAsync();
 
                 var heartBeatTask = Task.Run(async () =>
                 {
@@ -96,15 +100,25 @@ public class WebSocketClientService : BackgroundService
             }
             catch (Exception ex) when (!stoppingToken.IsCancellationRequested)
             {
+                bool wasConnected = DeviceStateManager.IsConnectedToBackend;
                 DeviceStateManager.IsConnectedToBackend = false;
                 _activeWs = null;
-                Console.WriteLine($"[WS] Backend offline ({ex.Message}). Retrying in 5s...");
+                if (wasConnected)
+                    _ = ProcessHandler.PushStatusAsync();
+                if (!loggedOffline)
+                {
+                    Console.WriteLine($"[WS] Backend offline ({ex.Message}). Retrying every 5s...");
+                    loggedOffline = true;
+                }
                 await Task.Delay(5000, stoppingToken);
             }
             finally
             {
+                bool wasConnected = DeviceStateManager.IsConnectedToBackend;
                 DeviceStateManager.IsConnectedToBackend = false;
                 _activeWs = null;
+                if (wasConnected)
+                    _ = ProcessHandler.PushStatusAsync();
                 connCts?.Cancel();
                 connCts?.Dispose();
             }

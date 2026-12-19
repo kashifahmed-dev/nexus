@@ -64,10 +64,11 @@ public static class ProcessHandler
 
         handleFunctions["STATUS"] = (_) => Task.FromResult(GetStatusJson());
 
-        handleFunctions["TOGGLE_SERVICE"] = async (_) =>
+        handleFunctions["TOGGLE_SERVICE"] = async (arg) =>
        {
            DeviceStateManager.IsServiceEnabled = !DeviceStateManager.IsServiceEnabled;
            await WebSocketClientService.BroadcastStatusAsync(DeviceStateManager.IsServiceEnabled);
+           _ = PushStatusAsync();
            return JsonSerializer.Serialize(new
            {
                success = true,
@@ -86,7 +87,7 @@ public static class ProcessHandler
         };
 
     }
-    public static string GetStatusJson()
+    private static object GetStatusObject()
     {
         var tokenState = TokenService.LoadState();
         bool isPaired = tokenState is { IsPaired: true };
@@ -100,7 +101,7 @@ public static class ProcessHandler
         }
         catch { }
 
-        return JsonSerializer.Serialize(new
+        return new
         {
             success = true,
             deviceName = Environment.MachineName,
@@ -110,8 +111,12 @@ public static class ProcessHandler
             ipAddress = DeviceStateManager.GetLocalIpAddress(),
             isServiceEnabled = DeviceStateManager.IsServiceEnabled,
             isAdmin
-        });
+        };
     }
+
+    public static string GetStatusJson() => JsonSerializer.Serialize(GetStatusObject());
+
+    public static Task PushStatusAsync() => SendPipeEventAsync("STATUS_CHANGED", GetStatusObject());
 
     public static async Task<string> Unpair()
     {
@@ -119,6 +124,7 @@ public static class ProcessHandler
         {
             await AuthClient.SendRevokeAsync();
             DeviceStateManager.ClearPairingCode();
+            _ = PushStatusAsync();
             var tokenState = TokenService.LoadState();
             return JsonSerializer.Serialize(new
             {
@@ -198,6 +204,7 @@ public static class ProcessHandler
                 using var reader = new StreamReader(pipe);
                 using var writer = new StreamWriter(pipe) { AutoFlush = true };
                 _activewriter = writer;
+                _ = PushStatusAsync();
                 try
                 {
                     string? line = await reader.ReadLineAsync();

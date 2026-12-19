@@ -55,6 +55,7 @@ public static class AuthClient
         {
             TokenService.DeleteIfTokenMatches(state.Token);
             DeviceStateManager.ClearPairingCode();
+            _ = ProcessHandler.PushStatusAsync();
             Console.WriteLine("[WS] Pending offline unpair synced and cleared.");
         }
         return confirmed;
@@ -124,6 +125,7 @@ public static class AuthClient
             return;
         }
         DeviceStateManager.ClearPairingCode();
+        _ = ProcessHandler.PushStatusAsync();
         Console.WriteLine("[WS] Paring confirmed and saved to disk!");
         string ip = DeviceStateManager.GetLocalIpAddress();
         await WebSocketClientService.BroadcastEventAsync(new
@@ -145,6 +147,7 @@ public static class AuthClient
             errMsg.Contains("Revoked", StringComparison.OrdinalIgnoreCase))
         {
             TokenService.Delete();
+            _ = ProcessHandler.PushStatusAsync();
         }
     }
 
@@ -153,5 +156,6 @@ public static class AuthClient
         Console.WriteLine("[WS] Device revoke confirmed by cloud backend");
         TokenService.Delete();
         DeviceStateManager.ClearPairingCode();
+        _ = ProcessHandler.PushStatusAsync();
     }
 }

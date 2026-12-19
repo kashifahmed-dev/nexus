@@ -1,5 +1,5 @@
 import { contextBridge, ipcRenderer } from "electron";
-import { NexusSettings } from "./Types";
+import { NexusSettings, NexusStatusPayload } from "./Types";
 
 contextBridge.exposeInMainWorld("nexusAPI", {
   onLog: (callback: (log: string) => void) => {
@@ -8,6 +8,16 @@ contextBridge.exposeInMainWorld("nexusAPI", {
     ipcRenderer.on("nexus-log", handler);
     return () => {
       ipcRenderer.removeListener("nexus-log", handler);
+    };
+  },
+  onStatusChange: (callback: (status: NexusStatusPayload) => void) => {
+    const handler = (
+      _event: Electron.IpcRendererEvent,
+      status: NexusStatusPayload,
+    ) => callback(status);
+    ipcRenderer.on("nexus-status-changed", handler);
+    return () => {
+      ipcRenderer.removeListener("nexus-status-changed", handler);
     };
   },
   pairWithCode: (code: string) => ipcRenderer.invoke("nexus-pair", code),

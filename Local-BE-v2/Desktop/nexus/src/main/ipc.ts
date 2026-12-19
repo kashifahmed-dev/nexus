@@ -1,5 +1,9 @@
 import { ipcMain } from "electron";
-import { sendPipeRequest, startCompanionAgent } from "../helpers";
+import {
+  isPipeConnected,
+  sendPipeRequest,
+  startCompanionAgent,
+} from "../helpers";
 import { currentSettings, saveSettings } from "./settings";
 import { NexusSettings } from "../Types";
 
@@ -12,7 +16,16 @@ export const registerIPCHandler = () => {
   ipcMain.handle("nexus-pair", (_event, code: string) =>
     sendPipeRequest(`SEND_CODE ${code}`, 6000),
   );
-  ipcMain.handle("nexus-status", () => sendPipeRequest("STATUS"));
+  ipcMain.handle("nexus-status", () => {
+    if (!isPipeConnected()) {
+      return JSON.stringify({
+        isConnected: false,
+        isCloudConnected: false,
+        isAdmin: false,
+      });
+    }
+    return sendPipeRequest("STATUS");
+  });
   ipcMain.handle("nexus-start-agent", () => {
     // force=true bypasses 10s cooldown when the user manually clicks Start Agent
     startCompanionAgent(true);

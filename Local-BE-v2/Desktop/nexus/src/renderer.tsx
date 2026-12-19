@@ -16,18 +16,19 @@ const App = () => {
   const isPendingUnpair = useNexusStore((state) => state.isPendingUnpair);
 
   const fetchCode = useNexusStore((state) => state.fetchCode);
+  const applyStatus = useNexusStore((state) => state.applyStatus);
 
   useEffect(() => {
     void fetchCode();
 
-    const statusInterval = setInterval(() => {
-      void fetchCode();
-    }, 3000);
+    const unsubscribe = window.nexusAPI?.onStatusChange((status) => {
+      applyStatus(status);
+    });
 
     return () => {
-      clearInterval(statusInterval);
+      unsubscribe?.();
     };
-  }, [fetchCode]);
+  }, [fetchCode, applyStatus]);
 
   return (
     <div className="flex h-screen w-screen overflow-hidden bg-brand-base text-zinc-100">

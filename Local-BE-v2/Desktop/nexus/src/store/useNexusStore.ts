@@ -1,5 +1,5 @@
 import { create } from "zustand";
-import { NexusSettings } from "../Types";
+import { NexusSettings, NexusStatusPayload } from "../Types";
 
 const TOGGLE_SERVICE_COOLDOWN_MS = 2000;
 const START_AGENT_TIMEOUT_MS = 5000;
@@ -18,6 +18,7 @@ interface NexusState {
   isAdmin: boolean;
   fetchSettings: () => Promise<NexusSettings>;
   setSettings: (updatedSettings: NexusSettings) => Promise<void>;
+  applyStatus: (status: NexusStatusPayload) => void;
   fetchCode: () => Promise<void>;
   toggleService: () => Promise<void>;
   startAgent: () => Promise<void>;
@@ -91,25 +92,33 @@ export const useNexusStore = create<NexusState>((set, get) => ({
     }, START_AGENT_TIMEOUT_MS);
   },
 
+  applyStatus: (json: NexusStatusPayload) => {
+    if (json.isConnected === false) {
+      set({ isConnected: false, isCloudConnected: false, isAdmin: false });
+      return;
+    }
+
+    set({
+      deviceName: json.deviceName || "Nexus Desktop",
+      isPaired: Boolean(json.isPaired),
+      isPendingUnpair: Boolean(json.isPendingUnpair),
+      isConnected: true,
+      isStartingAgent: false,
+      isCloudConnected: Boolean(json.isCloudConnected),
+      ipAddress: json.ipAddress || "127.0.0.1",
+      isServiceEnabled: json.isServiceEnabled ?? true,
+      isAdmin: Boolean(json.isAdmin),
+    });
+  },
+
   fetchCode: async () => {
     try {
       const api = window.nexusAPI;
       if (!api?.getNexusStatus) return;
 
       const data = await api.getNexusStatus();
-      const json = JSON.parse(data);
-
-      set({
-        deviceName: json.deviceName || "Nexus Desktop",
-        isPaired: Boolean(json.isPaired),
-        isPendingUnpair: Boolean(json.isPendingUnpair),
-        isConnected: true,
-        isStartingAgent: false,
-        isCloudConnected: Boolean(json.isCloudConnected),
-        ipAddress: json.ipAddress || "127.0.0.1",
-        isServiceEnabled: json.isServiceEnabled ?? true,
-        isAdmin: Boolean(json.isAdmin),
-      });
+      const json: NexusStatusPayload = JSON.parse(data);
+      get().applyStatus(json);
     } catch {
       set({ isConnected: false, isCloudConnected: false, isAdmin: false });
     }

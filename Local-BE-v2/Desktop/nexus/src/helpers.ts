@@ -1,26 +1,40 @@
 import { spawn } from "child_process";
-import { app, Notification } from "electron";
+import { app, BrowserWindow, Notification } from "electron";
 import net from "node:net";
 import path from "node:path";
 import fs from "node:fs";
 import { exec } from "node:child_process";
+import type { NexusStatusPayload } from "./Types";
 
 const PIPE_NAME = "\\\\.\\pipe\\NexusAgentPipe";
 let pipeSocket: net.Socket | null = null;
 let isConnected = false;
 let retryTimeout: NodeJS.Timeout | null = null;
+let retryDelayMs = 1500;
+const MAX_RETRY_DELAY_MS = 10000;
+let loggedOffline = false;
 let pendingResolver: ((value: string) => void) | null = null;
 let pendingRejecter: ((err: Error) => void) | null = null;
 let pipeQueue: Promise<void> = Promise.resolve();
 const AGENT_LAUNCH_COOLDOWN_MS = 10000; // 10 seconds
 let lastAgentLaunchAt = 0;
 
+export const isPipeConnected = () => isConnected;
+
+const broadcastStatus = (status: NexusStatusPayload) => {
+  for (const win of BrowserWindow.getAllWindows()) {
+    if (!win.isDestroyed()) {
+      win.webContents.send("nexus-status-changed", status);
+    }
+  }
+};
+
 const HandleEvent = (text: string): boolean => {
   if (!text.startsWith("EVENT:")) return false;
 
   try {
     const evt = JSON.parse(text.slice("EVENT:".length));
-    console.log(evt);
+
     switch (evt.type) {
       case "SCREEN_CAPTURED":
         showNotification(
@@ -54,6 +68,11 @@ const HandleEvent = (text: string): boolean => {
         showNotification(title, body);
         break;
       }
+      case "STATUS_CHANGED":
+        if (evt.data && typeof evt.data === "object") {
+          broadcastStatus({ ...evt.data, isConnected: true });
+        }
+        break;
     }
   } catch (err) {
     console.error("Failed to parse pipe event:", err);
@@ -70,8 +89,10 @@ export const initPipeClient = () => {
   const socket = net.createConnection(PIPE_NAME);
   pipeSocket = socket;
   socket.on("connect", () => {
-    console.log("Socket Connected");
+    console.log("[PIPE] Connected to Nexus Agent");
     isConnected = true;
+    retryDelayMs = 1500;
+    loggedOffline = false;
     if (retryTimeout) {
       clearTimeout(retryTimeout);
       retryTimeout = null;
@@ -96,6 +117,7 @@ export const initPipeClient = () => {
   });
 
   const onDisconnection = () => {
+    const wasConnected = isConnected;
     isConnected = false;
     pendingResolver = null;
     if (pendingRejecter) {
@@ -103,20 +125,35 @@ export const initPipeClient = () => {
       pendingRejecter = null;
       reject(new Error("Nexus Pipe Disconnected"));
     }
+    if (wasConnected) {
+      broadcastStatus({
+        isConnected: false,
+        isCloudConnected: false,
+        isAdmin: false,
+      });
+    }
     if (!retryTimeout) {
+      const delay = retryDelayMs;
+      retryDelayMs = Math.min(retryDelayMs * 2, MAX_RETRY_DELAY_MS);
+      if (!loggedOffline) {
+        console.log(
+          `[PIPE] Nexus Agent offline. Retrying with backoff (starting at ${delay}ms)...`,
+        );
+        loggedOffline = true;
+      }
       retryTimeout = setTimeout(() => {
         retryTimeout = null;
-        console.log("[PIPE]: 🔄 Retrying connection to Nexus Agent...");
         initPipeClient();
-      }, 1500);
+      }, delay);
     }
   };
   socket.on("error", (err) => {
-    console.warn("[PIPE] Socket:", err?.message);
+    if (!loggedOffline) {
+      console.warn("[PIPE] Socket:", err?.message);
+    }
     if (app.isPackaged) {
       startCompanionAgent(false);
     }
-    onDisconnection();
   });
   socket.on("close", () => onDisconnection());
 };
@@ -198,8 +235,6 @@ export const startCompanionAgent = (force: boolean = false): void => {
           possiblePaths,
         );
       }
-    } else {
-      console.log("[AGENT] Successfully triggered elevated task 'NexusAgent'");
     }
   });
 };
