@@ -54,7 +54,7 @@ const ParingCodeForm = ({
           {errorMsg}
         </div>
       )}
-      <p className="text-xs text-purple-200/70 font-medium">
+      <p className="text-xs text-[#bdbdbd] font-medium">
         Wanna Join Nexus?
       </p>
       <p className="text-sm font-bold text-brand-glow mb-4">
@@ -68,7 +68,7 @@ const ParingCodeForm = ({
           .map((char, i) => (
             <div
               key={i}
-              className="w-10 h-12 sm:w-12 sm:h-14 bg-brand-glow/10 border border-brand-glow/20 rounded-lg sm:rounded-xl flex items-center justify-center text-lg sm:text-xl font-extrabold tracking-widest text-brand-glow shadow-inner"
+              className="flex h-12 w-10 items-center justify-center rounded-xl border border-[#484848] bg-[#080808] text-lg font-extrabold tracking-widest text-[#fafafa] shadow-[0_8px_24px_rgba(0,0,0,0.35)] sm:h-14 sm:w-12 sm:text-xl"
             >
               {char}
             </div>
@@ -81,13 +81,13 @@ const ParingCodeForm = ({
           placeholder="Device Name (optional)"
           value={deviceName}
           onChange={(e) => setDeviceName(e.target.value)}
-          className="min-w-0 flex-1 bg-brand-base/30 border border-brand-glow/15 rounded-xl px-3 py-2.5 text-xs text-brand-glow placeholder-purple-300/40 outline-none focus:border-purple-300 transition"
+          className="min-h-[44px] min-w-0 flex-1 rounded-[10px] border border-[#3a3a3a] bg-[#090909] px-3 py-2.5 text-xs text-[#f5f5f5] placeholder-[#777] outline-none transition focus:border-[#d4d4d4] focus:shadow-[0_0_0_3px_rgba(255,255,255,0.08)]"
         />
         <button
           type="button"
           onClick={handleCopy}
           disabled={!hasCode}
-          className="shrink-0 bg-brand-base/40 hover:bg-brand-base/60 border border-brand-glow/15 text-brand-glow px-3 py-2.5 rounded-xl text-xs font-semibold flex items-center gap-1.5 transition cursor-pointer disabled:opacity-40 disabled:cursor-not-allowed disabled:hover:bg-brand-base/40 disabled:border-brand-glow/15"
+          className="flex min-h-[42px] shrink-0 cursor-pointer items-center gap-1.5 rounded-[10px] border border-[#414141] bg-[#171717] px-3 py-2.5 text-xs font-semibold text-[#f5f5f5] transition hover:not-disabled:border-[#888] hover:not-disabled:bg-[#262626] active:not-disabled:translate-y-px disabled:cursor-not-allowed disabled:opacity-42"
         >
           {copied ? (
             <IconCheck size={15} className="text-status-online" />
@@ -100,7 +100,7 @@ const ParingCodeForm = ({
           type="button"
           disabled={generating || isWaitingInitial || retryCooldown > 0}
           onClick={handleRetry}
-          className={`shrink-0 bg-brand-base/40 hover:bg-brand-base/60 border border-brand-glow/15 text-brand-glow px-3 py-2.5 rounded-xl text-xs font-semibold flex items-center gap-1.5 transition cursor-pointer disabled:opacity-50 disabled:cursor-not-allowed `}
+          className="flex min-h-[42px] shrink-0 cursor-pointer items-center gap-1.5 rounded-[10px] border border-[#414141] bg-[#171717] px-3 py-2.5 text-xs font-semibold text-[#f5f5f5] transition hover:not-disabled:border-[#888] hover:not-disabled:bg-[#262626] active:not-disabled:translate-y-px disabled:cursor-not-allowed disabled:opacity-42"
         >
           <div
             className={`${generating || isWaitingInitial ? "animate-spin" : ""}`}
@@ -117,8 +117,8 @@ const ParingCodeForm = ({
         </button>
       </div>
       {/* Live Indicator */}
-      <div className="flex items-center justify-center gap-2 py-1 text-xs text-purple-200/60">
-        <span className="w-2 h-2 rounded-full bg-purple-400 animate-ping" />
+      <div className="flex items-center justify-center gap-2 py-1 text-xs text-[#bdbdbd]">
+        <span className="h-2 w-2 rounded-full bg-[#f5f5f5] animate-ping" />
         <span>Waiting for Companion to connect...</span>
       </div>
     </div>

@@ -130,25 +130,70 @@ export default function ChatView({
       <div className="flex-1 overflow-y-auto px-4 sm:px-6 py-6">
         <div className="max-w-3xl mx-auto flex flex-col gap-6">
           {!preview && messages.length === 0 && !isWorking && !(pendingMessage && pendingMessage.sessionId === activeSessionId) && (
-  <section className="nx-chat-welcome" aria-label="Start a new Nexus chat">
-    <div className="nx-chat-welcome-mark"><Sparkles className="h-5 w-5" strokeWidth={1.7} /></div>
-    <p className="nx-chat-eyebrow">YOUR PERSONAL PC ASSISTANT</p>
-    <h1>What should we get done?</h1>
-    <p className="nx-chat-welcome-copy">Tell Nexus what you need. It can help you work with your connected Windows PC.</p>
-    <div className="nx-chat-starters">
-      <button type="button" onClick={() => setInput("Open an app on my PC")}>
-        <span className="nx-chat-starter-icon"><Monitor className="h-4 w-4" /></span><span><strong>Open an app</strong><small>Launch something on my PC</small></span><ArrowUpRight className="nx-chat-starter-arrow h-4 w-4" />
-      </button>
-      <button type="button" onClick={() => setInput("Find a file on my PC")}>
-        <span className="nx-chat-starter-icon"><FolderSearch className="h-4 w-4" /></span><span><strong>Find a file</strong><small>Search across my files</small></span><ArrowUpRight className="nx-chat-starter-arrow h-4 w-4" />
-      </button>
-      <button type="button" onClick={() => setInput("Check my PC system status")}>
-        <span className="nx-chat-starter-icon"><Activity className="h-4 w-4" /></span><span><strong>Check system status</strong><small>Get a quick system overview</small></span><ArrowUpRight className="nx-chat-starter-arrow h-4 w-4" />
-      </button>
-    </div>
-    <div className="nx-chat-welcome-foot"><span /> Your connected device is ready when you are</div>
-  </section>
-)}
+            <section
+              aria-label="Start a new Nexus chat"
+              className="flex w-full flex-col items-center justify-center px-1 pt-[55px] pb-[35px] text-center md:min-h-[min(590px,calc(100vh-250px))] md:px-4 md:pt-[42px] md:pb-[54px] motion-safe:animate-in motion-safe:fade-in motion-safe:slide-in-from-bottom-2 motion-safe:duration-500"
+            >
+              <div className="mb-6 grid h-[54px] w-[54px] place-items-center rounded-[18px] border border-brand-border bg-linear-to-br from-brand-card to-brand-surface text-brand shadow-[0_12px_40px_rgba(0,0,0,0.22)]">
+                <Sparkles className="h-5 w-5" strokeWidth={1.7} />
+              </div>
+              <p className="mb-3 text-[10px] font-semibold tracking-[0.2em] text-brand-glow">
+                YOUR PERSONAL PC ASSISTANT
+              </p>
+              <h1 className="m-0 text-[clamp(27px,3.2vw,38px)] leading-[1.12] font-semibold tracking-[-0.055em] text-brand-glow">
+                What should we get done?
+              </h1>
+              <p className="mt-[13px] mb-[23px] max-w-[430px] text-[13px] leading-[1.7] text-brand-glow/60 md:mb-[30px]">
+                Tell Nexus what you need. It can help you work with your connected Windows PC.
+              </p>
+              <div className="grid w-full max-w-[650px] grid-cols-1 gap-2.5 text-left md:grid-cols-3">
+                {[
+                  {
+                    prompt: "Open an app on my PC",
+                    title: "Open an app",
+                    subtitle: "Launch something on my PC",
+                    Icon: Monitor,
+                  },
+                  {
+                    prompt: "Find a file on my PC",
+                    title: "Find a file",
+                    subtitle: "Search across my files",
+                    Icon: FolderSearch,
+                  },
+                  {
+                    prompt: "Check my PC system status",
+                    title: "Check system status",
+                    subtitle: "Get a quick system overview",
+                    Icon: Activity,
+                  },
+                ].map(({ prompt, title, subtitle, Icon }) => (
+                  <button
+                    key={title}
+                    type="button"
+                    onClick={() => setInput(prompt)}
+                    className="group flex min-h-[68px] min-w-0 cursor-pointer items-center gap-[11px] rounded-[13px] border border-brand-border bg-white/[0.018] p-[13px] text-left text-brand-glow transition hover:-translate-y-0.5 hover:border-white/20 hover:bg-white/[0.055] md:min-h-[82px] motion-reduce:transition-none"
+                  >
+                    <span className="grid h-[34px] w-[34px] shrink-0 place-items-center rounded-[10px] border border-brand-border bg-brand-card text-brand-glow">
+                      <Icon className="h-4 w-4" />
+                    </span>
+                    <span className="flex min-w-0 flex-1 flex-col gap-[5px]">
+                      <strong className="truncate text-[11px] font-semibold text-brand-glow">
+                        {title}
+                      </strong>
+                      <small className="truncate text-[10px] text-brand-glow/60">
+                        {subtitle}
+                      </small>
+                    </span>
+                    <ArrowUpRight className="h-4 w-4 shrink-0 text-brand-glow/45 transition group-hover:translate-x-0.5 group-hover:-translate-y-0.5 group-hover:text-brand-glow motion-reduce:transition-none" />
+                  </button>
+                ))}
+              </div>
+              <div className="mt-[25px] flex items-center gap-2 text-[10px] text-brand-glow/50">
+                <span className="h-1.5 w-1.5 rounded-full bg-status-online shadow-[0_0_10px_color-mix(in_srgb,var(--color-status-online)_35%,transparent)]" />
+                Your connected device is ready when you are
+              </div>
+            </section>
+          )}
           {messages.map((msg) =>
             msg.role === "user" ? (
               <UserMsg status={msg.status} key={msg.id} content={msg.content} />

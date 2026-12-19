@@ -45,7 +45,7 @@ const CreatePinForm = ({
           {successMsg}
         </div>
       )}
-      <p className="text-xs text-pink-400 font-bold uppercase tracking-wider">
+      <p className="text-xs font-bold uppercase tracking-wider text-[#bdbdbd]">
         Do not Forget It
       </p>
       <p
@@ -67,7 +67,7 @@ const CreatePinForm = ({
             value={pin[i]}
             onChange={(e) => handlePinChange(i, e.target.value)}
             onKeyDown={(e) => handleKeyDown(i, e)}
-            className="w-11 h-13 sm:w-12 sm:h-14 bg-brand-glow/10 border border-brand-glow/20 rounded-xl text-center text-xl sm:text-2xl font-bold text-brand-glow outline-none focus:border-purple-300 transition"
+            className="h-13 min-h-[44px] w-11 rounded-[10px] border border-[#3a3a3a] bg-[#090909] text-center text-xl font-bold text-[#f5f5f5] outline-none transition focus:border-[#d4d4d4] focus:shadow-[0_0_0_3px_rgba(255,255,255,0.08)] sm:h-14 sm:w-12 sm:text-2xl"
           />
         ))}
       </div>
@@ -79,13 +79,13 @@ const CreatePinForm = ({
           placeholder="Device Name"
           value={deviceName}
           onChange={(e) => setDeviceName(e.target.value)}
-          className="flex-1 bg-brand-base/30 border border-brand-glow/15 rounded-xl px-3 py-2.5 text-xs text-brand-glow outline-none focus:border-purple-300 transition"
+          className="min-h-[44px] flex-1 rounded-[10px] border border-[#3a3a3a] bg-[#090909] px-3 py-2.5 text-xs text-[#f5f5f5] outline-none transition focus:border-[#d4d4d4] focus:shadow-[0_0_0_3px_rgba(255,255,255,0.08)]"
         />
         <button
           type="button"
           disabled={loading || pin.some((p) => !p)}
           onClick={handleAddDevice}
-          className="bg-brand-base/40 hover:bg-purple-600/50 border border-brand-glow/15 text-brand-glow px-3.5 py-2.5 rounded-xl text-xs font-semibold flex items-center gap-1.5 transition cursor-pointer"
+          className="flex min-h-[42px] cursor-pointer items-center gap-1.5 rounded-[10px] border border-[#414141] bg-[#171717] px-3.5 py-2.5 text-xs font-semibold text-[#f5f5f5] transition hover:not-disabled:border-[#888] hover:not-disabled:bg-[#262626] active:not-disabled:translate-y-px disabled:cursor-not-allowed disabled:opacity-42"
         >
           {loading ? (
             <span className="w-3.5 h-3.5 border-2 border-brand-glow/30 border-t-white rounded-full animate-spin" />

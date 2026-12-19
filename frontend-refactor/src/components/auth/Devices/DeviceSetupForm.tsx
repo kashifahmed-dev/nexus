@@ -131,14 +131,14 @@ export const DeviceSetupForm = ({ onComplete }: DeviceSetupFormProps) => {
       )}
 
       {/* Shared Bottom Download Box */}
-      <div className="bg-brand-base/30 border border-brand-glow/10 rounded-2xl p-4 flex flex-col items-center gap-2.5 mt-5 text-center">
-        <p className="text-xs font-semibold text-purple-200/90">
+      <div className="mt-5 flex flex-col items-center gap-2.5 rounded-[14px] border border-[#303030] bg-[#0c0c0c] p-4 text-center">
+        <p className="text-xs font-semibold text-[#bdbdbd]">
           Download the Companion Software Now
         </p>
         <a
           href="/downloads/Nexus-Setup-v3.0.0.exe"
           download
-          className="bg-linear-to-r from-purple-500 to-indigo-600 hover:from-purple-400 hover:to-indigo-500 text-brand-glow text-xs font-bold px-4 py-2 rounded-full flex items-center gap-1.5 shadow-lg shadow-purple-950 transition cursor-pointer"
+          className="flex min-h-[42px] cursor-pointer items-center gap-1.5 rounded-[10px] border border-[#f5f5f5] bg-[#f5f5f5] px-4 py-2 text-xs font-bold text-[#090909] transition hover:bg-[#d4d4d4]"
         >
           <IconDownload size={15} />
           <span>Nexus-Setup-v3.0.0</span>
