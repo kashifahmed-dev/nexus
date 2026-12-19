@@ -83,7 +83,7 @@ function SidebarRail({
 }) {
   const items = [
     { label: "New chat", icon: <IconEdit size={18} />, run: onNewChat },
-    { label: "Search", icon: <IconSearch size={18} />, run: onSearch },
+    // { label: "Search", icon: <IconSearch size={18} />, run: onSearch },
     {
       label: "Images",
       icon: <IconPhoto size={18} />,

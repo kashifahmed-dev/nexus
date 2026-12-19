@@ -193,7 +193,7 @@ function MainSuspenseWrapper({ children }: { children: React.ReactNode }) {
         offUnpaired();
       };
     } else {
-      wsService.disconnect(false);
+      wsService.disconnect();
     }
   }, [token, _hasHydrated, isAuthRoute, fetchDevices, router]);
 

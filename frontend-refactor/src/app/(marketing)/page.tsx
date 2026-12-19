@@ -414,7 +414,7 @@ export default function LandingPage() {
             Windows companion.
           </p>
         </div>
-        <div className="mt-10 grid gap-3 md:grid-cols-2 lg:grid-cols-4">
+        <div className="mt-10 grid gap-3 md:grid-cols-2 lg:grid-cols-4 lg:gap-4">
           {setupSteps.map(
             ({ number, title, description, icon: Icon }, index) => (
               <div key={number} className="relative">
@@ -444,11 +444,12 @@ export default function LandingPage() {
                   </article>
                 </SpotlightCard>
                 {index < setupSteps.length - 1 && (
-                  <ArrowDownRight
+                  <span
                     aria-hidden="true"
-                    size={16}
-                    className="pointer-events-none absolute -right-2.5 top-1/2 z-10 hidden text-white/25 md:block"
-                  />
+                    className="pointer-events-none absolute right-[-8px] top-1/2 z-10 hidden size-6 translate-x-1/2 -translate-y-1/2 items-center justify-center rounded-full border border-white/[0.12] bg-[#080808] text-white/55 lg:flex"
+                  >
+                    <ArrowRight size={12} />
+                  </span>
                 )}
               </div>
             ),

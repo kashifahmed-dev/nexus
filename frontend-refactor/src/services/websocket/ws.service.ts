@@ -26,6 +26,7 @@ class WebSocketClient {
 
     this.ws.onopen = () => {
       this.send({ type: "auth", token });
+      console.log("WS URL:", url);
     };
 
     this.ws.onmessage = (event) => {
@@ -74,8 +75,7 @@ class WebSocketClient {
     }
   }
 
-  public disconnect(shouldReconnect: boolean) {
-    this.shouldRestart = shouldReconnect;
+  public disconnect() {
     if (this.reconnectTimer) clearTimeout(this.reconnectTimer);
     if (this.ws) this.ws.close();
     this.ws = null;

@@ -11,23 +11,32 @@ export default function SidebarHeader({
   return (
     <header className="flex h-12 shrink-0 items-center justify-between border-b border-brand-glow/[0.08] px-2 pb-3">
       <div className="flex items-center gap-2.5">
-        <Image src={nexusLogo} alt="Nexus" width={32} height={32} priority className="h-8 w-8 shrink-0 object-contain" />
+        <Image
+          src={nexusLogo}
+          alt="Nexus"
+          width={32}
+          height={32}
+          priority
+          className="h-8 w-8 shrink-0 object-contain"
+        />
         <div className="flex items-center gap-2">
-          <span className="text-[15px] font-semibold text-brand-glow">Nexus</span>
+          <span className="text-[15px] font-semibold text-brand-glow">
+            Nexus
+          </span>
           <span className="rounded border border-brand-glow/10 px-1.5 py-0.5 font-mono text-[9px] text-brand-glow/50">
             v3
           </span>
         </div>
       </div>
       <div className="flex gap-1">
-        <button
+        {/* <button
           onClick={onSearch}
           title="Search"
           aria-label="Search"
           className="sidebar-icon-button"
         >
           <IconSearch size={17} />
-        </button>
+        </button> */}
         <button
           onClick={onCollapse}
           title="Collapse sidebar"

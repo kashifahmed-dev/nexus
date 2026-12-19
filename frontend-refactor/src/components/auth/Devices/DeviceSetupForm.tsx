@@ -141,7 +141,7 @@ export const DeviceSetupForm = ({ onComplete }: DeviceSetupFormProps) => {
           className="flex min-h-[42px] cursor-pointer items-center gap-1.5 rounded-[10px] border border-[#f5f5f5] bg-[#f5f5f5] px-4 py-2 text-xs font-bold text-[#090909] transition hover:bg-[#d4d4d4]"
         >
           <IconDownload size={15} />
-          <span>Nexus-Setup-v3.0.0</span>
+          <span>Nexus-Setup-v4.0.0</span>
         </a>
       </div>
     </div>
