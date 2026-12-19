@@ -34,7 +34,7 @@ app.use(
     credentials: true,
   }),
 );
-app.all("/mcp", mcpAuth, mcpNodeHandler);
+app.all("/mcp", rateLimiter(60, 60), mcpAuth, mcpNodeHandler);
 
 app.use(express.json());
 

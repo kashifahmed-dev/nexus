@@ -28,7 +28,6 @@ const FE_URL = process.env.FE_URL;
 const LOCAL_IP = process.env.LOCAL_IP;
 const TUNNEL_FE_URL = process.env.TUNNEL_FE_URL;
 //  Database & Auth
-const MONGO_URI = process.env.MONGO_URI || "";
 const JWT_SECRET = process.env.JWT_SECRET;
 const MCP_JWT_SECRET = process.env.MCP_JWT_SECRET;
 //Redis
@@ -41,15 +40,12 @@ const DATABASE_URL = process.env.DATABASE_URL || "";
 const GEMINI_API_KEY = process.env.GEMINI_API_KEY || "";
 const FREELLM_URL = process.env.FREELLM_URL || "";
 const FREELLM_APIKEY = process.env.FREELLM_APIKEY || "";
-const TOKEN_ROUTER_API = process.env.TOKEN_ROUTER_API || "";
-const APINEX_API_KEY = process.env.APINEX_API_KEY || "";
 const GROQ_API_KEY = process.env.GROQ_API_KEY || "";
 
 //  Media / Cloudinary
 const CLOUDINARY_NAME = process.env.CLOUDINARY_NAME || "";
 const CLOUDINARY_API = process.env.CLOUDINARY_API || "";
 const CLOUDINARY_API_SECRET = process.env.CLOUDINARY_API_SECRET || "";
-const CLOUDINARY_URL = process.env.CLOUDINARY_URL || "";
 
 //EmailJS
 const EMAILJS_SERVICE_ID = process.env.EMAILJS_SERVICE_ID;
@@ -58,7 +54,6 @@ const EMAILJS_PRIVATE_KEY = process.env.EMAILJS_PRIVATE_KEY;
 const EMAILJS_OTP_TEMPLATE_ID = process.env.EMAILJS_OTP_TEMPLATE_ID;
 //Brevo
 const BREVO_API_KEY = process.env.BREVO_API_KEY;
-const BREVO_MCP_API_KEY = process.env.BREVO_MCP_API_KEY;
 const BREVO_OTP_TEMPLATE_ID = Number(process.env.BREVO_OTP_TEMPLATE_ID) || 1;
 const BREVO_SENDER_EMAIL = process.env.BREVO_SENDER_EMAIL;
 
@@ -73,19 +68,15 @@ export const env = {
   PORT,
   NODE_ENV,
   isDev,
-  MONGO_URI,
   JWT_SECRET,
   MCP_JWT_SECRET,
   GEMINI_API_KEY,
   FREELLM_URL,
   FREELLM_APIKEY,
-  TOKEN_ROUTER_API,
-  APINEX_API_KEY,
   GROQ_API_KEY,
   CLOUDINARY_NAME,
   CLOUDINARY_API,
   CLOUDINARY_API_SECRET,
-  CLOUDINARY_URL,
   DATABASE_URL,
   UPSTASH_REDIS_REST_URL,
   UPSTASH_REDIS_REST_TOKEN,
@@ -94,7 +85,6 @@ export const env = {
   EMAILJS_PRIVATE_KEY,
   EMAILJS_OTP_TEMPLATE_ID,
   BREVO_API_KEY,
-  BREVO_MCP_API_KEY,
   BREVO_OTP_TEMPLATE_ID,
   BREVO_SENDER_EMAIL,
   PEPPER_SECRET,
