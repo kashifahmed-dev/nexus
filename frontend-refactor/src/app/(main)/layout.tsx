@@ -63,6 +63,7 @@ function SidebarGuard({
         if (page === "add-device") router.push("/auth/device-setup");
         if (page === "images") router.push("/images");
         if (page === "mcp") router.push("/mcp");
+        if (page === "settings") router.push("/settings");
         onAfterNavigate?.();
       }}
       chats={sessions}

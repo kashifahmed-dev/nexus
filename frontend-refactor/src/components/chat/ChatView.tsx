@@ -1,11 +1,21 @@
 "use client";
 
-import { useEffect, useMemo, useRef, useState } from "react";
-import { Activity, ArrowUpRight, FolderSearch, Monitor, Sparkles } from "lucide-react";
+import { useCallback, useEffect, useMemo, useRef, useState } from "react";
+import {
+  Activity,
+  ArrowUpRight,
+  FolderSearch,
+  Monitor,
+  Sparkles,
+} from "lucide-react";
 import UserMsg from "@/components/chat/UserMsg";
 import AIMsgBox from "@/components/chat/AIMsgBox/AIMsgBox";
-import InputSendBox from "@/components/chat/UI/InputSendBox";
+import InputSendBox, {
+  type TokenUsageSummary,
+} from "@/components/chat/UI/InputSendBox";
+import { apiRequest } from "@/lib/api";
 import { wsService } from "@/services/websocket/ws.service";
+import { useAuthStore } from "@/store/userData.store";
 import { useDeviceStore } from "@/store/device.store";
 import { useChatStore } from "@/store/chatData.store";
 import type { ChatMessage } from "@/store/types/chatStore.types";
@@ -66,12 +76,41 @@ export default function ChatView({
   // Bottom Reference for auto scroll
   const bottomRef = useRef<HTMLDivElement | null>(null);
 
+  const { token, _hasHydrated } = useAuthStore();
   // Use States
   const messages = useMemo(() => {
     if (preview) return previewMessages;
     return activeSessionId ? (messagesBySession[activeSessionId] ?? []) : [];
   }, [activeSessionId, messagesBySession, preview]); // Prevent Reassignment on each Render ---> useMemo (memory)
   const [input, setInput] = useState("");
+  const [tokenUsage, setTokenUsage] = useState<TokenUsageSummary | null>(null);
+  const prevWorkingRef = useRef(isWorking);
+
+  const refreshTokenUsage = useCallback(async () => {
+    if (preview || !token || !_hasHydrated) return;
+    const res = await apiRequest<TokenUsageSummary>("/chat/usage", {
+      method: "GET",
+    });
+    if (res.success && res.data) {
+      setTokenUsage(res.data);
+    }
+  }, [preview, token, _hasHydrated]);
+
+  useEffect(() => {
+    if (preview || !token || !_hasHydrated) return;
+    const timer = window.setTimeout(() => {
+      void refreshTokenUsage();
+    }, 0);
+    return () => window.clearTimeout(timer);
+  }, [preview, token, _hasHydrated, refreshTokenUsage]);
+
+  useEffect(() => {
+    const wasWorking = prevWorkingRef.current;
+    prevWorkingRef.current = isWorking;
+    if (wasWorking && !isWorking) {
+      void refreshTokenUsage();
+    }
+  }, [isWorking, refreshTokenUsage]);
 
   useEffect(() => {
     if (preview) return;
@@ -129,71 +168,77 @@ export default function ChatView({
     <main className="flex-1 min-w-0 h-full flex flex-col overflow-hidden">
       <div className="flex-1 overflow-y-auto px-4 sm:px-6 py-6">
         <div className="max-w-3xl mx-auto flex flex-col gap-6">
-          {!preview && messages.length === 0 && !isWorking && !(pendingMessage && pendingMessage.sessionId === activeSessionId) && (
-            <section
-              aria-label="Start a new Nexus chat"
-              className="flex w-full flex-col items-center justify-center px-1 pt-[55px] pb-[35px] text-center md:min-h-[min(590px,calc(100vh-250px))] md:px-4 md:pt-[42px] md:pb-[54px] motion-safe:animate-in motion-safe:fade-in motion-safe:slide-in-from-bottom-2 motion-safe:duration-500"
-            >
-              <div className="mb-6 grid h-[54px] w-[54px] place-items-center rounded-[18px] border border-brand-border bg-linear-to-br from-brand-card to-brand-surface text-brand shadow-[0_12px_40px_rgba(0,0,0,0.22)]">
-                <Sparkles className="h-5 w-5" strokeWidth={1.7} />
-              </div>
-              <p className="mb-3 text-[10px] font-semibold tracking-[0.2em] text-brand-glow">
-                YOUR PERSONAL PC ASSISTANT
-              </p>
-              <h1 className="m-0 text-[clamp(27px,3.2vw,38px)] leading-[1.12] font-semibold tracking-[-0.055em] text-brand-glow">
-                What should we get done?
-              </h1>
-              <p className="mt-[13px] mb-[23px] max-w-[430px] text-[13px] leading-[1.7] text-brand-glow/60 md:mb-[30px]">
-                Tell Nexus what you need. It can help you work with your connected Windows PC.
-              </p>
-              <div className="grid w-full max-w-[650px] grid-cols-1 gap-2.5 text-left md:grid-cols-3">
-                {[
-                  {
-                    prompt: "Open an app on my PC",
-                    title: "Open an app",
-                    subtitle: "Launch something on my PC",
-                    Icon: Monitor,
-                  },
-                  {
-                    prompt: "Find a file on my PC",
-                    title: "Find a file",
-                    subtitle: "Search across my files",
-                    Icon: FolderSearch,
-                  },
-                  {
-                    prompt: "Check my PC system status",
-                    title: "Check system status",
-                    subtitle: "Get a quick system overview",
-                    Icon: Activity,
-                  },
-                ].map(({ prompt, title, subtitle, Icon }) => (
-                  <button
-                    key={title}
-                    type="button"
-                    onClick={() => setInput(prompt)}
-                    className="group flex min-h-[68px] min-w-0 cursor-pointer items-center gap-[11px] rounded-[13px] border border-brand-border bg-white/[0.018] p-[13px] text-left text-brand-glow transition hover:-translate-y-0.5 hover:border-white/20 hover:bg-white/[0.055] md:min-h-[82px] motion-reduce:transition-none"
-                  >
-                    <span className="grid h-[34px] w-[34px] shrink-0 place-items-center rounded-[10px] border border-brand-border bg-brand-card text-brand-glow">
-                      <Icon className="h-4 w-4" />
-                    </span>
-                    <span className="flex min-w-0 flex-1 flex-col gap-[5px]">
-                      <strong className="truncate text-[11px] font-semibold text-brand-glow">
-                        {title}
-                      </strong>
-                      <small className="truncate text-[10px] text-brand-glow/60">
-                        {subtitle}
-                      </small>
-                    </span>
-                    <ArrowUpRight className="h-4 w-4 shrink-0 text-brand-glow/45 transition group-hover:translate-x-0.5 group-hover:-translate-y-0.5 group-hover:text-brand-glow motion-reduce:transition-none" />
-                  </button>
-                ))}
-              </div>
-              <div className="mt-[25px] flex items-center gap-2 text-[10px] text-brand-glow/50">
-                <span className="h-1.5 w-1.5 rounded-full bg-status-online shadow-[0_0_10px_color-mix(in_srgb,var(--color-status-online)_35%,transparent)]" />
-                Your connected device is ready when you are
-              </div>
-            </section>
-          )}
+          {!preview &&
+            messages.length === 0 &&
+            !isWorking &&
+            !(
+              pendingMessage && pendingMessage.sessionId === activeSessionId
+            ) && (
+              <section
+                aria-label="Start a new Nexus chat"
+                className="flex w-full flex-col items-center justify-center px-1 pt-[55px] pb-[35px] text-center md:min-h-[min(590px,calc(100vh-250px))] md:px-4 md:pt-[42px] md:pb-[54px] motion-safe:animate-in motion-safe:fade-in motion-safe:slide-in-from-bottom-2 motion-safe:duration-500"
+              >
+                <div className="mb-6 grid h-[54px] w-[54px] place-items-center rounded-[18px] border border-brand-border bg-linear-to-br from-brand-card to-brand-surface text-brand shadow-[0_12px_40px_rgba(0,0,0,0.22)]">
+                  <Sparkles className="h-5 w-5" strokeWidth={1.7} />
+                </div>
+                <p className="mb-3 text-[10px] font-semibold tracking-[0.2em] text-brand-glow">
+                  YOUR PERSONAL PC ASSISTANT
+                </p>
+                <h1 className="m-0 text-[clamp(27px,3.2vw,38px)] leading-[1.12] font-semibold tracking-[-0.055em] text-brand-glow">
+                  What should we get done?
+                </h1>
+                <p className="mt-[13px] mb-[23px] max-w-[430px] text-[13px] leading-[1.7] text-brand-glow/60 md:mb-[30px]">
+                  Tell Nexus what you need. It can help you work with your
+                  connected Windows PC.
+                </p>
+                <div className="grid w-full max-w-[650px] grid-cols-1 gap-2.5 text-left md:grid-cols-3">
+                  {[
+                    {
+                      prompt: "Open an app on my PC",
+                      title: "Open an app",
+                      subtitle: "Launch something on my PC",
+                      Icon: Monitor,
+                    },
+                    {
+                      prompt: "Find a file on my PC",
+                      title: "Find a file",
+                      subtitle: "Search across my files",
+                      Icon: FolderSearch,
+                    },
+                    {
+                      prompt: "Check my PC system status",
+                      title: "Check system status",
+                      subtitle: "Get a quick system overview",
+                      Icon: Activity,
+                    },
+                  ].map(({ prompt, title, subtitle, Icon }) => (
+                    <button
+                      key={title}
+                      type="button"
+                      onClick={() => setInput(prompt)}
+                      className="group flex min-h-[68px] min-w-0 cursor-pointer items-center gap-[11px] rounded-[13px] border border-brand-border bg-white/[0.018] p-[13px] text-left text-brand-glow transition hover:-translate-y-0.5 hover:border-white/20 hover:bg-white/[0.055] md:min-h-[82px] motion-reduce:transition-none"
+                    >
+                      <span className="grid h-[34px] w-[34px] shrink-0 place-items-center rounded-[10px] border border-brand-border bg-brand-card text-brand-glow">
+                        <Icon className="h-4 w-4" />
+                      </span>
+                      <span className="flex min-w-0 flex-1 flex-col gap-[5px]">
+                        <strong className="truncate text-[11px] font-semibold text-brand-glow">
+                          {title}
+                        </strong>
+                        <small className="truncate text-[10px] text-brand-glow/60">
+                          {subtitle}
+                        </small>
+                      </span>
+                      <ArrowUpRight className="h-4 w-4 shrink-0 text-brand-glow/45 transition group-hover:translate-x-0.5 group-hover:-translate-y-0.5 group-hover:text-brand-glow motion-reduce:transition-none" />
+                    </button>
+                  ))}
+                </div>
+                <div className="mt-[25px] flex items-center gap-2 text-[10px] text-brand-glow/50">
+                  <span className="h-1.5 w-1.5 rounded-full bg-status-online shadow-[0_0_10px_color-mix(in_srgb,var(--color-status-online)_35%,transparent)]" />
+                  Your connected device is ready when you are
+                </div>
+              </section>
+            )}
           {messages.map((msg) =>
             msg.role === "user" ? (
               <UserMsg status={msg.status} key={msg.id} content={msg.content} />
@@ -208,20 +253,23 @@ export default function ChatView({
               />
             ),
           )}
-          {!preview && pendingMessage && pendingMessage.sessionId === activeSessionId && (
-            <div className="flex flex-col items-end gap-1">
-              <UserMsg
-                status={pendingMessage.status}
-                content={pendingMessage.content}
-              />
-              {pendingMessage.status === "error" && (
-                <span className="text-xs text-status-offline px-1">
-                  {pendingMessage.error}
-                </span>
-              )}
-            </div>
-          )}
-          {!preview && isWorking &&
+          {!preview &&
+            pendingMessage &&
+            pendingMessage.sessionId === activeSessionId && (
+              <div className="flex flex-col items-end gap-1">
+                <UserMsg
+                  status={pendingMessage.status}
+                  content={pendingMessage.content}
+                />
+                {pendingMessage.status === "error" && (
+                  <span className="text-xs text-status-offline px-1">
+                    {pendingMessage.error}
+                  </span>
+                )}
+              </div>
+            )}
+          {!preview &&
+            isWorking &&
             activeSessionId === sessionId &&
             messages[messages.length - 1]?.role !== "assistant" && (
               <AIMsgBox
@@ -250,6 +298,7 @@ export default function ChatView({
             onStop={handleStop}
             isRunning={isWorking}
             disabled={preview}
+            tokenUsage={tokenUsage}
           />
         </div>
       </div>
