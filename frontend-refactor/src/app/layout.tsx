@@ -1,7 +1,6 @@
 import type { Metadata } from "next";
 import { Geist, Big_Shoulders } from "next/font/google";
 import "./globals.css";
-import nexusLogo from "@/assets/nexus_main_logo.png";
 
 const geistSans = Geist({
   variable: "--font-geist-sans",
@@ -17,7 +16,6 @@ const bigShoulders = Big_Shoulders({
 export const metadata: Metadata = {
   title: "Nexus-AI",
   description: "Nexus-AI-Frontend",
-  icons: { icon: nexusLogo.src },
   verification: {
     google: "TBx0zrBE_RK_RnS5pmHPa9kSwelGWad5LITF2DzU478",
   },

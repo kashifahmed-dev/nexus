@@ -15,7 +15,7 @@ import {
 import Link from "next/link";
 import { usePathname } from "next/navigation";
 import { useAuthStore } from "@/store/userData.store";
-import nexusLogo from "@/assets/nexus_main_logo.png";
+import nexusLogo from "@/assets/nexus_main_logo.ico";
 import { NEXUS_DOWNLOAD_URL } from "@/lib/downloads";
 
 type NavLinkItem = {
@@ -70,8 +70,9 @@ const NavBar = ({
   const isChatPage = pathname.startsWith("/chat");
   const visibleLinks = isLanding || isAuthPage ? [] : NAV_LINKS;
   const currentPage =
-    NAV_LINKS.find((item) => pathname === item.href || pathname.startsWith(item.href + "/"))
-      ?.title ?? "Workspace";
+    NAV_LINKS.find(
+      (item) => pathname === item.href || pathname.startsWith(item.href + "/"),
+    )?.title ?? "Workspace";
 
   const isActive = (href: string) =>
     pathname === href || pathname.startsWith(`${href}/`);
@@ -93,7 +94,14 @@ const NavBar = ({
         <div className="flex min-w-0 items-center">
           {(isLanding || isAuthPage) && (
             <Link href="/" className="group inline-flex items-center gap-2.5">
-              <Image src={nexusLogo} alt="Nexus" width={32} height={32} priority className="size-8 object-contain transition-transform group-hover:scale-105" />
+              <Image
+                src={nexusLogo}
+                alt="Nexus"
+                width={32}
+                height={32}
+                priority
+                className="size-8 object-contain transition-transform group-hover:scale-105"
+              />
               <span className="font-shoulders text-xl font-bold tracking-[0.14em] text-brand-glow transition-colors group-hover:text-brand-glow/75">
                 NEXUS
                 <span className="ml-1 align-top font-sans text-[9px] font-medium tracking-[0.16em] text-brand-glow/40">
@@ -109,7 +117,9 @@ const NavBar = ({
                 <button
                   type="button"
                   onClick={onToggleLeftSidebar}
-                  aria-label={leftSidebarOpen ? "Close sidebar" : "Open sidebar"}
+                  aria-label={
+                    leftSidebarOpen ? "Close sidebar" : "Open sidebar"
+                  }
                   aria-expanded={leftSidebarOpen}
                   title={leftSidebarOpen ? "Close sidebar" : "Open sidebar"}
                   className="inline-flex size-9 shrink-0 items-center justify-center rounded-lg border border-brand-glow/[0.08] text-brand-glow/70 transition-colors hover:bg-brand-glow/[0.06] hover:text-brand-glow focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand/40 md:hidden cursor-pointer"
@@ -166,7 +176,11 @@ const NavBar = ({
                       : "text-brand-glow/50 hover:bg-brand-glow/[0.045] hover:text-brand-glow/85",
                   ].join(" ")}
                 >
-                  <span className={active ? "text-brand-glow" : "text-brand-glow/55"}>
+                  <span
+                    className={
+                      active ? "text-brand-glow" : "text-brand-glow/55"
+                    }
+                  >
                     {item.icon}
                   </span>
                   {item.title}
@@ -257,11 +271,15 @@ const NavBar = ({
                     : "text-brand-glow/60 hover:bg-brand-glow/[0.05] hover:text-brand-glow",
                 ].join(" ")}
               >
-                <span className={active ? "text-brand-glow" : "text-brand-glow/50"}>
+                <span
+                  className={active ? "text-brand-glow" : "text-brand-glow/50"}
+                >
                   {item.icon}
                 </span>
                 {item.title}
-                {active && <span className="ml-auto size-1.5 rounded-full bg-brand-glow" />}
+                {active && (
+                  <span className="ml-auto size-1.5 rounded-full bg-brand-glow" />
+                )}
               </Link>
             );
           })}
