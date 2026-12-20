@@ -275,7 +275,10 @@ export default function LandingPage() {
                       key={client}
                       className="flex min-h-14 items-center justify-center gap-2 rounded-xl border border-white/[0.08] bg-white/[0.025] px-2 text-center text-[10px] font-medium text-white/70 sm:text-xs"
                     >
-                      <Bot size={14} className="hidden text-white/45 sm:block" />
+                      <Bot
+                        size={14}
+                        className="hidden text-white/45 sm:block"
+                      />
                       {client}
                     </div>
                   ))}

@@ -50,7 +50,7 @@ export default function McpPage() {
   const [now, setNow] = useState(() => Date.now());
 
   const backendBase = (
-    process.env.NEXT_PUBLIC_API_URL || "http://localhost:3100/api"
+    process.env.NEXT_PUBLIC_BACKEND_URL || "http://localhost:3100/api"
   ).replace(/\/api\/?$/, "");
 
   const loadToken = useCallback(async () => {
