@@ -1,6 +1,7 @@
 import { useAuthStore } from "@/store/userData.store";
 
-const BASE_URL = process.env.NEXT_PUBLIC_API_URL || "http://localhost:3100";
+const BASE_URL =
+  process.env.NEXT_PUBLIC_BACKEND_URL || "http://localhost:3100";
 
 type EndPoints =
   | "/auth/login"
