@@ -79,6 +79,19 @@ Local-BE-v2/**/companion/dist/
 Local-BE-v2/**/companion/build/
 Local-BE-v2/**/nexus/resource/
 
+# Renamed LocalBE build outputs & caches
+LocalBE/**/production/
+LocalBE/**/build_output/
+LocalBE/**/companion/dist/
+LocalBE/**/companion/build/
+LocalBE/**/companion/bin/
+LocalBE/**/companion/obj/
+LocalBE/**/nexus/resource/
+LocalBE/**/nexus/.vite/
+LocalBE/nexus.exe
+LocalBE/nexus.pdb
+.offline-markdown-preview/
+
 # .NET Build outputs
 [Bb]in/
 [Oo]bj/

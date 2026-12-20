@@ -1,5 +1,0 @@
-start cmd /k "cd frontend && npm run dev"
-start cmd /k "cd backend && npm run dev"
-start cmd /k "cd local-be-v2\Desktop\companion && set NEXUS_BACKEND_URL=ws://localhost:3100 && dotnet run --service"
-start cmd /k "cd local-be-v2\Desktop\nexus && npm run dev"
-start cmd /k "cd backend && npm run mcp"

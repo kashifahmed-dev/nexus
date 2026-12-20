@@ -1,9 +1,0 @@
-{
-  "main": "dist/bundle.cjs",
-  "output": "dist/sea-prep.blob",
-  "disableExperimentalSEAWarning": true,
-  "assets": {
-    "paringcode.html": "paringcode.html",
-    "run_nexus.vbs": "run_nexus.vbs"
-  }
-}

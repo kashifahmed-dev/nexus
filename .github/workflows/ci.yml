@@ -15,8 +15,8 @@ jobs:
         with:
           node-version: 22
 
-      - name: 3. Run build
+      - name: 3. Run type check
         run: |
           cd backend
           npm install
-          npm run build
+          npm run type
