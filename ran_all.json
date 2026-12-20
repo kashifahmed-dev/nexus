@@ -4,12 +4,7 @@
     {
       "label": "Run All",
       "icon": { "id": "check-all", "color": "terminal.ansiMagenta" },
-      "dependsOn": [
-        "Backend",
-        "Companion Service",
-        "Frontend",
-        "Electron App"
-      ],
+      "dependsOn": ["Backend", "Companion Service", "Frontend", "Electron App"],
       "dependsOrder": "parallel",
       "problemMatcher": []
     },
@@ -132,46 +127,6 @@
         "showReuseMessage": false
       },
       "problemMatcher": []
-    },
-    {
-      "label": "Publish Nexus.Agent",
-      "icon": { "id": "package", "color": "terminal.ansiWhite" },
-      "command": "dotnet",
-      "type": "process",
-      "args": [
-        "publish",
-        "${workspaceFolder}/LocalBE/Desktop/companion/Nexus.Agent.csproj",
-        "/property:GenerateFullPaths=true",
-        "/consoleloggerparameters:NoSummary;ForceNoAlign"
-      ],
-      "group": {
-        "kind": "build",
-        "isDefault": true
-      },
-      "presentation": {
-        "reveal": "silent",
-        "panel": "shared"
-      },
-      "problemMatcher": "$msCompile"
-    },
-    {
-      "label": "Watch Nexus.Agent",
-      "icon": { "id": "eye", "color": "terminal.ansiYellow" },
-      "command": "dotnet",
-      "type": "process",
-      "args": [
-        "watch",
-        "run",
-        "--project",
-        "${workspaceFolder}/LocalBE/Desktop/companion/Nexus.Agent.csproj"
-      ],
-      "isBackground": true,
-      "group": "build",
-      "presentation": {
-        "reveal": "always",
-        "panel": "dedicated"
-      },
-      "problemMatcher": "$msCompile"
     }
   ]
 }

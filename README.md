@@ -10,7 +10,7 @@
 >
 > **`Login`** → **`MCP`** → **`Copy URL / Config`** → **`Add to your MCP Client`**
 >
-> *Note: Currently supports MCP clients using standard URL / Bearer token authentication (no OAuth). **OAuth support is currently in active development.***
+> \*Note: Currently supports MCP clients using standard URL / Bearer token authentication (no OAuth). **OAuth support is currently in active development.\***
 
 > Looking for deep architectural notes and milestone tracking? See **[`backend/ARCHITECTURE_ROADMAP.md`](./backend/ARCHITECTURE_ROADMAP.md)**.
 
@@ -45,15 +45,15 @@ flowchart LR
 
 ## Project Structure
 
-| Folder | What's inside |
-| :--- | :--- |
-| `backend/` | Active cloud API, WebSocket relay, Prisma 7 schema, MCP & AI tool orchestration |
-| `frontend/` | Active Next.js 16 web app (dashboard, chat UI, device pairing & PIN flows) |
-| `LocalBE/Desktop/` | Windows desktop app (`companion/` = .NET 10 agent, `nexus/` = Electron shell, `installer.iss` = Inno Setup) |
-| `LocalBE/CLI/` | Standalone CLI companion scripts |
-| `backend/ARCHITECTURE_ROADMAP.md` | Full architecture roadmap & verified milestones |
-| `backend/NEXT_TASKS.md` | Current engineering checklist |
-| `backend/STYLE_GUIDE.md` | Backend coding conventions |
+| Folder                            | What's inside                                                                                               |
+| :-------------------------------- | :---------------------------------------------------------------------------------------------------------- | ----------------------- |
+| `backend/`                        | Active cloud API, WebSocket relay, Prisma 7 schema, MCP & AI tool orchestration                             |
+| `frontend/`                       | Active Next.js 16 web app (dashboard, chat UI, device pairing & PIN flows)                                  |
+| `LocalBE/Desktop/`                | Windows desktop app (`companion/` = .NET 10 agent, `nexus/` = Electron shell, `installer.iss` = Inno Setup) |
+| `LocalBE/CLI/`                    | Standalone CLI companion scripts                                                                            | Still under development |
+| `backend/ARCHITECTURE_ROADMAP.md` | Full architecture roadmap & verified milestones                                                             |
+| `backend/NEXT_TASKS.md`           | Current engineering checklist                                                                               |
+| `backend/STYLE_GUIDE.md`          | Backend coding conventions                                                                                  |
 
 ---
 
@@ -63,8 +63,8 @@ Install these before you start:
 
 - **Node.js** `20+` and `npm`
 - **Git**
-- **.NET 10 SDK** *(only needed if you compile the Windows Companion yourself)*
-- **Inno Setup 6 or 7** *(only needed if you want to build the `nexus-setup.exe` installer)*
+- **.NET 10 SDK** _(only needed if you compile the Windows Companion yourself)_
+- **Inno Setup 6 or 7** _(only needed if you want to build the `nexus-setup.exe` installer)_
 - Free accounts for the cloud services below
 
 ---
@@ -73,15 +73,15 @@ Install these before you start:
 
 Create these first and keep their keys handy — you'll paste them into Render and your local `.env`.
 
-| Service | What it's used for | Where to get it |
-| :--- | :--- | :--- |
-| **Neon** | PostgreSQL database (`DATABASE_URL`) | [neon.tech](https://neon.tech) — create a project and copy the connection string |
-| **Upstash** | Redis for pairing codes, OTPs & sudo lockouts (`UPSTASH_REDIS_REST_URL`, `UPSTASH_REDIS_REST_TOKEN`) | [upstash.com](https://upstash.com) — create a Redis DB and copy the REST URL & token |
-| **Brevo** | Sends OTP verification emails (`BREVO_API_KEY`, `BREVO_SENDER_EMAIL`, `BREVO_OTP_TEMPLATE_ID`) | [brevo.com](https://www.brevo.com) — verify a sender email, create an OTP template, grab your API key |
-| **Groq** | Fast LLM inference (`GROQ_API_KEY`) | [console.groq.com](https://console.groq.com) |
-| **Google AI Studio** | Gemini models (`GEMINI_API_KEY`) | [aistudio.google.com](https://aistudio.google.com) |
-| **FreeLLM** | Optional/extra LLM gateway (`FREELLM_URL`, `FREELLM_APIKEY`) | [freellmapi.co](https://freellmapi.co) |
-| **EmailJS** | Optional secondary email provider (`EMAILJS_*`) | [emailjs.com](https://www.emailjs.com) |
+| Service              | What it's used for                                                                                   | Where to get it                                                                                       |
+| :------------------- | :--------------------------------------------------------------------------------------------------- | :---------------------------------------------------------------------------------------------------- |
+| **Neon**             | PostgreSQL database (`DATABASE_URL`)                                                                 | [neon.tech](https://neon.tech) — create a project and copy the connection string                      |
+| **Upstash**          | Redis for pairing codes, OTPs & sudo lockouts (`UPSTASH_REDIS_REST_URL`, `UPSTASH_REDIS_REST_TOKEN`) | [upstash.com](https://upstash.com) — create a Redis DB and copy the REST URL & token                  |
+| **Brevo**            | Sends OTP verification emails (`BREVO_API_KEY`, `BREVO_SENDER_EMAIL`, `BREVO_OTP_TEMPLATE_ID`)       | [brevo.com](https://www.brevo.com) — verify a sender email, create an OTP template, grab your API key |
+| **Groq**             | Fast LLM inference (`GROQ_API_KEY`)                                                                  | [console.groq.com](https://console.groq.com)                                                          |
+| **Google AI Studio** | Gemini models (`GEMINI_API_KEY`)                                                                     | [aistudio.google.com](https://aistudio.google.com)                                                    |
+| **FreeLLM**          | Optional/extra LLM gateway (`FREELLM_URL`, `FREELLM_APIKEY`)                                         | [freellmapi.co](https://freellmapi.co)                                                                |
+| **EmailJS**          | Optional secondary email provider (`EMAILJS_*`)                                                      | [emailjs.com](https://www.emailjs.com)                                                                |
 
 > **Heads up:** `backend/configs/env.config.ts` runs `EnvVarCheck()` on startup. Every key listed in the table below (except `TUNNEL_FE_URL`) must be present and non-empty, or the server will intentionally refuse to boot. Note: image files are stored **offline/locally** — no external image-hosting service is needed.
 
@@ -110,37 +110,37 @@ node -e "console.log(require('crypto').randomBytes(48).toString('hex'))"
      ```bash
      npm run server
      ```
-     *(If you also want type-checking and tests to run before boot, use `npm run production-server` instead — note that tests hit your configured DB/Redis.)*
+     _(If you also want type-checking and tests to run before boot, use `npm run production-server` instead — note that tests hit your configured DB/Redis.)_
 4. Go to **Environment** in Render and add every variable below:
 
-| Variable | Example / Value | Notes |
-| :--- | :--- | :--- |
-| `PORT` | `3100` | Render also injects its own `PORT` automatically |
-| `NODE_ENV` | `production` | |
-| `FE_URL` | `https://your-app.vercel.app` | Your deployed frontend URL (CORS) |
-| `LOCAL_IP` | `http://localhost:3000` | Local frontend origin for dev CORS |
-| `TUNNEL_FE_URL` | *(optional)* | Only key skipped by `EnvVarCheck()` |
-| `DATABASE_URL` | `postgresql://...` | From Neon |
-| `UPSTASH_REDIS_REST_URL` | `https://...upstash.io` | From Upstash |
-| `UPSTASH_REDIS_REST_TOKEN` | `...` | From Upstash |
-| `JWT_SECRET` | `<random hex>` | User session JWT secret |
-| `MCP_JWT_SECRET` | `<random hex>` | MCP auth JWT secret |
-| `PEPPER_SECRET` | `<random hex>` | Extra server-side secret for hashing device tokens |
-| `SUDO_TTL_SECONDS` | `300` | How long an unlocked sudo PIN stays valid |
-| `PIN_LOCK_SECONDS` | `300` | Lockout duration after too many wrong PINs |
-| `MAX_PIN_ATTEMPTS` | `4` | Max wrong PIN attempts before lockout |
-| `SUDO_REFRESH_THRESHOLD` | `60` | Sliding refresh window (seconds) |
-| `GROQ_API_KEY` | `gsk_...` | From Groq |
-| `GEMINI_API_KEY` | `AIza...` | From Google AI Studio |
-| `FREELLM_URL` | `https://...` | From FreeLLM |
-| `FREELLM_APIKEY` | `...` | From FreeLLM |
-| `BREVO_API_KEY` | `xkeysib-...` | From Brevo |
-| `BREVO_SENDER_EMAIL` | `you@domain.com` | Verified sender in Brevo |
-| `BREVO_OTP_TEMPLATE_ID` | `1` | Numeric template ID in Brevo |
-| `EMAILJS_SERVICE_ID` | `...` | Checked by `EnvVarCheck()` |
-| `EMAILJS_PUBLIC_KEY` | `...` | Checked by `EnvVarCheck()` |
-| `EMAILJS_PRIVATE_KEY` | `...` | Checked by `EnvVarCheck()` |
-| `EMAILJS_OTP_TEMPLATE_ID` | `...` | Checked by `EnvVarCheck()` |
+| Variable                   | Example / Value               | Notes                                              |
+| :------------------------- | :---------------------------- | :------------------------------------------------- |
+| `PORT`                     | `3100`                        | Render also injects its own `PORT` automatically   |
+| `NODE_ENV`                 | `production`                  |                                                    |
+| `FE_URL`                   | `https://your-app.vercel.app` | Your deployed frontend URL (CORS)                  |
+| `LOCAL_IP`                 | `http://localhost:3000`       | Local frontend origin for dev CORS                 |
+| `TUNNEL_FE_URL`            | _(optional)_                  | Only key skipped by `EnvVarCheck()`                |
+| `DATABASE_URL`             | `postgresql://...`            | From Neon                                          |
+| `UPSTASH_REDIS_REST_URL`   | `https://...upstash.io`       | From Upstash                                       |
+| `UPSTASH_REDIS_REST_TOKEN` | `...`                         | From Upstash                                       |
+| `JWT_SECRET`               | `<random hex>`                | User session JWT secret                            |
+| `MCP_JWT_SECRET`           | `<random hex>`                | MCP auth JWT secret                                |
+| `PEPPER_SECRET`            | `<random hex>`                | Extra server-side secret for hashing device tokens |
+| `SUDO_TTL_SECONDS`         | `300`                         | How long an unlocked sudo PIN stays valid          |
+| `PIN_LOCK_SECONDS`         | `300`                         | Lockout duration after too many wrong PINs         |
+| `MAX_PIN_ATTEMPTS`         | `4`                           | Max wrong PIN attempts before lockout              |
+| `SUDO_REFRESH_THRESHOLD`   | `60`                          | Sliding refresh window (seconds)                   |
+| `GROQ_API_KEY`             | `gsk_...`                     | From Groq                                          |
+| `GEMINI_API_KEY`           | `AIza...`                     | From Google AI Studio                              |
+| `FREELLM_URL`              | `https://...`                 | From FreeLLM                                       |
+| `FREELLM_APIKEY`           | `...`                         | From FreeLLM                                       |
+| `BREVO_API_KEY`            | `xkeysib-...`                 | From Brevo                                         |
+| `BREVO_SENDER_EMAIL`       | `you@domain.com`              | Verified sender in Brevo                           |
+| `BREVO_OTP_TEMPLATE_ID`    | `1`                           | Numeric template ID in Brevo                       |
+| `EMAILJS_SERVICE_ID`       | `...`                         | Checked by `EnvVarCheck()`                         |
+| `EMAILJS_PUBLIC_KEY`       | `...`                         | Checked by `EnvVarCheck()`                         |
+| `EMAILJS_PRIVATE_KEY`      | `...`                         | Checked by `EnvVarCheck()`                         |
+| `EMAILJS_OTP_TEMPLATE_ID`  | `...`                         | Checked by `EnvVarCheck()`                         |
 
 5. Push the Prisma database schema to Neon from your machine (once):
    ```bash
@@ -165,7 +165,7 @@ node -e "console.log(require('crypto').randomBytes(48).toString('hex'))"
    ```env
    NEXT_PUBLIC_BACKEND_URL=https://your-nexus-backend.onrender.com
    ```
-   *(No trailing slash.)*
+   _(No trailing slash.)_
 4. Click **Deploy**.
 5. Copy your Vercel URL and update `FE_URL` in your Render backend environment variables, then redeploy Render so CORS allows your frontend.
 
@@ -176,6 +176,7 @@ node -e "console.log(require('crypto').randomBytes(48).toString('hex'))"
 Open two terminals:
 
 ### Terminal 1 — Backend
+
 ```bash
 cd backend
 cp .env.example .env
@@ -185,26 +186,34 @@ npx prisma generate
 npx prisma db push
 npm run dev
 ```
+
 The server starts with watch mode on `http://localhost:3100` (or the `PORT` in your `.env`).
 
 Useful backend commands:
+
 - `npm run type` — TypeScript check without emitting files
 - `npm run test` — Run the test suite (`Tests/main.test.ts`)
 - `npm run studio` — Open Prisma Studio to inspect your database
 
 ### Terminal 2 — Frontend
+
 ```bash
 cd frontend
 npm install
 ```
+
 Create `frontend/.env.local`:
+
 ```env
 NEXT_PUBLIC_BACKEND_URL=http://localhost:3100
 ```
+
 Then run:
+
 ```bash
 npm run dev
 ```
+
 Open `http://localhost:3000`.
 
 ### One-Click Start in VS Code (`ran_all.json`)
@@ -219,13 +228,14 @@ Want to launch the **Backend**, **Frontend**, **Companion Service**, and **Elect
 2. Open the Command Palette with **`Ctrl + Shift + P`**
 3. Run **`Tasks: Run Task`** → **`Run All`**
 
-*(Individual tasks like `Backend`, `Frontend`, `Companion Service`, `Electron App`, and `Publish Nexus.Agent` are also available from the same menu.)*
+_(Individual tasks like `Backend`, `Frontend`, `Companion Service`, `Electron App`, and `Publish Nexus.Agent` are also available from the same menu.)_
 
 ---
 
 ## Step 5: Compile Your Own Nexus Windows Desktop App
 
 The desktop app lives in `LocalBE/Desktop/`. It combines:
+
 1. **Companion Agent** (`companion/`) — C# `.NET 10` (`net10.0-windows`) single-file executable (`nexus.exe`)
 2. **Electron App** (`nexus/`) — Desktop UI wrapper
 3. **Installer** (`installer.iss`) — Optional Inno Setup installer (`nexus-setup.exe`)
@@ -254,7 +264,7 @@ cd ..
 
 ### 5.3 Build the Production Desktop App & Installer (`LocalBE/Desktop/production/`)
 
-*(Applies to the **Desktop app only** — `LocalBE/Desktop/`.)*
+_(Applies to the **Desktop app only** — `LocalBE/Desktop/`.)_
 
 You can run the full production build either from PowerShell or directly as a VS Code task using [`compile.json`](./compile.json):
 
@@ -274,6 +284,7 @@ You can run the full production build either from PowerShell or directly as a VS
   ```
 
 #### What the `main.ps1` pipeline produces
+
 1. **`.\build_companion.ps1`** — compiles `companion/Nexus.Agent.csproj` (`net10.0-windows`, self-contained single-file `win-x64`) → **`LocalBE/Desktop/companion/dist/nexus.exe`** (packaged inside the installer as `resources\nexus-agent.exe`).
 2. **`.\build_electron.ps1`** — cleans `nexus/build_output` & `nexus/.vite`, then runs `npm run package` → **`LocalBE/Desktop/nexus/build_output/nexus-win32-x64/`**.
 3. **Inno Setup (`ISCC.exe .\installer.iss`)** — bundles the Electron app and `nexus-agent.exe` into your final production installer at **`LocalBE/Desktop/production/nexus-setup.exe`**.
