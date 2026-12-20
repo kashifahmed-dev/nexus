@@ -296,6 +296,9 @@ export default function McpPage() {
                 Tool Permissions
               </span>
               . Keep your URL private and refresh it anytime if exposed.
+              <span className="font-bold text-red-400 m-2">
+                Treat it as the PASSWORD !
+              </span>
             </p>
           </div>
         </section>
