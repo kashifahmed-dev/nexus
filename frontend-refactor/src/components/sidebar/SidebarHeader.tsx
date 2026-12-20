@@ -1,6 +1,6 @@
 import Image from "next/image";
-import { IconLayoutSidebarLeftCollapse, IconSearch } from "@tabler/icons-react";
-import nexusLogo from "@/assets/nexus_main_logo.png";
+import { IconLayoutSidebarLeftCollapse } from "@tabler/icons-react";
+import nexusLogo from "@/assets/nexus_main_logo.ico";
 export default function SidebarHeader({
   onSearch,
   onCollapse,
@@ -9,7 +9,7 @@ export default function SidebarHeader({
   onCollapse?: () => void;
 }) {
   return (
-    <header className="flex h-12 shrink-0 items-center justify-between border-b border-brand-glow/[0.08] px-2 pb-3">
+    <header className="flex h-12 shrink-0 items-center justify-between border-b border-brand-glow/8 px-2 pb-3">
       <div className="flex items-center gap-2.5">
         <Image
           src={nexusLogo}
