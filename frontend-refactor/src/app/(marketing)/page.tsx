@@ -121,7 +121,7 @@ export default function LandingPage() {
       </div>
 
       <section className="mx-auto grid max-w-7xl items-center gap-12 px-4 pb-16 pt-12 sm:px-6 sm:pt-16 lg:grid-cols-[0.86fr_1.14fr] lg:gap-12 lg:pb-24 lg:pt-20 xl:gap-16">
-        <div className="relative z-10 max-w-xl">
+        <div className="relative z-10 mx-auto flex w-full max-w-xl flex-col items-center text-center lg:mx-0 lg:items-start lg:text-left">
           <div className="inline-flex items-center gap-2 rounded-full border border-white/[0.12] bg-white/[0.035] px-3 py-1.5 text-[10px] font-medium uppercase tracking-[0.15em] text-white/60">
             <span className="size-1.5 rounded-full bg-emerald-300" />
             <ShinyText
@@ -132,7 +132,7 @@ export default function LandingPage() {
               delay={1.8}
             />
           </div>
-          <h1 className="mt-5 flex w-full flex-col">
+          <h1 className="mx-auto mt-5 flex w-full max-w-[340px] flex-col sm:max-w-[420px] lg:mx-0 lg:max-w-none">
             <span className="sr-only">Your AI. Your PC.</span>
             <span className="block h-[84px] w-full sm:h-[100px] lg:h-[112px]">
               <TechText
@@ -161,13 +161,7 @@ export default function LandingPage() {
             MCP. Then let your AI find files, launch apps, inspect your screen,
             and run commands—right in the conversation you already use.
           </p>
-          <div className="mt-8 flex flex-col gap-3 min-[420px]:flex-row min-[420px]:flex-wrap">
-            <MarketingCta
-              signedOutLabel="Connect your AI"
-              signedInLabel="Open dashboard"
-              signedInHref="/dashboard"
-              className="inline-flex min-h-12 items-center justify-center gap-2 rounded-xl bg-white px-5 text-sm font-semibold text-black shadow-[0_8px_34px_rgba(255,255,255,0.1)] transition hover:bg-white/85 focus-visible:outline-2 focus-visible:outline-offset-3 focus-visible:outline-white"
-            />
+          <div className="mt-8 flex w-full flex-col justify-center gap-3 min-[420px]:flex-row min-[420px]:flex-wrap lg:justify-start">
             <a
               href={NEXUS_DOWNLOAD_URL}
               download
@@ -185,7 +179,7 @@ export default function LandingPage() {
           <p className="mt-4 text-xs leading-5 text-white/45">
             Connect once. Your Windows companion handles the work on your PC.
           </p>
-          <div className="mt-9 flex flex-wrap items-center gap-x-5 gap-y-2 border-t border-white/[0.08] pt-5 text-[11px] text-white/45">
+          <div className="mt-9 flex flex-wrap items-center justify-center gap-x-5 gap-y-2 border-t border-white/[0.08] pt-5 text-[11px] text-white/45 lg:justify-start">
             <span className="inline-flex items-center gap-2">
               <ShieldCheck size={13} className="text-white/65" /> Account-paired
               devices
@@ -207,7 +201,7 @@ export default function LandingPage() {
         className="scroll-mt-24 border-y border-white/[0.07] bg-[#0b0b0b]"
       >
         <div className="mx-auto grid max-w-7xl gap-10 px-4 py-16 sm:px-6 lg:grid-cols-[0.9fr_1.1fr] lg:items-center lg:gap-16 lg:py-20">
-          <div className="max-w-xl">
+          <div className="mx-auto flex max-w-xl flex-col items-center text-center lg:mx-0 lg:items-start lg:text-left">
             <p className="inline-flex items-center gap-2 text-[10px] font-medium uppercase tracking-[0.19em] text-white/45">
               <Cable size={13} /> The Nexus MCP connection
             </p>
@@ -220,7 +214,7 @@ export default function LandingPage() {
               work and bring the result back to the conversation.
             </p>
             <div
-              className="mt-5 flex flex-wrap gap-2"
+              className="mt-5 flex flex-wrap justify-center gap-2 lg:justify-start"
               aria-label="Supported AI clients"
             >
               {["Claude", "Cursor", "Antigravity"].map((client) => (
@@ -253,7 +247,7 @@ export default function LandingPage() {
             glowIntensity={0.5}
             fillOpacity={0.16}
             edgeSensitivity={28}
-            className="w-full"
+            className="mx-auto w-full max-w-2xl lg:max-w-none"
           >
             <div className="relative overflow-hidden rounded-3xl p-5 sm:p-7">
               <div
@@ -329,7 +323,7 @@ export default function LandingPage() {
                   </span>
                   <ShieldCheck size={16} className="shrink-0 text-white/45" />
                 </div>
-                <div className="mt-5 flex flex-wrap gap-2 border-t border-white/[0.07] pt-4 text-[10px] text-white/50">
+                <div className="mt-5 flex flex-wrap justify-center gap-2 border-t border-white/[0.07] pt-4 text-[10px] text-white/50 lg:justify-start">
                   <span className="rounded-lg bg-white/[0.04] px-2.5 py-1.5">
                     Find files
                   </span>
@@ -355,7 +349,7 @@ export default function LandingPage() {
       >
         <div className="mx-auto max-w-7xl px-4 py-16 sm:px-6 lg:py-20">
           <div className="grid gap-8 lg:grid-cols-[0.75fr_1.25fr] lg:gap-16">
-            <div className="max-w-md">
+            <div className="mx-auto flex max-w-md flex-col items-center text-center lg:mx-0 lg:items-start lg:text-left">
               <p className="text-[10px] font-medium uppercase tracking-[0.19em] text-white/40">
                 From request to result
               </p>
@@ -384,7 +378,7 @@ export default function LandingPage() {
                     proximity={90}
                     className="rounded-2xl! bg-[#0b0b0b]! p-5! transition duration-200 hover:-translate-y-0.5 motion-reduce:transform-none motion-reduce:transition-none"
                   >
-                    <article>
+                    <article className="flex flex-col items-center text-center sm:items-start sm:text-left">
                       <span className="flex size-10 items-center justify-center rounded-xl border border-white/[0.09] bg-white/[0.04] text-white/75">
                         <Icon size={18} strokeWidth={1.7} />
                       </span>
@@ -410,8 +404,8 @@ export default function LandingPage() {
         id="how-it-works"
         className="scroll-mt-24 mx-auto max-w-7xl px-4 py-16 sm:px-6 lg:py-24"
       >
-        <div className="flex flex-col justify-between gap-5 sm:flex-row sm:items-end">
-          <div className="max-w-xl">
+        <div className="flex flex-col items-center justify-between gap-5 text-center lg:flex-row lg:items-end lg:text-left">
+          <div className="mx-auto max-w-xl lg:mx-0">
             <p className="text-[10px] font-medium uppercase tracking-[0.19em] text-white/40">
               A one-time setup in four steps
             </p>
@@ -421,7 +415,7 @@ export default function LandingPage() {
               busywork.
             </h2>
           </div>
-          <p className="max-w-sm text-sm leading-6 text-white/50">
+          <p className="mx-auto max-w-sm text-sm leading-6 text-white/50 lg:mx-0">
             Connect Nexus MCP, then ask your AI to take action on a paired
             Windows companion.
           </p>
@@ -474,14 +468,14 @@ export default function LandingPage() {
         className="scroll-mt-24 border-y border-white/[0.07] bg-[#0b0b0b]"
       >
         <div className="mx-auto grid max-w-7xl gap-10 px-4 py-16 sm:px-6 lg:grid-cols-[0.9fr_1.1fr] lg:items-center lg:gap-20 lg:py-20">
-          <div>
+          <div className="mx-auto flex max-w-lg flex-col items-center text-center lg:mx-0 lg:items-start lg:text-left">
             <p className="text-[10px] font-medium uppercase tracking-[0.19em] text-white/40">
               Control stays in your hands
             </p>
-            <h2 className="mt-4 max-w-lg text-3xl font-semibold leading-tight tracking-[-0.05em] text-white sm:text-4xl">
+            <h2 className="mt-4 text-3xl font-semibold leading-tight tracking-[-0.05em] text-white sm:text-4xl">
               A direct connection to your PC, with clear controls.
             </h2>
-            <p className="mt-4 max-w-lg text-sm leading-6 text-white/50">
+            <p className="mt-4 text-sm leading-6 text-white/50">
               Pair devices to your account, protect access with a device PIN,
               and lock a companion when you want to pause remote actions.
             </p>
@@ -575,8 +569,8 @@ export default function LandingPage() {
               aria-hidden="true"
               className="pointer-events-none absolute -bottom-28 -right-10 size-72 rounded-full border border-white/[0.06]"
             />
-            <div className="relative flex flex-col justify-between gap-7 md:flex-row md:items-center">
-              <div className="max-w-2xl">
+            <div className="relative flex flex-col items-center justify-between gap-7 text-center md:flex-row md:items-center md:text-left">
+              <div className="mx-auto max-w-2xl md:mx-0">
                 <p className="text-[10px] font-medium uppercase tracking-[0.19em] text-white/45">
                   <ShinyText
                     text="Start with one device"
@@ -603,10 +597,10 @@ export default function LandingPage() {
       </section>
 
       <footer className="border-t border-white/[0.07]">
-        <div className="mx-auto flex max-w-7xl flex-col gap-4 px-4 py-7 text-xs text-white/40 sm:flex-row sm:items-center sm:justify-between sm:px-6">
+        <div className="mx-auto flex max-w-7xl flex-col items-center gap-4 px-4 py-7 text-center text-xs text-white/40 sm:flex-row sm:items-center sm:justify-between sm:px-6 sm:text-left">
           <Link
             href="#top"
-            className="inline-flex items-center gap-2 self-start font-shoulders text-sm font-bold tracking-[0.16em] text-white/70 transition hover:text-white focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-white"
+            className="inline-flex items-center gap-2 font-shoulders text-sm font-bold tracking-[0.16em] text-white/70 transition hover:text-white focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-white"
           >
             <span className="flex size-6 items-center justify-center rounded-md bg-white text-[11px] text-black">
               N
