@@ -207,6 +207,20 @@ npm run dev
 ```
 Open `http://localhost:3000`.
 
+### One-Click Start in VS Code (`ran_all.json`)
+
+Want to launch the **Backend**, **Frontend**, **Companion Service**, and **Electron App** all at once in VS Code?
+
+1. Copy [`ran_all.json`](./ran_all.json) into `.vscode/tasks.json`:
+   ```powershell
+   New-Item -ItemType Directory -Force .vscode | Out-Null
+   Copy-Item ran_all.json .vscode\tasks.json
+   ```
+2. Open the Command Palette with **`Ctrl + Shift + P`**
+3. Run **`Tasks: Run Task`** → **`Run All`**
+
+*(Individual tasks like `Backend`, `Frontend`, `Companion Service`, `Electron App`, and `Publish Nexus.Agent` are also available from the same menu.)*
+
 ---
 
 ## Step 5: Compile Your Own Nexus Windows Desktop App
@@ -238,22 +252,35 @@ npm install
 cd ..
 ```
 
-### 5.3 Build Everything in One Command
+### 5.3 Build the Production Desktop App & Installer (`LocalBE/Desktop/production/`)
 
-From `LocalBE/Desktop/` in PowerShell:
+*(Applies to the **Desktop app only** — `LocalBE/Desktop/`.)*
 
-```powershell
-.\main.ps1
-```
+You can run the full production build either from PowerShell or directly as a VS Code task using [`compile.json`](./compile.json):
 
-That script runs all three steps in order:
-1. `.\build_companion.ps1` — compiles `companion/Nexus.Agent.csproj` as a self-contained single-file `win-x64` binary into `companion/dist/` (no .NET runtime needed for end users).
-2. `.\build_electron.ps1` — cleans previous outputs and runs `npm run package` inside `nexus/`.
-3. **Inno Setup (`ISCC.exe`)** — compiles `installer.iss` into a ready-to-share Windows installer.
+- **Option A — One-Click VS Code Task (`compile.json`):**
+  1. Copy [`compile.json`](./compile.json) into `.vscode/tasks.json` (or merge its `tasks` array into your existing `.vscode/tasks.json` if you already copied `ran_all.json`):
+     ```powershell
+     New-Item -ItemType Directory -Force .vscode | Out-Null
+     Copy-Item compile.json .vscode\tasks.json
+     ```
+  2. Open the Command Palette with **`Ctrl + Shift + P`**
+  3. Run **`Tasks: Run Task`** → **`Compile Production Desktop App`**
 
-> **Only want the companion binary?** Run just `.\build_companion.ps1` from `LocalBE/Desktop/`.
+- **Option B — PowerShell directly:**
+  From `LocalBE/Desktop/`:
+  ```powershell
+  .\main.ps1
+  ```
 
-> **Note:** If you only have `build_companion.ps1` and `build_electron.ps1` working but haven't installed Inno Setup yet, install [Inno Setup 6](https://jrsoftware.org/isinfo.php) (default path is detected automatically by `main.ps1`).
+#### What the `main.ps1` pipeline produces
+1. **`.\build_companion.ps1`** — compiles `companion/Nexus.Agent.csproj` (`net10.0-windows`, self-contained single-file `win-x64`) → **`LocalBE/Desktop/companion/dist/nexus.exe`** (packaged inside the installer as `resources\nexus-agent.exe`).
+2. **`.\build_electron.ps1`** — cleans `nexus/build_output` & `nexus/.vite`, then runs `npm run package` → **`LocalBE/Desktop/nexus/build_output/nexus-win32-x64/`**.
+3. **Inno Setup (`ISCC.exe .\installer.iss`)** — bundles the Electron app and `nexus-agent.exe` into your final production installer at **`LocalBE/Desktop/production/nexus-setup.exe`**.
+
+> **Only want the compiled companion binary?** Run **`1. Build Companion (nexus.exe -> nexus-agent.exe)`** from `compile.json` (or `.\build_companion.ps1` in `LocalBE/Desktop/`).
+
+> **Note:** If you haven't installed Inno Setup yet, install [Inno Setup 6](https://jrsoftware.org/isinfo.php) (all standard install paths are detected automatically by `main.ps1` and `compile.json`).
 
 ---
 

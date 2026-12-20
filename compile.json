@@ -1,0 +1,69 @@
+{
+  "version": "2.0.0",
+  "tasks": [
+    {
+      "label": "Compile Production Desktop App",
+      "icon": { "id": "package", "color": "terminal.ansiGreen" },
+      "type": "shell",
+      "options": {
+        "cwd": "${workspaceFolder}/LocalBE/Desktop"
+      },
+      "command": "powershell -ExecutionPolicy Bypass -File .\\main.ps1",
+      "group": {
+        "kind": "build",
+        "isDefault": true
+      },
+      "presentation": {
+        "reveal": "always",
+        "panel": "dedicated",
+        "clear": true
+      },
+      "problemMatcher": []
+    },
+    {
+      "label": "1. Build Companion (nexus.exe -> nexus-agent.exe)",
+      "icon": { "id": "gear", "color": "terminal.ansiYellow" },
+      "type": "shell",
+      "options": {
+        "cwd": "${workspaceFolder}/LocalBE/Desktop"
+      },
+      "command": "powershell -ExecutionPolicy Bypass -File .\\build_companion.ps1",
+      "presentation": {
+        "reveal": "always",
+        "panel": "dedicated",
+        "clear": true
+      },
+      "problemMatcher": []
+    },
+    {
+      "label": "2. Build Electron App",
+      "icon": { "id": "device-desktop", "color": "terminal.ansiCyan" },
+      "type": "shell",
+      "options": {
+        "cwd": "${workspaceFolder}/LocalBE/Desktop"
+      },
+      "command": "powershell -ExecutionPolicy Bypass -File .\\build_electron.ps1",
+      "presentation": {
+        "reveal": "always",
+        "panel": "dedicated",
+        "clear": true
+      },
+      "problemMatcher": []
+    },
+    {
+      "label": "3. Build Inno Setup Installer",
+      "icon": { "id": "archive", "color": "terminal.ansiMagenta" },
+      "type": "shell",
+      "options": {
+        "cwd": "${workspaceFolder}/LocalBE/Desktop"
+      },
+      "command": "$iscc = @(\"$env:LOCALAPPDATA\\Programs\\Inno Setup 6\\ISCC.exe\", \"C:\\Program Files\\Inno Setup 7\\ISCC.exe\", \"C:\\Program Files (x86)\\Inno Setup 6\\ISCC.exe\", \"C:\\Program Files\\Inno Setup 6\\ISCC.exe\") | Where-Object { Test-Path $_ } | Select-Object -First 1; if (-not $iscc) { throw 'Inno Setup (ISCC.exe) not found.' }; & $iscc .\\installer.iss",
+      "presentation": {
+        "reveal": "always",
+        "panel": "dedicated",
+        "clear": true
+      },
+      "problemMatcher": []
+    }
+  ]
+}

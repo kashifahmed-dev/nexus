@@ -1,0 +1,177 @@
+{
+  "version": "2.0.0",
+  "tasks": [
+    {
+      "label": "Run All",
+      "icon": { "id": "check-all", "color": "terminal.ansiMagenta" },
+      "dependsOn": [
+        "Backend",
+        "Companion Service",
+        "Frontend",
+        "Electron App"
+      ],
+      "dependsOrder": "parallel",
+      "problemMatcher": []
+    },
+    {
+      "label": "Backend",
+      "icon": { "id": "server", "color": "terminal.ansiGreen" },
+      "type": "shell",
+      "options": {
+        "cwd": "${workspaceFolder}/backend"
+      },
+      "command": "npm run dev",
+      "isBackground": true,
+      "presentation": {
+        "reveal": "always",
+        "panel": "dedicated",
+        "clear": true,
+        "showReuseMessage": false
+      },
+      "problemMatcher": [
+        {
+          "pattern": [
+            {
+              "regexp": "^$",
+              "file": 1,
+              "line": 2,
+              "column": 3,
+              "message": 4
+            }
+          ],
+          "background": {
+            "activeOnStart": true,
+            "beginsPattern": "Running*",
+            "endsPattern": "PORT"
+          }
+        }
+      ]
+    },
+    {
+      "label": "Companion Service",
+      "icon": { "id": "gear", "color": "terminal.ansiYellow" },
+      "type": "shell",
+      "options": {
+        "cwd": "${workspaceFolder}/LocalBE/Desktop/companion"
+      },
+      "command": "dotnet watch --non-interactive",
+      "isBackground": true,
+      "presentation": {
+        "reveal": "always",
+        "panel": "dedicated",
+        "clear": true,
+        "showReuseMessage": false
+      },
+      "problemMatcher": [
+        {
+          "pattern": [
+            {
+              "regexp": "^$",
+              "file": 1,
+              "line": 2,
+              "column": 3,
+              "message": 4
+            }
+          ],
+          "background": {
+            "activeOnStart": true,
+            "beginsPattern": "Server listening",
+            "endsPattern": "Websocket client service started"
+          }
+        }
+      ]
+    },
+    {
+      "label": "Frontend",
+      "dependsOn": ["Backend"],
+      "icon": { "id": "browser", "color": "terminal.ansiCyan" },
+      "type": "shell",
+      "options": {
+        "cwd": "${workspaceFolder}/frontend"
+      },
+      "command": "npm run dev",
+      "isBackground": true,
+      "presentation": {
+        "reveal": "always",
+        "panel": "dedicated",
+        "clear": true,
+        "showReuseMessage": false
+      },
+      "problemMatcher": [
+        {
+          "pattern": [
+            {
+              "regexp": "^$",
+              "file": 1,
+              "line": 2,
+              "column": 3,
+              "message": 4
+            }
+          ],
+          "background": {
+            "activeOnStart": true,
+            "beginsPattern": "Running*",
+            "endsPattern": "Partial.*"
+          }
+        }
+      ]
+    },
+    {
+      "label": "Electron App",
+      "icon": { "id": "device-desktop", "color": "terminal.ansiBlue" },
+      "type": "shell",
+      "options": {
+        "cwd": "${workspaceFolder}/LocalBE/Desktop/nexus"
+      },
+      "command": "npm run dev",
+      "isBackground": true,
+      "presentation": {
+        "reveal": "always",
+        "panel": "dedicated",
+        "clear": true,
+        "showReuseMessage": false
+      },
+      "problemMatcher": []
+    },
+    {
+      "label": "Publish Nexus.Agent",
+      "icon": { "id": "package", "color": "terminal.ansiWhite" },
+      "command": "dotnet",
+      "type": "process",
+      "args": [
+        "publish",
+        "${workspaceFolder}/LocalBE/Desktop/companion/Nexus.Agent.csproj",
+        "/property:GenerateFullPaths=true",
+        "/consoleloggerparameters:NoSummary;ForceNoAlign"
+      ],
+      "group": {
+        "kind": "build",
+        "isDefault": true
+      },
+      "presentation": {
+        "reveal": "silent",
+        "panel": "shared"
+      },
+      "problemMatcher": "$msCompile"
+    },
+    {
+      "label": "Watch Nexus.Agent",
+      "icon": { "id": "eye", "color": "terminal.ansiYellow" },
+      "command": "dotnet",
+      "type": "process",
+      "args": [
+        "watch",
+        "run",
+        "--project",
+        "${workspaceFolder}/LocalBE/Desktop/companion/Nexus.Agent.csproj"
+      ],
+      "isBackground": true,
+      "group": "build",
+      "presentation": {
+        "reveal": "always",
+        "panel": "dedicated"
+      },
+      "problemMatcher": "$msCompile"
+    }
+  ]
+}

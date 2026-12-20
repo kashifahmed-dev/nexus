@@ -10,7 +10,8 @@ out/
 .next/
 .nuxt/
 .cache/
-
+.agents/
+skills-lock.json
 # Debug logs
 npm-debug.log*
 yarn-debug.log*
@@ -18,12 +19,12 @@ yarn-error.log*
 pnpm-debug.log*
 lerna-debug.log*
 
-# Environment and Secrets
+# Environment & secrets
 .env
-.env.development.local
-.env.test.local
-.env.production.local
+.env.local
+.env.*.local
 *.env
+*gemini-auth.json
 
 # IDE / Editor config
 .vscode/
@@ -38,48 +39,13 @@ lerna-debug.log*
 .DS_Store
 Thumbs.db
 
-# Agent files / Workspace Cache
-.gemini/
-.agents/
-.antigravityignore
-
-# Local app logs & scratch files
+# Backend runtime data
 backend/logs/
-backend/TestingArray.ts
 backend/AI/history/*
-backend/memory/*
 backend/AI/chats/*
-backend/screenshot.png
-backend/keys.txt
-Local-BE/deviceToken.json
-Local-BE/services/deviceToken.json
-Local-BE/paringCode.json
-Local-BE/screenshot.png
+backend/memory/*
 
-#others
-backend/screenshot.png
-demo_gemini_live.ts
-run_nexus.vbs
-local-be-v2/companion/setupPage.html
-local-be-v2/companion/dist
-local-be-v2/companion/build
-local-be-v2/companion/bin
-local-be-v2/companion/obj
-local-be-v2/nexus.exe
-local-be-v2/nexus.pdb
-Local-BE-v2/nexus.exe
-Local-BE-v2/nexus.pdb
-Local-BE-v2/production/
-local-be-v2/production/
-Local-BE-v2/nexus/build_output/
-local-be-v2/nexus/build_output/
-Local-BE-v2/**/production/
-Local-BE-v2/**/build_output/
-Local-BE-v2/**/companion/dist/
-Local-BE-v2/**/companion/build/
-Local-BE-v2/**/nexus/resource/
-
-# Renamed LocalBE build outputs & caches
+# LocalBE desktop & companion build outputs
 LocalBE/**/production/
 LocalBE/**/build_output/
 LocalBE/**/companion/dist/
@@ -90,39 +56,7 @@ LocalBE/**/nexus/resource/
 LocalBE/**/nexus/.vite/
 LocalBE/nexus.exe
 LocalBE/nexus.pdb
-.offline-markdown-preview/
 
-# .NET Build outputs
+# .NET build outputs
 [Bb]in/
 [Oo]bj/
-
-./Local-BE-v2/setupPage.html
-
-# Local Gemini Web2API proxy & auth
-Repo/
-*gemini-auth.json
-
-sandbox
-FreeKeysLLM
-freekeysllm/
-FreeKeysLLM/
-
-# Suggestions & Reference Docs
-Claude suggestions/
-Claude\ suggestions/
-
-JOB_READY_ROADMAP_FULLY_EVALUATED_2026_10_26.md
-
-# Todo & Notes Vault
-Todo/
-Todo/*
-
-uploadVars*
-
-#Temp-Test / Practice files
-*temp.*
-*temp.test*
-*practice*
-
-skills*.json
-Resume.md
