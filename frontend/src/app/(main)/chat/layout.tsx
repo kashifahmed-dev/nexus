@@ -19,15 +19,7 @@ export default function ChatLayout({
 
   //  WebSocket chat listeners
   useEffect(() => {
-    if (!_hasHydrated || !token || !activeSessionId) {
-      setIsLoading(false);
-      return;
-    }
-    const cached = useChatStore.getState().messagesBySession[activeSessionId];
-    if (cached && cached.length > 0) {
-      setIsLoading(false);
-      return;
-    }
+    if (!_hasHydrated || !token) return;
     const offUser = wsService.on("new_user_message", (payload) => {
       const store = useChatStore.getState();
       const wasNewChat = store.activeSessionId === null;
@@ -101,11 +93,17 @@ export default function ChatLayout({
 
   // 2. Load chat history when activeSessionId changes
   useEffect(() => {
-    if (!_hasHydrated || !token || !activeSessionId) return;
+    if (!_hasHydrated || !token || !activeSessionId) {
+      setIsLoading(false);
+      return;
+    }
 
     // Already cached in store — no need to refetch or show spinner
     const cached = useChatStore.getState().messagesBySession[activeSessionId];
-    if (cached && cached.length > 0) return;
+    if (cached && cached.length > 0) {
+      setIsLoading(false);
+      return;
+    }
 
     let isCancelled = false;
 
