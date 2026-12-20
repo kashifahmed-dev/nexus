@@ -1,6 +1,7 @@
 "use client";
 import { useCallback, useEffect, useState } from "react";
 import { IconDownload } from "@tabler/icons-react";
+import { NEXUS_DOWNLOAD_URL, NEXUS_VERSION } from "@/lib/downloads";
 import { apiRequest } from "@/lib/api";
 import { wsService } from "@/services/websocket/ws.service";
 import ParingCodeForm from "./DevicePairingStep";
@@ -136,12 +137,12 @@ export const DeviceSetupForm = ({ onComplete }: DeviceSetupFormProps) => {
           Download the Companion Software Now
         </p>
         <a
-          href="/downloads/nexus-setup.exe"
+          href={NEXUS_DOWNLOAD_URL}
           download
           className="flex min-h-[42px] cursor-pointer items-center gap-1.5 rounded-[10px] border border-[#f5f5f5] bg-[#f5f5f5] px-4 py-2 text-xs font-bold text-[#090909] transition hover:bg-[#d4d4d4]"
         >
           <IconDownload size={15} />
-          <span>Nexus-Setup-v3.1.0</span>
+          <span>Nexus-Setup-{NEXUS_VERSION}</span>
         </a>
       </div>
     </div>

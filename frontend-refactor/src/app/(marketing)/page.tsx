@@ -7,6 +7,7 @@ import {
   ArrowUpRight,
   Bot,
   Cable,
+  Download,
   FileSearch,
   LockKeyhole,
   Monitor,
@@ -23,6 +24,7 @@ import DotGrid from "@/components/DotGrid";
 import ShinyText from "@/components/ShinyText";
 import SpotlightCard from "@/components/SpotlightCard";
 import BorderGlow from "@/components/BorderGlow";
+import { NEXUS_DOWNLOAD_URL, NEXUS_VERSION } from "@/lib/downloads";
 
 const capabilities = [
   {
@@ -159,13 +161,20 @@ export default function LandingPage() {
             MCP. Then let your AI find files, launch apps, inspect your screen,
             and run commands—right in the conversation you already use.
           </p>
-          <div className="mt-8 flex flex-col gap-3 min-[420px]:flex-row">
+          <div className="mt-8 flex flex-col gap-3 min-[420px]:flex-row min-[420px]:flex-wrap">
             <MarketingCta
               signedOutLabel="Connect your AI"
               signedInLabel="Open dashboard"
               signedInHref="/dashboard"
               className="inline-flex min-h-12 items-center justify-center gap-2 rounded-xl bg-white px-5 text-sm font-semibold text-black shadow-[0_8px_34px_rgba(255,255,255,0.1)] transition hover:bg-white/85 focus-visible:outline-2 focus-visible:outline-offset-3 focus-visible:outline-white"
             />
+            <a
+              href={NEXUS_DOWNLOAD_URL}
+              download
+              className="inline-flex min-h-12 items-center justify-center gap-2 rounded-xl border border-white/[0.16] bg-white/[0.06] px-5 text-sm font-medium text-white transition hover:border-white/30 hover:bg-white/[0.12] focus-visible:outline-2 focus-visible:outline-offset-3 focus-visible:outline-white"
+            >
+              <Download size={16} /> Download Nexus ({NEXUS_VERSION})
+            </a>
             <Link
               href="#mcp"
               className="inline-flex min-h-12 items-center justify-center gap-2 rounded-xl border border-white/[0.12] bg-white/[0.025] px-5 text-sm font-medium text-white/75 transition hover:border-white/25 hover:bg-white/[0.06] hover:text-white focus-visible:outline-2 focus-visible:outline-offset-3 focus-visible:outline-white"
@@ -610,12 +619,12 @@ export default function LandingPage() {
               Sign in
             </Link>
             <a
-              href="https://github.com/Kashif-Coder404/nexus-v2"
+              href="https://gitlab.com/kashif-group4762244/nexus"
               target="_blank"
               rel="noreferrer"
               className="inline-flex items-center gap-1.5 transition hover:text-white focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-white"
             >
-              GitHub <ArrowUpRight size={12} />
+              GitLab <ArrowUpRight size={12} />
             </a>
           </div>
         </div>
