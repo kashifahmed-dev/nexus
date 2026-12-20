@@ -15,9 +15,9 @@ export type DeviceSetupFormProps = {
 };
 
 export const DeviceSetupForm = ({ onComplete }: DeviceSetupFormProps) => {
-  const [step, setStep] = useState<"pair" | "pin">(
-    useSearchParams().get("step") === "pin" ? "pin" : "pair",
-  );
+  const isPinStep = useSearchParams().get("step") === "pin";
+  const fetchDevices = useDeviceStore((state) => state.fetchDevices);
+  const [step, setStep] = useState<"pair" | "pin">(isPinStep ? "pin" : "pair");
   const [pairingCode, setPairingCode] = useState<string>("------");
   const [countdown, setCountdown] = useState(300);
   const [deviceId, setDeviceId] = useState(
@@ -28,12 +28,17 @@ export const DeviceSetupForm = ({ onComplete }: DeviceSetupFormProps) => {
   const [rateLimitMsg, setRateLimitMsg] = useState("");
   const [errorMsg, setErrorMsg] = useState("");
   const [createPinErrorMsg, setCreatePinErrorMsg] = useState("");
+  const [deviceName, setDeviceName] = useState(() => {
+    const pendingDevice = useDeviceStore
+      .getState()
+      .devices.find((d) => !d.hasPin);
+    return pendingDevice?.deviceName || pendingDevice?.name || "";
+  });
   useEffect(() => {
     if (retryCooldown <= 0) return;
     const t = setInterval(() => setRetryCooldown((c) => c - 1), 1000);
     return () => clearInterval(t);
   }, [retryCooldown]);
-
   const fetchCode = useCallback(async (isRetry = true) => {
     setRateLimitMsg("");
     setErrorMsg("");
@@ -63,15 +68,31 @@ export const DeviceSetupForm = ({ onComplete }: DeviceSetupFormProps) => {
       deviceName?: string;
       code?: string;
       expiresIn?: number;
-    }>("/devices/pairing-status").then((res) => {
+    }>("/devices/pairing-status").then(async (res) => {
       if (ignore || !res.success || !res.data) return;
-
       if (res.data.status === "paired" && res.data.deviceId) {
         setDeviceId(res.data.deviceId);
         setStep("pin");
+        const backendName = res.data.deviceName || "";
+        if (backendName) {
+          setDeviceName(backendName);
+        } else {
+          const devices = await fetchDevices();
+          if (ignore) return;
+          const matched = devices?.find((d) => d.id === res.data?.deviceId);
+          setDeviceName(matched?.deviceName || matched?.name || "");
+        }
         setSuccessMsg(
-          `✨ Device "${res.data.deviceName || "PC"}" paired! Complete your PIN setup.`,
+          `✨ Device "${backendName || "PC"}" paired! Complete your PIN setup.`,
         );
+      } else if (isPinStep) {
+        const devices = await fetchDevices();
+        if (ignore || !devices) return;
+        const pendingDevice = devices.find((d) => !d.hasPin);
+        if (pendingDevice) {
+          setDeviceId(pendingDevice.id);
+          setDeviceName(pendingDevice.deviceName || pendingDevice.name || "");
+        }
       } else if (res.data.code) {
         setPairingCode(res.data.code);
         setCountdown(res.data.expiresIn || 300);
@@ -80,7 +101,7 @@ export const DeviceSetupForm = ({ onComplete }: DeviceSetupFormProps) => {
     return () => {
       ignore = true;
     };
-  }, []);
+  }, [isPinStep, fetchDevices]);
   useEffect(() => {
     if (countdown <= 0) return;
     const t = setInterval(() => setCountdown((c) => c - 1), 1000);
@@ -92,6 +113,7 @@ export const DeviceSetupForm = ({ onComplete }: DeviceSetupFormProps) => {
     const unsubscribe = wsService.on("device_paired", (msg) => {
       setDeviceId(msg.deviceId);
       setStep("pin");
+      setDeviceName(msg.deviceName || "MY PC");
       setSuccessMsg(
         `✨ Companion "${msg.deviceName || "PC"}" connected! Now create your secure Sudo PIN.`,
       );
@@ -124,7 +146,7 @@ export const DeviceSetupForm = ({ onComplete }: DeviceSetupFormProps) => {
         />
       ) : (
         <CreatePinForm
-          defaultDeviceName="Nexus PC"
+          defaultDeviceName={deviceName}
           successMsg={successMsg}
           onSubmit={handlePinSubmit}
           errorMsg={createPinErrorMsg}

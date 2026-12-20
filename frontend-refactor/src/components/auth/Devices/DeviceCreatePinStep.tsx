@@ -1,5 +1,5 @@
 import { IconPlus } from "@tabler/icons-react";
-import React, { useState } from "react";
+import React, { useEffect, useState } from "react";
 
 const CreatePinForm = ({
   defaultDeviceName = "",
@@ -14,7 +14,14 @@ const CreatePinForm = ({
 }) => {
   const [pin, setPin] = useState(["", "", "", ""]);
   const [deviceName, setDeviceName] = useState(defaultDeviceName);
+  const [hasEditedName, setHasEditedName] = useState(false);
   const [loading, setLoading] = useState<boolean>(false);
+
+  useEffect(() => {
+    if (!hasEditedName && defaultDeviceName) {
+      setDeviceName(defaultDeviceName);
+    }
+  }, [defaultDeviceName, hasEditedName]);
   const handlePinChange = (index: number, val: string) => {
     if (val.length > 1) val = val.slice(-1);
     const newPin = [...pin];
@@ -78,7 +85,10 @@ const CreatePinForm = ({
           type="text"
           placeholder="Device Name"
           value={deviceName}
-          onChange={(e) => setDeviceName(e.target.value)}
+          onChange={(e) => {
+            setHasEditedName(true);
+            setDeviceName(e.target.value);
+          }}
           className="min-h-[44px] flex-1 rounded-[10px] border border-[#3a3a3a] bg-[#090909] px-3 py-2.5 text-xs text-[#f5f5f5] outline-none transition focus:border-[#d4d4d4] focus:shadow-[0_0_0_3px_rgba(255,255,255,0.08)]"
         />
         <button

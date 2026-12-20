@@ -7,6 +7,8 @@ import {
   UnlockDataType,
 } from "./types/deviceStore.types";
 
+let inFlightFetchDevices: Promise<Device[] | null> | null = null;
+
 export const useDeviceStore = create<DeviceState>((set, get) => ({
   devices: [],
   selectedDeviceId: null,
@@ -88,44 +90,60 @@ export const useDeviceStore = create<DeviceState>((set, get) => ({
   setSelectedDevice: (id) => set({ selectedDeviceId: id }),
 
   fetchDevices: async () => {
-    try {
-      set({ isDeviceLoading: true });
-      const res = await apiRequest<Device[]>("/devices");
-      const fetchedDevices = res.data || [];
+    if (inFlightFetchDevices) return inFlightFetchDevices;
 
-      set((state) => {
-        const existingMap = new Map(state.devices.map((d) => [d.id, d]));
+    inFlightFetchDevices = (async () => {
+      try {
+        set({ isDeviceLoading: true });
+        const res = await apiRequest<Device[]>("/devices");
+        const fetchedDevices = res.data || [];
 
-        const devices = fetchedDevices.map((item) => ({
-          ...existingMap.get(item.id),
-          ...item,
-        }));
+        set((state) => {
+          const existingMap = new Map(state.devices.map((d) => [d.id, d]));
 
-        const currentDeviceId =
-          state.selectedDeviceId &&
-          devices.some((d) => d.id === state.selectedDeviceId)
-            ? state.selectedDeviceId
-            : (devices.find((d) => d.online)?.id ?? devices[0]?.id ?? null);
+          const devices = fetchedDevices.map((item) => {
+            const existing = existingMap.get(item.id);
+            return {
+              ...existing,
+              ...item,
+              deviceName:
+                item.deviceName ??
+                item.name ??
+                existing?.deviceName ??
+                "Nexus Device",
+            };
+          });
 
-        return {
-          devices,
-          selectedDeviceId: currentDeviceId,
-          liveStatus: {
-            ...state.liveStatus,
-            ...Object.fromEntries(
-              devices.map((d) => [d.id, d.online ?? false]),
-            ),
-          },
-        };
-      });
+          const currentDeviceId =
+            state.selectedDeviceId &&
+            devices.some((d) => d.id === state.selectedDeviceId)
+              ? state.selectedDeviceId
+              : (devices.find((d) => d.online)?.id ?? devices[0]?.id ?? null);
 
-      return get().devices;
-    } catch (error: any) {
-      console.error("Unable to fetch the Devices: \n", error.message);
-      return null;
-    } finally {
-      set({ isDeviceLoading: false });
-    }
+          return {
+            devices,
+            selectedDeviceId: currentDeviceId,
+            liveStatus: {
+              ...state.liveStatus,
+              ...Object.fromEntries(
+                devices.map((d) => [d.id, d.online ?? false]),
+              ),
+            },
+          };
+        });
+
+        return get().devices;
+      } catch (error: unknown) {
+        const message = error instanceof Error ? error.message : String(error);
+        console.error("Unable to fetch the Devices: \n", message);
+        return null;
+      } finally {
+        set({ isDeviceLoading: false });
+        inFlightFetchDevices = null;
+      }
+    })();
+
+    return inFlightFetchDevices;
   },
   unlockDevice: async (pin: string, device: Device) => {
     if (!pin || !device)
