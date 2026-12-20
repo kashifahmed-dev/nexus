@@ -63,10 +63,11 @@ export default function ChatView({
   const {
     messagesBySession,
     activeSessionId,
-    isWorking,
+    workingBySession,
     setWorking,
     setActiveSession,
   } = useChatStore();
+  const isWorking = Boolean(workingBySession[sessionId ?? "__new__"]);
   //Device Store States
   const selectedDeviceId = useDeviceStore((s) => s.selectedDeviceId);
   const devices = useDeviceStore((s) => s.devices);
@@ -154,7 +155,7 @@ export default function ChatView({
     });
 
     setInput("");
-    setWorking(true);
+    setWorking(activeSessionId, true);
 
     wsService.send({
       type: "chat_send",

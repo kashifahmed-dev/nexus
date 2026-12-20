@@ -8,10 +8,12 @@ import {
 } from "./types/chatStore.types";
 import { apiRequest } from "@/lib/api";
 
+const NEW_SESSION_KEY = "__new__";
+
 export const useChatStore = create<ChatState>((set, get) => ({
   activeSessionId: null,
   messagesBySession: {},
-  isWorking: false,
+  workingBySession: {},
   pendingMessage: null,
   sessions: [],
   loadChatSession: async () => {
@@ -161,7 +163,18 @@ export const useChatStore = create<ChatState>((set, get) => ({
     }),
   setPendingMessage: (pendingMessage) => set({ pendingMessage }),
   setActiveSession: (sessionId) => set({ activeSessionId: sessionId }),
-  setWorking: (isWorking) => set({ isWorking }),
+  setWorking: (sessionId, isWorking) =>
+    set((state) => {
+      const key = sessionId ?? NEW_SESSION_KEY;
+      if (isWorking) {
+        return {
+          workingBySession: { ...state.workingBySession, [key]: true },
+        };
+      }
+      const next = { ...state.workingBySession };
+      delete next[key];
+      return { workingBySession: next };
+    }),
 
   addMessage: (sessionId, message) =>
     set((state) => {
@@ -185,9 +198,15 @@ export const useChatStore = create<ChatState>((set, get) => ({
       const existing = state.messagesBySession[realSessionId] ?? [];
 
       const wasNewChat = state.activeSessionId === null;
+      const nextWorking = { ...state.workingBySession };
+      if (wasNewChat && nextWorking[NEW_SESSION_KEY]) {
+        nextWorking[realSessionId] = true;
+        delete nextWorking[NEW_SESSION_KEY];
+      }
 
       return {
         activeSessionId: wasNewChat ? realSessionId : state.activeSessionId,
+        workingBySession: nextWorking,
         messagesBySession: {
           ...state.messagesBySession,
           [realSessionId]: [...existing, message],

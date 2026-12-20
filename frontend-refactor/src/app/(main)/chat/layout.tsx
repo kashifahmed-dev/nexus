@@ -51,7 +51,7 @@ export default function ChatLayout({
 
     const offDone = wsService.on("ai_done", (payload) => {
       const store = useChatStore.getState();
-      store.setWorking(false);
+      store.setWorking(payload.sessionId || null, false);
 
       if (payload.sessionId) {
         store.finalizeAIMessage(payload.sessionId, {
@@ -74,7 +74,7 @@ export default function ChatLayout({
 
     const offStopped = wsService.on("stoped_response", (payload) => {
       const store = useChatStore.getState();
-      store.setWorking(false);
+      store.setWorking(payload.sessionId || null, false);
       if (payload.sessionId) {
         store.finalizeAIMessage(payload.sessionId, {
           reply: "Process was stopped by user.",

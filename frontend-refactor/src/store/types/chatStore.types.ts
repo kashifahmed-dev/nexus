@@ -57,7 +57,7 @@ export type ChatSession = { id: string; title: string };
 export interface ChatState {
   activeSessionId: string | null;
   messagesBySession: Record<string, ChatMessage[]>;
-  isWorking: boolean;
+  workingBySession: Record<string, boolean>;
   pendingMessage: UserMessage | null;
   sessions: ChatSession[];
   loadChatSession: () => Promise<void>;
@@ -74,7 +74,7 @@ export interface ChatState {
   ) => void;
   setPendingMessage: (pendingMessage: UserMessage | null) => void;
   setActiveSession: (sessionId: string | null) => void;
-  setWorking: (working: boolean) => void;
+  setWorking: (sessionId: string | null, working: boolean) => void;
   addMessage: (sessionId: string, message: ChatMessage) => void;
   setMessages: (sessionId: string, messages: ChatMessage[]) => void;
   confirmUserMessage: (realSessionId: string, message: ChatMessage) => void;

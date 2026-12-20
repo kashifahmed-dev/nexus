@@ -29,13 +29,16 @@ export class WebSocketService {
     });
     setInterval(() => {
       this.watchGaurd();
-    }, 30000);
+    }, 15000);
   }
   private static watchGaurd() {
     const now = Date.now();
     for (const [userId, userDevices] of deviceClients.entries()) {
       for (const [deviceId, device] of userDevices.entries()) {
-        if (now - device.lastSeenAt > 60000) {
+        if (
+          device.ws.readyState !== WebSocket.OPEN ||
+          now - device.lastSeenAt > 30000
+        ) {
           device.ws.terminate();
         }
       }
