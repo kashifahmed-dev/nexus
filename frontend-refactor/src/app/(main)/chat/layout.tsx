@@ -19,8 +19,15 @@ export default function ChatLayout({
 
   //  WebSocket chat listeners
   useEffect(() => {
-    if (!_hasHydrated || !token) return;
-
+    if (!_hasHydrated || !token || !activeSessionId) {
+      setIsLoading(false);
+      return;
+    }
+    const cached = useChatStore.getState().messagesBySession[activeSessionId];
+    if (cached && cached.length > 0) {
+      setIsLoading(false);
+      return;
+    }
     const offUser = wsService.on("new_user_message", (payload) => {
       const store = useChatStore.getState();
       const wasNewChat = store.activeSessionId === null;

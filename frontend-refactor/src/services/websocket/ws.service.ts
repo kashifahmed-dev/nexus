@@ -26,7 +26,6 @@ class WebSocketClient {
 
     this.ws.onopen = () => {
       this.send({ type: "auth", token });
-      console.log("WS URL:", url);
     };
 
     this.ws.onmessage = (event) => {

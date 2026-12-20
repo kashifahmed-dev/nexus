@@ -15,6 +15,7 @@ import type { WorkingOnDisplay } from "@/components/Types/AIMsgBoxTypes";
 import TerminalBox from "../UI/TerminalBox";
 import GeneralToolBox from "../UI/GeneralToolBox";
 import MediaBox from "../UI/MediaBox";
+import ShinyText from "@/components/ShinyText";
 
 type Props = {
   steps?: WorkingOnStep[];
@@ -53,10 +54,13 @@ const StatusIcon = ({ status }: { status: WorkingOnStep["status"] }) => {
   const className = "h-3.5 w-3.5";
   if (status === "success")
     return <Check className={`${className} text-status-online`} />;
-  if (status === "error") return <X className={`${className} text-status-offline`} />;
+  if (status === "error")
+    return <X className={`${className} text-status-offline`} />;
   if (status === "denied")
     return <Ban className={`${className} text-status-sudo`} />;
-  return <LoaderCircle className={`${className} animate-spin text-brand-glow/80`} />;
+  return (
+    <LoaderCircle className={`${className} animate-spin text-brand-glow/80`} />
+  );
 };
 
 const statusText = {
@@ -145,7 +149,17 @@ const ActivityStep = ({
                     : "font-medium text-brand-glow/75"
                 }`}
               >
-                {step.label || formatToolName(step.toolName)}
+                {isRunning ? (
+                  <ShinyText
+                    text={step.label || formatToolName(step.toolName)}
+                    color="#737373"
+                    shineColor="#ffffff"
+                    speed={2}
+                    delay={1}
+                  />
+                ) : (
+                  step.label || formatToolName(step.toolName)
+                )}
               </span>
               <span className="mt-0.5 block truncate text-[11px] leading-4 text-brand-glow/50">
                 {formatToolName(step.toolName)}
@@ -234,7 +248,9 @@ const ActivityPanel = ({
           <p className="truncate text-[12px] font-medium text-brand-glow/90">
             {isWorking ? "Nexus is working" : "Activity"}
           </p>
-          <span className="text-[11px] text-brand-glow/40">{steps.length} steps</span>
+          <span className="text-[11px] text-brand-glow/40">
+            {steps.length} steps
+          </span>
           {failed > 0 && (
             <span className="text-[11px] text-status-offline/90">
               {failed} need attention
@@ -246,7 +262,9 @@ const ActivityPanel = ({
             </span>
           )}
           {running > 0 && !isWorking && (
-            <span className="text-[11px] text-brand-glow/80">{running} running</span>
+            <span className="text-[11px] text-brand-glow/80">
+              {running} running
+            </span>
           )}
         </div>
 

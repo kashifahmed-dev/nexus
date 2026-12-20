@@ -158,10 +158,10 @@ const ToolStepItem = ({ step }: { step: ExecutionStep }) => {
           {step.output && (
             <pre
               className={`px-3.5 py-2.5 font-mono text-xs text-brand-glow/65 whitespace-pre-wrap break-words leading-relaxed max-h-60 overflow-y-auto bg-brand-base/30 ${
-                  step.input ? "border-t border-brand-glow/[0.07]" : ""
-                }`}
-              >
-                {step.output}
+                step.input ? "border-t border-brand-glow/[0.07]" : ""
+              }`}
+            >
+              {step.output}
             </pre>
           )}
         </div>
@@ -255,7 +255,9 @@ const ToolTimeline = ({
         aria-expanded={open}
         className="flex items-center gap-2 text-xs text-brand-glow/65 hover:text-brand-glow transition-colors self-start cursor-pointer"
       >
-        <span className="font-medium text-brand-glow/75 tabular-nums">{label}</span>
+        <span className="font-medium text-brand-glow/75 tabular-nums">
+          {label}
+        </span>
 
         {uniqueMetas.length > 0 && (
           <span className="flex items-center gap-1.5">
