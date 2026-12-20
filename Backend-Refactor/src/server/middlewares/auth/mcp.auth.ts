@@ -20,6 +20,11 @@ export const mcpAuth = async (
         .status(401)
         .json({ error: "Unauthorized: Invalid or revoked MCP token" });
     }
+    console.log("[MCP CLIENT]", {
+      userId,
+      method: req.method,
+      userAgent: req.headers["user-agent"] || "unknown",
+    });
 
     (req as any).auth = {
       token,

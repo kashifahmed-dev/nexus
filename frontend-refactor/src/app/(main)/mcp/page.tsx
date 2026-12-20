@@ -93,7 +93,7 @@ export default function McpPage() {
   };
 
   const mcpUrl = mcpData?.token
-    ? `${backendBase}/mcp?token=${mcpData.token}`
+    ? `${backendBase}/mcp?token=${mcpData.token.slice(0, 5)}...${mcpData.token.slice(-5)}`
     : `${backendBase}/mcp?token=...`;
 
   const configSnippet = JSON.stringify(
@@ -103,7 +103,7 @@ export default function McpPage() {
             nexus: {
               url: `${backendBase}/mcp`,
               headers: {
-                Authorization: `Bearer ${mcpData?.token || "..."}`,
+                Authorization: `Bearer ${mcpData?.token.slice(0, 5) || ""}...${mcpData?.token.slice(-5) || ""}`,
               },
             },
           },
