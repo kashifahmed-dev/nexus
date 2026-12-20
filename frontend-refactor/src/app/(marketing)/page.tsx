@@ -1,6 +1,7 @@
 import Link from "next/link";
 import MarketingCta from "@/components/MarketingCta";
 import ChatView from "@/components/chat/ChatView";
+import nexusLogoSrc from "@/assets/nexus_main_logo.ico";
 import {
   ArrowRight,
   ArrowDownRight,
@@ -25,6 +26,7 @@ import ShinyText from "@/components/ShinyText";
 import SpotlightCard from "@/components/SpotlightCard";
 import BorderGlow from "@/components/BorderGlow";
 import { NEXUS_DOWNLOAD_URL, NEXUS_VERSION } from "@/lib/downloads";
+import Image from "next/image";
 
 const capabilities = [
   {
@@ -600,11 +602,9 @@ export default function LandingPage() {
         <div className="mx-auto flex max-w-7xl flex-col items-center gap-4 px-4 py-7 text-center text-xs text-white/40 sm:flex-row sm:items-center sm:justify-between sm:px-6 sm:text-left">
           <Link
             href="#top"
-            className="inline-flex items-center gap-2 font-shoulders text-sm font-bold tracking-[0.16em] text-white/70 transition hover:text-white focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-white"
+            className="inline-flex items-center gap-2 font-shoulders text-lg font-bold tracking-[0.16em] text-white/70 transition hover:text-white focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-white"
           >
-            <span className="flex size-6 items-center justify-center rounded-md bg-white text-[11px] text-black">
-              N
-            </span>
+            <Image src={nexusLogoSrc} alt="Nexus LOGO" />
             NEXUS
           </Link>
           <p>AI control for your Windows desktop.</p>
