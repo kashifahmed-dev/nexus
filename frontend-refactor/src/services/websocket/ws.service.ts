@@ -6,6 +6,7 @@ class WebSocketClient {
   private listeners = new Map<string, Set<EventCallback>>();
   private reconnectTimer: NodeJS.Timeout | null = null;
   private shouldRestart: boolean = true;
+  private pingTimer: NodeJS.Timeout | null = null;
   public connect() {
     if (
       this.ws &&
@@ -26,8 +27,8 @@ class WebSocketClient {
 
     this.ws.onopen = () => {
       this.send({ type: "auth", token });
+      this.startPing();
     };
-
     this.ws.onmessage = (event) => {
       try {
         const payload: WSInboundEvent = JSON.parse(event.data);
@@ -43,6 +44,7 @@ class WebSocketClient {
 
     this.ws.onclose = () => {
       console.warn("[WS] Disconnected from server");
+      this.stopPing();
       this.ws = null;
       if (!this.reconnectTimer && this.shouldRestart) {
         this.reconnectTimer = setTimeout(() => {
@@ -52,7 +54,18 @@ class WebSocketClient {
       }
     };
   }
-
+  private startPing() {
+    this.stopPing();
+    this.pingTimer = setInterval(() => {
+      this.send({ type: "ping" }); // Ensure "ping" is included in your WSOutboundPayload type
+    }, 25000);
+  }
+  private stopPing() {
+    if (this.pingTimer) {
+      clearInterval(this.pingTimer);
+      this.pingTimer = null;
+    }
+  }
   public on<K extends WSInboundEvent["type"]>(
     type: K,
     callback: (event: Extract<WSInboundEvent, { type: K }>) => void,
@@ -75,6 +88,7 @@ class WebSocketClient {
   }
 
   public disconnect() {
+    this.stopPing();
     this.shouldRestart = false;
     if (!this.ws && !this.reconnectTimer) return;
     if (this.reconnectTimer) clearTimeout(this.reconnectTimer);
