@@ -18,9 +18,9 @@ export type ClientTabs = Set<ClientSession>;
 
 /**
  * Registry of online companion devices keyed by deviceId for a specific user ID.
- * Managed by `WebSocketService.deviceClients` and updated via `LocalBackend.ts`.
  */
 export type UserDevicesMap = Map<string, ClientDeviceSession>;
+export type PendingRequestsMap = Map<string, PendingRequest>;
 
 /**
  * Low-level socket extension used during the initial unauthenticated handshake phase.

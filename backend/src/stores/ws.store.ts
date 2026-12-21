@@ -1,26 +1,49 @@
 import {
   ClientTabs,
   PendingRequest,
+  PendingRequestsMap,
   PendingTask,
   UserDevicesMap,
 } from "../services/websocket/Types/ws.server.types.js";
 
-// 1. Active AI task abort signals (What you just added!)
+/**
+ * **Active AI task abort signals Map**
+ *
+ * *sessionId => AbortController*
+ * */
 export const activeRunners = new Map<string, AbortController>();
 
-// 2. Active Web Browser tabs per user (currently scattered in WebSocketService.userClients)
+/**
+ * **Active Web Browser tabs per user**
+ *
+ * *userId => ClientTabs (Set of Class ClientSession)*
+ */
 export const userClients = new Map<string, ClientTabs>();
 
-// 3. Active Windows Companion devices per user (currently scattered in WebSocketService.deviceClients)
+/**
+ * **Active Windows Companion devices per user**
+ *
+ * type UserDevicesMap = Map<string, ClientDeviceSession>
+ *
+ * Registry of online companion devices keyed by deviceId for a specific user ID.
+ */
 export const deviceClients = new Map<string, UserDevicesMap>();
 
-// 4. ConPTY terminal commands awaiting exitCode (currently in WebSocketService.pendingTasks)
+/**
+ * Terminal commands awaiting exitCode for the middle message of the AI to retreive and ran further
+ * */
 export const pendingTasks = new Map<string, PendingTask>();
 
-// 5. Synchronous RPC requests awaiting reply (currently in WebSocketService.pendingRequest)
-export const pendingRequests = new Map<string, PendingRequest>();
+/**
+ * **Pending requests of the Specific Device**
+ *
+ */
+export const pendingRequestsPerDeviceMap = new Map<
+  string,
+  PendingRequestsMap
+>();
 
-// 6. 15-second grace reconnection timers (currently scattered in LocalBackend.ts)
+// 15-second grace reconnection timers (currently scattered in LocalBackend.ts)
 export const deviceDisconnectionTimers = new Map<
   string,
   NodeJS.Timeout | null

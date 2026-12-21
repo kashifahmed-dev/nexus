@@ -1,7 +1,10 @@
 import { ClientDeviceSession } from "../ws.device.service.js";
 import { WebSocketService } from "../websocket.main.service.js";
 import { prisma } from "../../../DB/connect.db.js";
-import { pendingTasks } from "../../../stores/ws.store.js";
+import {
+  pendingRequestsPerDeviceMap,
+  pendingTasks,
+} from "../../../stores/ws.store.js";
 import {
   WSDevicePingPayload,
   WSDeviceStatusUpdatePayload,
@@ -84,22 +87,20 @@ const handleCmdResponse = (
   clientDevice: ClientDeviceSession,
   payload: WSDeviceCmdResponsePayload,
 ) => {
+  const { requestId, cmdResponse } = payload;
+  const deviceReqs = pendingRequestsPerDeviceMap.get(clientDevice.deviceId);
+  const req = deviceReqs?.get(requestId);
+  if (!deviceReqs || !req) return;
+
+  clearTimeout(req.timer);
+  deviceReqs.delete(requestId);
+  if (deviceReqs.size === 0) {
+    pendingRequestsPerDeviceMap.delete(clientDevice.deviceId);
+  }
   try {
-    const { requestId, cmdResponse } = payload;
-    const req = clientDevice.pendingRequest;
-    if (req && req.requestId === requestId) {
-      clearTimeout(req.timer);
-      req.resolve(cmdResponse);
-      clientDevice.pendingRequest = null;
-    }
+    req.resolve(cmdResponse);
   } catch (error: any) {
-    const { requestId } = payload;
-    const req = clientDevice.pendingRequest;
-    if (req && req.requestId === requestId) {
-      clearTimeout(req.timer);
-      req.reject("Error While cmd Response " + error?.message);
-      clientDevice.pendingRequest = null;
-    }
+    req.reject("Error While cmd Response " + error?.message);
   }
 };
 

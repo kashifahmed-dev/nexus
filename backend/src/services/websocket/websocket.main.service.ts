@@ -11,6 +11,7 @@ import {
   userClients,
   deviceClients,
   pendingTasks,
+  pendingRequestsPerDeviceMap,
 } from "../../stores/ws.store.js";
 import {
   CheckSudoStatus,
@@ -311,23 +312,31 @@ export class WebSocketService {
 
       const requestId = randomUUID().replaceAll("-", "").slice(0, 10);
       const parsedCmd = typeof cmd === "string" ? JSON.parse(cmd) : cmd;
+
+      let deviceReqs = pendingRequestsPerDeviceMap.get(selectedDeviceId);
+      if (!deviceReqs) {
+        deviceReqs = new Map(); // Initializsing maep here for hte device request if not found
+        pendingRequestsPerDeviceMap.set(selectedDeviceId, deviceReqs);
+      }
       const timer = setTimeout(() => {
-        if (selected_device.pendingRequest) {
-          selected_device.pendingRequest.reject(
-            new Error(`Command timed out after ${time / 1000}s.`),
-          );
-          selected_device.pendingRequest = null;
+        const pending = deviceReqs.get(requestId);
+        if (pending) {
+          deviceReqs.delete(requestId);
+          if (deviceReqs.size === 0) {
+            pendingRequestsPerDeviceMap.delete(selectedDeviceId);
+          }
+          pending.reject(new Error(`Command timed out after ${time / 1000}s.`));
         }
       }, time);
 
-      selected_device.pendingRequest = {
+      deviceReqs.set(requestId, {
         requestId,
         resolve,
         reject,
         timer,
         deviceId: selectedDeviceId,
         deviceName: selected_device.deviceName || selectedDeviceId,
-      };
+      });
 
       selected_device.send(
         JSON.stringify({
