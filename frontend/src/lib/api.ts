@@ -1,29 +1,51 @@
 import { useAuthStore } from "@/store/userData.store";
 
-const BASE_URL =
-  process.env.NEXT_PUBLIC_BACKEND_URL || "http://localhost:3100";
+const BASE_URL = process.env.NEXT_PUBLIC_BACKEND_URL || "http://localhost:3100";
+// 1. Define grouped runtime arrays with strict prefix validation
+export const AUTH_ENDPOINTS = [
+  "/auth/login",
+  "/auth/register",
+  "/auth/send-otp",
+  "/auth/reset-password",
+] as const satisfies readonly `/auth/${string}`[];
 
-type EndPoints =
-  | "/auth/login"
-  | "/auth/register"
-  | "/auth/send-otp"
-  | "/auth/reset-password"
-  | "/devices/pairing-code"
-  | "/devices/pin"
-  | "/devices/pairing-status"
-  | "/devices"
-  | "/devices/unlock-device"
-  | "/devices/lock-device"
-  | "/devices/forgot-pin/send-otp"
-  | "/devices/forgot-pin/reset"
-  | "/devices/settings"
-  | "/devices/get-images"
-  | `/devices/images${string}`
-  | "/devices/revoke"
-  | "/chat/sessions"
-  | `/chat/${string}`
-  | "/mcp/token"
-  | "/mcp/refresh";
+export const DEVICE_ENDPOINTS = [
+  "/devices",
+  "/devices/pairing-code",
+  "/devices/pin",
+  "/devices/pairing-status",
+  "/devices/unlock-device",
+  "/devices/lock-device",
+  "/devices/forgot-pin/send-otp",
+  "/devices/forgot-pin/reset",
+  "/devices/settings",
+  "/devices/get-images",
+  "/devices/revoke",
+] as const satisfies readonly `/devices${string}`[];
+
+export const CHAT_ENDPOINTS = [
+  "/chat/sessions",
+] as const satisfies readonly `/chat/${string}`[];
+
+export const MCP_ENDPOINTS = [
+  "/mcp/token",
+  "/mcp/refresh",
+] as const satisfies readonly `/mcp/${string}`[];
+
+// 2. Extract individual group types automatically
+export type AuthEndpoint = (typeof AUTH_ENDPOINTS)[number];
+export type DeviceEndpoint =
+  | (typeof DEVICE_ENDPOINTS)[number]
+  | `/devices/images${string}`;
+export type ChatEndpoint = (typeof CHAT_ENDPOINTS)[number] | `/chat/${string}`;
+export type McpEndpoint = (typeof MCP_ENDPOINTS)[number];
+
+// 3. Combine everything into your master EndPoints union
+export type EndPoints =
+  | AuthEndpoint
+  | DeviceEndpoint
+  | ChatEndpoint
+  | McpEndpoint;
 
 type ApiData = {
   method: "POST" | "GET" | "DELETE" | "QUERY";
