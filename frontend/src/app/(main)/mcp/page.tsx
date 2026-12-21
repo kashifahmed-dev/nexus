@@ -111,7 +111,7 @@ export default function McpPage() {
       : {
           mcpServers: {
             nexus: {
-              url: token,
+              url: toCopyUrl,
             },
           },
         },
@@ -137,7 +137,7 @@ export default function McpPage() {
       : {
           mcpServers: {
             nexus: {
-              url: toCopyUrl,
+              url: mcpUrl,
             },
           },
         },

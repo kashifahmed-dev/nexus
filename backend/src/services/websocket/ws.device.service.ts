@@ -8,8 +8,6 @@ import {
   deviceDisconnectionTimers,
 } from "../../stores/ws.store.js";
 import { prisma } from "../../DB/connect.db.js";
-import { logFail } from "../../../Tests/helper.logs.js";
-
 export class ClientDeviceSession extends BaseWSSession {
   public deviceName: string = "";
   public IpAddress: string = "";
