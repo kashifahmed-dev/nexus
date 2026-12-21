@@ -1,3 +1,5 @@
+export type DeviceConnectionStatus = "online" | "offline" | "reconnecting";
+
 export type Device = {
   id: string;
   hasPin: boolean;
@@ -5,6 +7,7 @@ export type Device = {
   name?: string;
   ipAddress?: string;
   online: boolean;
+  status?: DeviceConnectionStatus;
   isUnlocked?: boolean;
   unlockedUntil?: number | null;
   service?: boolean;

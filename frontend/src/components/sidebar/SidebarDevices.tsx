@@ -31,6 +31,7 @@ function DeviceRow({
 }) {
   const name = d.deviceName || d.name || "Nexus Device";
   const locked = Boolean(d.hasPin && !d.isUnlocked);
+  const isReconnecting = !d.online && d.status === "reconnecting";
 
   return (
     <div
@@ -42,7 +43,13 @@ function DeviceRow({
         className="flex min-w-0 flex-1 items-center gap-2.5 text-left"
       >
         <span
-          className={`flex h-8 w-8 items-center justify-center rounded-lg border ${d.online ? "border-status-online/20 bg-status-online/10 text-status-online" : "border-brand-glow/10 text-brand-glow/50"}`}
+          className={`flex h-8 w-8 items-center justify-center rounded-lg border ${
+            d.online
+              ? "border-status-online/20 bg-status-online/10 text-status-online"
+              : isReconnecting
+                ? "border-status-sudo/20 bg-status-sudo/10 text-status-sudo"
+                : "border-brand-glow/10 text-brand-glow/50"
+          }`}
         >
           <IconDeviceDesktop size={16} />
         </span>
@@ -51,13 +58,21 @@ function DeviceRow({
             {name}
           </span>
           <span
-            className={`mt-0.5 block truncate text-[10px] ${d.online ? "text-status-online" : "text-brand-glow/50"}`}
+            className={`mt-0.5 block truncate text-[10px] ${
+              d.online
+                ? "text-status-online"
+                : isReconnecting
+                  ? "text-status-sudo"
+                  : "text-brand-glow/50"
+            }`}
           >
             {d.online
               ? "Online"
-              : d.lastSeen
-                ? new Date(d.lastSeen).toLocaleString()
-                : "Offline"}
+              : isReconnecting
+                ? "Reconnecting..."
+                : d.lastSeen
+                  ? new Date(d.lastSeen).toLocaleString()
+                  : "Offline"}
           </span>
         </span>
       </button>

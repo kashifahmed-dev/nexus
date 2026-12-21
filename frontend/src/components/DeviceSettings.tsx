@@ -175,6 +175,7 @@ export default function DeviceSettings({ deviceId }: DeviceSettingsProps) {
 
   const displayName = device.deviceName || device.name || "Nexus Device";
   const isOnline = Boolean(device.online);
+  const isReconnecting = !isOnline && device.status === "reconnecting";
   const isLocked = device.hasPin && !device.isUnlocked;
   const nameChanged =
     deviceName.trim().length > 0 && deviceName.trim() !== displayName;
@@ -315,7 +316,9 @@ export default function DeviceSettings({ deviceId }: DeviceSettingsProps) {
                     className={`inline-flex items-center gap-1.5 rounded-full border px-2.5 py-0.5 text-[11px] font-medium ${
                       isOnline
                         ? "border-status-online/30 bg-status-online/10 text-status-online"
-                        : "border-brand-glow/10 bg-brand-glow/5 text-brand-glow/65"
+                        : isReconnecting
+                          ? "border-status-sudo/30 bg-status-sudo/10 text-status-sudo"
+                          : "border-brand-glow/10 bg-brand-glow/5 text-brand-glow/65"
                     }`}
                   >
                     {isOnline ? (
@@ -323,7 +326,11 @@ export default function DeviceSettings({ deviceId }: DeviceSettingsProps) {
                     ) : (
                       <IconWifiOff size={12} />
                     )}
-                    {isOnline ? "Online" : "Offline"}
+                    {isOnline
+                      ? "Online"
+                      : isReconnecting
+                        ? "Reconnecting"
+                        : "Offline"}
                   </span>
                   <span
                     className={`inline-flex items-center gap-1.5 rounded-full border px-2.5 py-0.5 text-[11px] font-medium ${

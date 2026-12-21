@@ -48,6 +48,7 @@ const dateLabel = (value: string) => {
 
 function DeviceCard({ device }: { device: Device }) {
   const ready = device.online && device.service && device.isUnlocked;
+  const isReconnecting = !device.online && device.status === "reconnecting";
 
   return (
     <article className="group rounded-2xl border border-brand-glow/[0.08] bg-brand-glow/[0.025] p-4 transition hover:border-brand-glow/[0.16] hover:bg-brand-glow/[0.04]">
@@ -68,10 +69,18 @@ function DeviceCard({ device }: { device: Device }) {
         <span className={`inline-flex shrink-0 items-center gap-1.5 rounded-full border px-2 py-1 text-[10px] font-medium ${
           device.online
             ? "border-status-online/20 bg-status-online/[0.08] text-status-online"
-            : "border-brand-glow/10 bg-brand-glow/[0.04] text-brand-glow/45"
+            : isReconnecting
+              ? "border-status-sudo/20 bg-status-sudo/[0.08] text-status-sudo"
+              : "border-brand-glow/10 bg-brand-glow/[0.04] text-brand-glow/45"
         }`}>
-          <span className={`size-1.5 rounded-full ${device.online ? "bg-status-online" : "bg-brand-glow/30"}`} />
-          {device.online ? "Online" : "Offline"}
+          <span className={`size-1.5 rounded-full ${
+            device.online
+              ? "bg-status-online"
+              : isReconnecting
+                ? "animate-pulse bg-status-sudo"
+                : "bg-brand-glow/30"
+          }`} />
+          {device.online ? "Online" : isReconnecting ? "Reconnecting" : "Offline"}
         </span>
       </div>
 

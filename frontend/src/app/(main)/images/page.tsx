@@ -258,7 +258,11 @@ export default function ImagesPage() {
                     className="bg-brand-surface text-brand-glow"
                   >
                     {device.deviceName}
-                    {device.online ? " (Online)" : " (Offline)"}
+                    {device.online
+                      ? " (Online)"
+                      : device.status === "reconnecting"
+                        ? " (Reconnecting)"
+                        : " (Offline)"}
                   </option>
                 ))}
               </select>

@@ -24,17 +24,20 @@ function DeviceCard({ device }: { device: Device }) {
   };
 
   const isOnline = device.online ?? false;
+  const isReconnecting = !isOnline && device.status === "reconnecting";
 
   const subtitle = isOnline
     ? device.ipAddress || "Connected"
-    : device.lastSeen
-      ? `Last seen ${new Date(device.lastSeen).toLocaleString([], {
-          month: "short",
-          day: "numeric",
-          hour: "2-digit",
-          minute: "2-digit",
-        })}`
-      : "Offline";
+    : isReconnecting
+      ? "Connection interrupted..."
+      : device.lastSeen
+        ? `Last seen ${new Date(device.lastSeen).toLocaleString([], {
+            month: "short",
+            day: "numeric",
+            hour: "2-digit",
+            minute: "2-digit",
+          })}`
+        : "Offline";
 
   return (
     <div className="group relative rounded-xl border border-brand-border bg-brand-surface p-5 transition-all duration-200 hover:border-brand-glow/40 hover:bg-brand-card">
@@ -73,15 +76,21 @@ function DeviceCard({ device }: { device: Device }) {
           className={`inline-flex shrink-0 items-center gap-1.5 rounded-md border px-2.5 py-1 text-xs font-medium ${
             isOnline
               ? "border-status-online/20 bg-status-online/10 text-status-online"
-              : "border-brand-border bg-brand-card text-brand-glow/50"
+              : isReconnecting
+                ? "border-status-sudo/20 bg-status-sudo/10 text-status-sudo"
+                : "border-brand-border bg-brand-card text-brand-glow/50"
           }`}
         >
           <span
             className={`h-1.5 w-1.5 rounded-full ${
-              isOnline ? "animate-pulse bg-status-online" : "bg-brand-glow/50"
+              isOnline
+                ? "animate-pulse bg-status-online"
+                : isReconnecting
+                  ? "animate-pulse bg-status-sudo"
+                  : "bg-brand-glow/50"
             }`}
           />
-          {isOnline ? "Online" : "Offline"}
+          {isOnline ? "Online" : isReconnecting ? "Reconnecting" : "Offline"}
         </span>
       </div>
 

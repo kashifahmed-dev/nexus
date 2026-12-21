@@ -27,9 +27,11 @@ export const useDeviceStore = create<DeviceState>((set, get) => ({
       const devices: Device[] = list.map((item) => {
         const existing = existingMap.get(item.id);
 
-        const status = item.online ?? existing?.online ?? false;
+        const online = item.online ?? existing?.online ?? false;
+        const connectionStatus =
+          item.status ?? (online ? "online" : "offline");
 
-        liveStatus[item.id] = status;
+        liveStatus[item.id] = online;
 
         return {
           ...existing,
@@ -41,7 +43,8 @@ export const useDeviceStore = create<DeviceState>((set, get) => ({
             existing?.deviceName ??
             "Nexus Device",
 
-          online: status,
+          online,
+          status: connectionStatus,
 
           isUnlocked: item.isUnlocked ?? existing?.isUnlocked ?? false,
 
@@ -65,6 +68,13 @@ export const useDeviceStore = create<DeviceState>((set, get) => ({
       const cleanPatch = Object.fromEntries(
         Object.entries(patch).filter(([, value]) => value !== undefined),
       ) as Partial<Device>;
+
+      if (
+        cleanPatch.status === undefined &&
+        typeof cleanPatch.online === "boolean"
+      ) {
+        cleanPatch.status = cleanPatch.online ? "online" : "offline";
+      }
 
       return {
         liveStatus:
@@ -106,6 +116,7 @@ export const useDeviceStore = create<DeviceState>((set, get) => ({
             return {
               ...existing,
               ...item,
+              status: item.status ?? (item.online ? "online" : "offline"),
               deviceName:
                 item.deviceName ??
                 item.name ??

@@ -178,6 +178,7 @@ function MainSuspenseWrapper({ children }: { children: React.ReactNode }) {
         useDeviceStore.getState().updateDeviceStatus(payload.device.id, {
           ...payload.device,
           online: payload.online,
+          status: payload.status ?? (payload.online ? "online" : "offline"),
         });
       });
 
