@@ -135,7 +135,7 @@ export default function McpPage() {
       : {
           mcpServers: {
             nexus: {
-              url: mcpUrl,
+              url: toCopyUrl,
             },
           },
         },
