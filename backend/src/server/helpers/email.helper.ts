@@ -13,3 +13,30 @@ export const isValidGmail = (email: string): boolean => {
   if (!email || typeof email !== "string") return false;
   return GMAIL_REGEX.test(email.trim().toLowerCase());
 };
+type ValidationResult = {
+  success: boolean;
+  msg: string;
+};
+
+export const hasIllegalChars = (str: string): ValidationResult => {
+  if (typeof str !== "string" || str.length === 0) {
+    return {
+      success: false,
+      msg: "Password cannot be empty.",
+    };
+  }
+
+  const allowedPattern = /^[A-Za-z0-9!@#$%^&*()_+\-=[\]{};':"\\|,.<>/?~`]+$/;
+
+  if (!allowedPattern.test(str)) {
+    return {
+      success: false,
+      msg: "Password contains illegal characters. Use only letters, numbers, and standard symbols.",
+    };
+  }
+
+  return {
+    success: true,
+    msg: "Password contains only valid characters.",
+  };
+};
