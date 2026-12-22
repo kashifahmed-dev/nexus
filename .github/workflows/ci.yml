@@ -1,22 +1,54 @@
-name: Test Backend
+name: CI
 
-on: [push]
+on:
+  push:
+    branches: [main]
+  pull_request:
+    branches: [main]
 
 jobs:
-  check-code:
+  backend:
+    name: Backend Type Check
     runs-on: ubuntu-latest
 
     steps:
-      - name: 1. Download my code
+      - name: Checkout code
         uses: actions/checkout@v4
 
-      - name: 2. Install Node.js
+      - name: Setup Node.js
         uses: actions/setup-node@v4
         with:
-          node-version: 22
+          node-version: 24
 
-      - name: 3. Run type check
-        run: |
-          cd backend
-          npm install
-          npm run type
+      - name: Install dependencies
+        working-directory: backend
+        run: npm install --no-audit --no-fund
+
+      - name: Generate Prisma client
+        working-directory: backend
+        run: npx prisma generate
+
+      - name: Run type check
+        working-directory: backend
+        run: npm run type
+
+  frontend:
+    name: Frontend Type Check
+    runs-on: ubuntu-latest
+
+    steps:
+      - name: Checkout code
+        uses: actions/checkout@v4
+
+      - name: Setup Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: 24
+
+      - name: Install dependencies
+        working-directory: frontend
+        run: npm install --no-audit --no-fund
+
+      - name: Run type check
+        working-directory: frontend
+        run: npx tsc --noEmit
