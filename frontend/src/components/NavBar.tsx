@@ -3,6 +3,8 @@
 import React, { useState } from "react";
 import Image from "next/image";
 import {
+  IconArrowUpRight,
+  IconBrandGithub,
   IconDeviceDesktop,
   IconDownload,
   IconLayoutDashboard,
@@ -16,7 +18,7 @@ import Link from "next/link";
 import { usePathname } from "next/navigation";
 import { useAuthStore } from "@/store/userData.store";
 import nexusLogo from "@/assets/nexus_main_logo.ico";
-import { NEXUS_DOWNLOAD_URL } from "@/lib/downloads";
+import { GithubUrl, NEXUS_DOWNLOAD_URL } from "@/lib/links";
 
 type NavLinkItem = {
   title: string;
@@ -194,16 +196,25 @@ const NavBar = ({
         )}
 
         <div className="ml-auto flex shrink-0 items-center gap-2">
-          <a
-            href={NEXUS_DOWNLOAD_URL}
-            download
-            title="Download Nexus Desktop for Windows"
-            aria-label="Download Nexus Desktop for Windows"
-            className="inline-flex min-h-9 items-center justify-center gap-1.5 rounded-lg border border-brand-glow/[0.12] bg-brand-glow/[0.04] px-2.5 text-xs font-medium text-brand-glow/85 transition-colors hover:border-brand-glow/25 hover:bg-brand-glow/[0.08] hover:text-brand-glow focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand/40 sm:px-3"
-          >
-            <IconDownload size={15} stroke={1.8} />
-            <span className="hidden sm:inline">Download Nexus</span>
-          </a>
+          {isLanding && (
+            <>
+              <a
+                href={GithubUrl}
+                download
+                title="Download Nexus Desktop for Windows"
+                aria-label="Download Nexus Desktop for Windows"
+                className="inline-flex min-h-9 items-center justify-center gap-1.5 rounded-lg px-2.5 text-xs font-medium text-brand-glow/85 transition-colors  hover:text-brand-glow focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand/40 sm:px-3"
+              >
+                <IconBrandGithub size={17} stroke={1.8} />
+                <span className="hidden sm:inline">Github</span>
+                <IconArrowUpRight
+                  className="hidden sm:inline"
+                  size={15}
+                  stroke={1.8}
+                />
+              </a>
+            </>
+          )}
 
           {isLanding && (
             <>

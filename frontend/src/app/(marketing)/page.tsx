@@ -25,7 +25,7 @@ import DotGrid from "@/components/DotGrid";
 import ShinyText from "@/components/ShinyText";
 import SpotlightCard from "@/components/SpotlightCard";
 import BorderGlow from "@/components/BorderGlow";
-import { NEXUS_DOWNLOAD_URL, NEXUS_VERSION } from "@/lib/downloads";
+import { NEXUS_DOWNLOAD_URL, NEXUS_VERSION } from "@/lib/links";
 import Image from "next/image";
 
 const capabilities = [
@@ -616,12 +616,12 @@ export default function LandingPage() {
               Sign in
             </Link>
             <a
-              href="https://gitlab.com/kashif-group4762244/nexus"
+              href="https://github.com/kashifahmed-dev/nexus"
               target="_blank"
               rel="noreferrer"
               className="inline-flex items-center gap-1.5 transition hover:text-white focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-white"
             >
-              GitLab <ArrowUpRight size={12} />
+              GitHub <ArrowUpRight size={12} />
             </a>
           </div>
         </div>

@@ -14,7 +14,7 @@ import {
 } from "@tabler/icons-react";
 import { apiRequest } from "@/lib/api";
 import { useAuthStore } from "@/store/userData.store";
-import { NEXUS_DOWNLOAD_URL, NEXUS_VERSION } from "@/lib/downloads";
+import { NEXUS_DOWNLOAD_URL, NEXUS_VERSION } from "@/lib/links";
 
 interface McpTokenData {
   token: string;

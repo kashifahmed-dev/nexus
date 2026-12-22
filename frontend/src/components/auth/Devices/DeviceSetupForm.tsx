@@ -1,7 +1,7 @@
 "use client";
 import { useCallback, useEffect, useState } from "react";
 import { IconDownload } from "@tabler/icons-react";
-import { NEXUS_DOWNLOAD_URL, NEXUS_VERSION } from "@/lib/downloads";
+import { NEXUS_DOWNLOAD_URL, NEXUS_VERSION } from "@/lib/links";
 import { apiRequest } from "@/lib/api";
 import { wsService } from "@/services/websocket/ws.service";
 import ParingCodeForm from "./DevicePairingStep";

@@ -1,8 +1,9 @@
 import Image from "next/image";
 import { IconLayoutSidebarLeftCollapse } from "@tabler/icons-react";
 import nexusLogo from "@/assets/nexus_main_logo.ico";
+import { NEXUS_VERSION } from "@/lib/links";
 export default function SidebarHeader({
-  onSearch,
+  // onSearch,
   onCollapse,
 }: {
   onSearch: () => void;
@@ -24,7 +25,7 @@ export default function SidebarHeader({
             Nexus
           </span>
           <span className="rounded border border-brand-glow/10 px-1.5 py-0.5 font-mono text-[9px] text-brand-glow/50">
-            v3
+            {NEXUS_VERSION}
           </span>
         </div>
       </div>
