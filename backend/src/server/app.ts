@@ -16,6 +16,9 @@ dotenv.config();
 
 const app = express();
 
+// That makes req.ip use the real client IP behind Render's proxy
+// instead of lumping everyone into one rate-limit bucket.
+app.set("trust proxy", 1);
 app.use(
   cors({
     origin: (origin, callback) => {
