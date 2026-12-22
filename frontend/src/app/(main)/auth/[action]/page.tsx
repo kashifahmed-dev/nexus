@@ -69,9 +69,9 @@ const AuthContent = () => {
       <footer className="relative z-10 w-full max-w-7xl mx-auto pt-4 border-t border-brand-glow/6 flex flex-col sm:flex-row items-center justify-between gap-2 text-xs text-brand-glow/45">
         <span className="flex items-center gap-2">
           <span className="w-1.5 h-1.5 rounded-full bg-status-online" />
-          Hardware-Bound Pairing Â· End-to-End Encrypted WebSocket
+          Hardware-Bound Pairing· End-to-End Encrypted WebSocket
         </span>
-        <span>Nexus AI Â· Zero-Trust Desktop Automation</span>
+        <span>Nexus AI Zero-Trust Desktop Automation</span>
       </footer>
     </div>
   );
