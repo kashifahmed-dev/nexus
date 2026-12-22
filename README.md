@@ -46,11 +46,11 @@ flowchart LR
 ## Project Structure
 
 | Folder                            | What's inside                                                                                               |
-| :-------------------------------- | :---------------------------------------------------------------------------------------------------------- | ----------------------- |
+| :-------------------------------- | :---------------------------------------------------------------------------------------------------------- |
 | `backend/`                        | Active cloud API, WebSocket relay, Prisma 7 schema, MCP & AI tool orchestration                             |
 | `frontend/`                       | Active Next.js 16 web app (dashboard, chat UI, device pairing & PIN flows)                                  |
 | `LocalBE/Desktop/`                | Windows desktop app (`companion/` = .NET 10 agent, `nexus/` = Electron shell, `installer.iss` = Inno Setup) |
-| `LocalBE/CLI/`                    | Standalone CLI companion scripts                                                                            | Still under development |
+| `LocalBE/CLI/`                    | Standalone CLI companion scripts \| Still under development                                                 |
 | `backend/ARCHITECTURE_ROADMAP.md` | Full architecture roadmap & verified milestones                                                             |
 | `backend/NEXT_TASKS.md`           | Current engineering checklist                                                                               |
 | `backend/STYLE_GUIDE.md`          | Backend coding conventions                                                                                  |

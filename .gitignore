@@ -25,7 +25,7 @@ lerna-debug.log*
 .env.*.local
 *.env
 *gemini-auth.json
-
+keys.txt*
 # IDE / Editor config
 .vscode/
 .idea/
