@@ -10,7 +10,7 @@ import { generateToken, verifyToken } from "../auth/jwt.service.js";
 import { prisma } from "../../DB/connect.db.js";
 import { ClientSession } from "./ws.frontend.service.js";
 import { deviceClients } from "../../stores/ws.store.js";
-import { sha256HashWithPepper } from "../../DB/Device.db.js";
+import { AuthDevice, sha256HashWithPepper } from "../../DB/Device.db.js";
 import crypto from "crypto";
 import redis from "../../DB/redis.db.js";
 
@@ -138,12 +138,18 @@ export const AuthenticateDevice = async (
     userDevices = new Map<string, ClientDeviceSession>();
     deviceClients.set(userId, userDevices);
   }
-  const deviceDoc = await prisma.device.findFirst({
-    where: {
-      id: deviceId,
-      userId,
-    },
-  });
+  const authResult = await AuthDevice(token);
+  if (!authResult.success || !authResult.data) {
+    ws.send(
+      JSON.stringify({
+        type: "PairingFailed",
+        message: authResult.msg || "Something went wrong!",
+      }),
+    );
+    ws.terminate();
+    return;
+  }
+  const deviceDoc = authResult.data;
   if (!deviceDoc) {
     ws.send(
       JSON.stringify({
@@ -157,6 +163,7 @@ export const AuthenticateDevice = async (
     const oldDevice = userDevices.get(deviceId);
     oldDevice?.ws.terminate();
   }
+
   const deviceName = deviceDoc.deviceName || "Nexus Device";
   const ipAddress = payload.ipAddress || (payload as any)?.ipAddress || "";
   const isService =
