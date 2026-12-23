@@ -32,7 +32,6 @@ export interface CustomWebSocket extends WebSocket {
   userId?: string;
   deviceId?: string;
   deviceName?: string;
-  isAuthenticated?: boolean;
   pairingCode?: string;
   service?: boolean;
   ipAddress?: string;
