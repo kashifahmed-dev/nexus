@@ -1,6 +1,5 @@
 import WebSocket from "ws";
 export abstract class BaseWSSession {
-  public isAuthenticated: boolean = false;
   constructor(
     public ws: WebSocket,
     public userId: string,
