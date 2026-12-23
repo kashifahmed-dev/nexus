@@ -28,7 +28,6 @@ export class ClientDeviceSession extends BaseWSSession {
     },
   ) {
     super(ws, userId);
-    this.isAuthenticated = true;
     if (options?.deviceName) this.deviceName = options.deviceName;
     if (options?.ipAddress) this.IpAddress = options.ipAddress;
     if (typeof options?.isService === "boolean")
