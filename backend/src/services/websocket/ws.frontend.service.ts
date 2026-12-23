@@ -33,7 +33,6 @@ export class ClientSession extends BaseWSSession {
   }
 
   protected async init() {
-    this.isAuthenticated = !!this.userId;
     let tabs = userClients.get(this.userId);
     if (!tabs) {
       tabs = new Set();
