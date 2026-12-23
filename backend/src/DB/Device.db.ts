@@ -8,6 +8,7 @@ import {
   ReturnPayload,
 } from "../services/auth/sudo.service.js";
 import crypto from "crypto";
+import { Device } from "@prisma/client";
 export const SALT_ROUNDS: number = 8;
 
 /**
@@ -86,12 +87,21 @@ const CreateDevice = async (
   }
 };
 
+type SafeDevice = {
+  id: string;
+  deviceName: string;
+  disabledTools: string[];
+  lastSeen: Date;
+};
+
 /**
  * Helper for login the device at first time (From Companion To Backend)
  * @param authToken
  * @param secret
  */
-const AuthDevice = async (authToken: string): Promise<ReturnPayload> => {
+const AuthDevice = async (
+  authToken: string,
+): Promise<ReturnPayload<SafeDevice | null>> => {
   try {
     // Request coming from the Companion
     const decoded_token = verifyToken(authToken);
@@ -112,10 +122,14 @@ const AuthDevice = async (authToken: string): Promise<ReturnPayload> => {
     const device = await prisma.device.findUnique({ where: { id, userId } });
     if (!device || device.deviceToken !== sha256HashWithPepper(authToken))
       throw new Error("Authentication Failed For Companion!");
-
     return {
       success: true,
-      data: { device },
+      data: {
+        id: device.id,
+        deviceName: device.deviceName,
+        disabledTools: device.disabledTools,
+        lastSeen: device.lastSeen,
+      },
       msg: "Device Authenticated from Companion",
     };
   } catch (error: any) {
