@@ -27,6 +27,8 @@ const isDev = (process.env.NODE_ENV || "development") === "development";
 const FE_URL = process.env.FE_URL;
 const LOCAL_IP = process.env.LOCAL_IP;
 const TUNNEL_FE_URL = process.env.TUNNEL_FE_URL;
+const BACKEND_URL = process.env.BACKEND_URL || "";
+
 //  Database & Auth
 const JWT_SECRET = process.env.JWT_SECRET;
 const MCP_JWT_SECRET = process.env.MCP_JWT_SECRET;
@@ -41,7 +43,7 @@ const GEMINI_API_KEY = process.env.GEMINI_API_KEY || "";
 const FREELLM_URL = process.env.FREELLM_URL || "";
 const FREELLM_APIKEY = process.env.FREELLM_APIKEY || "";
 const GROQ_API_KEY = process.env.GROQ_API_KEY || "";
-
+const ARENAAI_API_KEY = process.env.ARENAAI_API_KEY || "";
 //  Media / Cloudinary
 const CLOUDINARY_NAME = process.env.CLOUDINARY_NAME || "";
 const CLOUDINARY_API = process.env.CLOUDINARY_API || "";
@@ -74,6 +76,7 @@ export const env = {
   FREELLM_URL,
   FREELLM_APIKEY,
   GROQ_API_KEY,
+  ARENAAI_API_KEY,
   CLOUDINARY_NAME,
   CLOUDINARY_API,
   CLOUDINARY_API_SECRET,
@@ -95,6 +98,7 @@ export const env = {
   FE_URL,
   LOCAL_IP,
   TUNNEL_FE_URL,
+  BACKEND_URL,
 };
 
 // Line 6 wala `import ... from "../Tests/main.test.js"` DELETE kar do!
