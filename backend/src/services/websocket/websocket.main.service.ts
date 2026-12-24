@@ -19,6 +19,8 @@ import {
   ReturnPayload,
 } from "../auth/sudo.service.js";
 import { DeviceOutboundPayload } from "./Types/ws.device.types.js";
+import { classifyCommand, toolApproval } from "../../AI/guards/tool.guard.js";
+import { logInfo } from "../../../Tests/helper.logs.js";
 
 export class WebSocketService {
   private static wss: WebSocketServer;
@@ -263,7 +265,6 @@ export class WebSocketService {
   ): Promise<any> {
     return new Promise<any>(async (resolve, reject) => {
       const selected_device = this.getDevice(userId, selectedDeviceId);
-
       if (!selected_device) {
         return reject(
           new Error(
@@ -278,6 +279,13 @@ export class WebSocketService {
           ),
         );
       }
+      let parsedCmd: any;
+      try {
+        parsedCmd = typeof cmd === "string" ? JSON.parse(cmd) : cmd;
+      } catch {
+        return reject(new Error("Invalid command payload, ERROR: INVALID CMD"));
+      }
+
       const action = String(cmd?.action || "");
       const permKey = action.startsWith("task_") ? "tasks" : action;
       if (permKey && selected_device.disabledTools?.includes(permKey)) {
@@ -287,7 +295,25 @@ export class WebSocketService {
           ),
         );
       }
-
+      if (action === "terminal" || action === "run_command") {
+        const commandText = String(
+          parsedCmd?.command ?? parsedCmd.param?.command ?? "",
+        );
+        const decision = classifyCommand(commandText);
+        if (!decision.allowed) {
+          return reject(
+            new Error(
+              `BLOCKED BY SECURITY POLICY: ${decision.reason} (Risk: ${decision.risk}), ERROR: COMMAND BLOCKED`,
+            ),
+          );
+        }
+      } else if (action && toolApproval[action]?.risk === "blocked") {
+        return reject(
+          new Error(
+            `Tool '${action}' is blocked by security policy, ERROR: TOOL BLOCKED`,
+          ),
+        );
+      }
       const status = await RefreshSudoSession(userId, selectedDeviceId);
       if (!status.isUnlocked) {
         return reject(
@@ -311,7 +337,6 @@ export class WebSocketService {
       }
 
       const requestId = randomUUID().replaceAll("-", "").slice(0, 10);
-      const parsedCmd = typeof cmd === "string" ? JSON.parse(cmd) : cmd;
 
       let deviceReqs = pendingRequestsPerDeviceMap.get(selectedDeviceId);
       if (!deviceReqs) {
