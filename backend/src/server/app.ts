@@ -111,7 +111,7 @@ app.use("/api/auth", authRoutes);
 app.use("/api/devices", deviceRoutes);
 app.use("/api/chat", chatRoutes);
 app.use("/api/mcp", mcpRoutes);
-app.use("/.well-known", oauthRoutes);
+app.use(oauthRoutes);
 app.use((req, res, next) => {
   const err: any = new Error(
     `Route ${req.method} ${req.originalUrl} not found.`,
