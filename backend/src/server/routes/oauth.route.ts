@@ -1,90 +1,20 @@
 import { Router } from "express";
-import { env } from "../../../configs/env.config.js";
-import redis from "../../DB/redis.db.js";
+import {
+  getAuthorizationServerMetadata,
+  getProtectedResourceMetadata,
+  registerOAuthClient,
+} from "../middlewares/controller/Oauth.controller.js";
 
 const router = Router();
 
-const getBaseUrl = () => {
-  const url = env.BACKEND_URL.trim().replace(/\/+$/, "");
-  if (!url) throw new Error("BACKEND_URL is not configured");
-  return url;
-};
+router.get(
+  "/.well-known/oauth-protected-resource/mcp",
+  getProtectedResourceMetadata,
+);
+router.get(
+  "/.well-known/oauth-authorization-server",
+  getAuthorizationServerMetadata,
+);
+router.post("/oauth/register", registerOAuthClient);
 
-// MCP resource metadata
-router.get("/.well-known/oauth-protected-resource/mcp", (_req, res) => {
-  const baseUrl = getBaseUrl();
-
-  res.json({
-    resource: `${baseUrl}/mcp`,
-    authorization_servers: [baseUrl],
-    bearer_methods_supported: ["header"],
-  });
-});
-router.get("/.well-known/oauth-authorization-server", (_req, res) => {
-  const baseUrl = getBaseUrl();
-  res.json({
-    issuer: baseUrl,
-    authorization_endpoint: `${baseUrl}/oauth/authorize`,
-    token_endpoint: `${baseUrl}/oauth/token`,
-    registration_endpoint: `${baseUrl}/oauth/register`,
-    response_types_supported: ["code"],
-    grant_types_supported: ["authorization_code", "refresh_token"],
-    code_challenge_methods_supported: ["S256"],
-    token_endpoint_auth_methods_supported: ["none"],
-  });
-});
-
-router.post("/oauth/register", async (req, res) => {
-  const { client_name, redirect_uris } = req.body ?? {};
-  const isInvalid_client_metadata =
-    typeof client_name !== "string" ||
-    !client_name.trim() ||
-    !Array.isArray(redirect_uris) ||
-    redirect_uris.length === 0 ||
-    !redirect_uris.every((uri) => typeof uri === "string");
-
-  if (isInvalid_client_metadata)
-    return res.status(400).json({
-      error: "isInvalid_client_metadata",
-      error_description: "client_name and redirect_uris are required.",
-    });
-  const validRedirectUris = redirect_uris.every((uri: string) => {
-    try {
-      const url = new URL(uri);
-      return (
-        url.protocol === "https:" ||
-        (url.protocol === "http:" &&
-          ["localhost", "127.0.0.1", "[::1]"].includes(url.hostname))
-      );
-    } catch {
-      return false;
-    }
-  });
-  if (!validRedirectUris) {
-    return res.status(400).json({
-      error: "invalid_redirect_uri",
-      error_description: "Redirect URIs must use HTTPS or loopback HTTP.",
-    });
-  }
-  const clientId = crypto.randomUUID();
-  const registration = {
-    client_id: clientId,
-    client_name: client_name.trim(),
-    redirect_uris,
-    response_types: ["code"],
-    grant_types: ["authorization_code", "refresh_token"],
-    token_endpoint_auth_method: "none",
-  };
-  try {
-    await redis.set(
-      `mcp_oauth_client:${clientId}`,
-      JSON.stringify(registration),
-      { ex: 60 * 60 * 24 * 30 },
-    );
-
-    return res.status(201).json(registration);
-  } catch {
-    return res.status(500).json({ error: "server_error" });
-  }
-});
 export default router;
