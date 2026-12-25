@@ -6,13 +6,21 @@ import { ValidationError } from "../../../utils/customErrorClass.js";
 import { ValidationResult } from "../../../utils/types.js";
 import { AuthRequest } from "../auth/user.auth.js";
 import { error } from "node:console";
+import { issueOAuthTokens } from "../../../services/auth/mcp.service.js";
 
 export type OAuthClientRecord = {
   client_id: string;
   client_name: string;
   redirect_uris: string[];
 };
-
+type OAuthCodeRecord = {
+  userId: string;
+  clientId: string;
+  redirectUri: string;
+  codeChallenge: string;
+  codeChallengeMethod: "S256";
+  scope: string;
+};
 export const getBaseUrl = () => {
   const url = env.BACKEND_URL.trim().replace(/\/+$/, "");
   if (!url) throw new Error("BACKEND_URL is not configured");
@@ -324,6 +332,77 @@ export const approveOAuth = async (req: AuthRequest, res: Response) => {
     );
     return res.json({
       redirect_to: buildCodeRedirect(redirectUri, code, stateStr),
+    });
+  } catch {
+    return res.status(500).json({ error: "server_error" });
+  }
+};
+const verifyPkceChallenge = (verifier: string, expectedChallenge: string) => {
+  if (!verifier) return false;
+  const computed = crypto
+    .createHash("sha256")
+    .update(verifier)
+    .digest("base64url");
+
+  const a = Buffer.from(computed);
+  const b = Buffer.from(expectedChallenge);
+  if (a.length !== b.length) return false;
+  return crypto.timingSafeEqual(a, b);
+};
+
+export const tokenOAuth = async (req: Request, res: Response) => {
+  const body = req.body ?? {};
+  const grantType = asString(body.grant_type);
+
+  try {
+    if (grantType === "authorization_code") {
+      const code = asString(body.code);
+      const clientId = asString(body.client_id);
+      const redirectUri = asString(body.redirect_uri);
+      const codeVerifier = asString(body.code_verifier);
+
+      if (!code || !clientId || !redirectUri || !codeVerifier) {
+        return res.status(400).json({
+          error: "invalid_request",
+          error_description:
+            "code, client_id, redirect_uri, and code_verifier are required.",
+        });
+      }
+
+      // Read & delete in one atomic step (one-time code)
+      const raw = await redis.getdel(`mcp_oauth_code:${code}`);
+      if (!raw) {
+        return res.status(400).json({
+          error: "invalid_grant",
+          error_description: "Invalid or expired authorization code.",
+        });
+      }
+
+      const record = (
+        typeof raw === "string" ? JSON.parse(raw) : raw
+      ) as OAuthCodeRecord;
+
+      if (record.clientId !== clientId || record.redirectUri !== redirectUri) {
+        return res.status(400).json({
+          error: "invalid_grant",
+          error_description: "client_id or redirect_uri does not match code.",
+        });
+      }
+
+      if (!verifyPkceChallenge(codeVerifier, record.codeChallenge)) {
+        return res.status(400).json({
+          error: "invalid_grant",
+          error_description: "Invalid PKCE code_verifier.",
+        });
+      }
+
+      const tokens = await issueOAuthTokens(record.userId, record.clientId);
+      return res.json(tokens);
+    }
+
+    return res.status(400).json({
+      error: "unsupported_grant_type",
+      error_description: "Unsupported grant_type.",
     });
   } catch {
     return res.status(500).json({ error: "server_error" });

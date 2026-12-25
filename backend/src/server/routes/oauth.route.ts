@@ -1,10 +1,11 @@
-import { Router } from "express";
+import { Router, urlencoded } from "express";
 import {
   approveOAuth,
   authorizeOAuthhandler,
   getAuthorizationServerMetadata,
   getProtectedResourceMetadata,
   registerOAuthClient,
+  tokenOAuth,
 } from "../middlewares/controller/Oauth.controller.js";
 import { userAuth } from "../middlewares/auth/user.auth.js";
 
@@ -21,4 +22,5 @@ router.get(
 router.post("/oauth/register", registerOAuthClient);
 router.get("/oauth/authorize", authorizeOAuthhandler);
 router.post("/oauth/approve", userAuth, approveOAuth);
+router.post("/oauth/token", urlencoded({ extended: false }), tokenOAuth);
 export default router;
