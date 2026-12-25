@@ -2,6 +2,8 @@ import type { Request, Response } from "express";
 import crypto from "node:crypto";
 import { env } from "../../../../configs/env.config.js";
 import redis from "../../../DB/redis.db.js";
+import { ValidationError } from "../../../utils/customErrorClass.js";
+import { ValidationResult } from "../../../utils/types.js";
 
 export type OAuthClientRecord = {
   client_id: string;
@@ -133,3 +135,58 @@ export const registerOAuthClient = async (req: Request, res: Response) => {
     return res.status(500).json({ error: "server_error" });
   }
 };
+
+const verifyClientAndRedirect = async (
+  clientId: string,
+  redirectUri: string,
+): Promise<ValidationResult> => {
+  try {
+    if (!clientId || !redirectUri)
+      throw new ValidationError({
+        ok: false,
+        error: "invalid_request",
+        error_description: "client_id and redirect_uri are required",
+      });
+    const client = await getOAuthClient(clientId);
+    if (!client) {
+      throw new ValidationError({
+        ok: false as const,
+        error: "invalid_client",
+        error_description: "Unknown client_id.",
+      });
+    }
+    if (!client.redirect_uris.includes(redirectUri)) {
+      throw new ValidationError({
+        ok: false as const,
+        error: "invalid_redirect_uri",
+        error_description: "redirect_uri does not match registered URIs.",
+      });
+    }
+    return { ok: true as const, client };
+  } catch (error: unknown) {
+    if (error instanceof ValidationError) {
+      return error.toJSON();
+    }
+    throw error;
+  }
+};
+const buildConsentUrl = (
+  client: OAuthClientRecord,
+  params: {
+    redirectUri: string;
+    codeChallenge: string;
+    state: string;
+    scope: string;
+  },
+) => {
+  const url = new URL(`${getFrontendUrl()}/oauth/consent`);
+  url.searchParams.set("client_id", client.client_id);
+  url.searchParams.set("client_name", client.client_name);
+  url.searchParams.set("redirect_uri", params.redirectUri);
+  url.searchParams.set("code_challenge", params.codeChallenge);
+  url.searchParams.set("code_challenge_method", "S256");
+  if (params.state) url.searchParams.set("state", params.state);
+  if (params.scope) url.searchParams.set("scope", params.scope);
+  return url.toString();
+};
+export const authorizeOAuth = () => {};
