@@ -4,6 +4,8 @@ import { env } from "../../../../configs/env.config.js";
 import redis from "../../../DB/redis.db.js";
 import { ValidationError } from "../../../utils/customErrorClass.js";
 import { ValidationResult } from "../../../utils/types.js";
+import { AuthRequest } from "../auth/user.auth.js";
+import { error } from "node:console";
 
 export type OAuthClientRecord = {
   client_id: string;
@@ -243,6 +245,86 @@ export const authorizeOAuthhandler = async (req: Request, res: Response) => {
         scope,
       }),
     );
+  } catch {
+    return res.status(500).json({ error: "server_error" });
+  }
+};
+
+const buildCodeRedirect = (
+  redirectUrl: string,
+  code: string,
+  state?: string,
+) => {
+  const url = new URL(redirectUrl);
+  url.searchParams.set("code", code);
+  if (state) url.searchParams.set("state", state);
+  return url.toString();
+};
+export const approveOAuth = async (req: AuthRequest, res: Response) => {
+  const body = req.body ?? {};
+  const { approved } = body;
+  const clientId = asString(body.client_id);
+  const redirectUri = asString(body.redirect_uri);
+  const codeChallenge = asString(body.code_challenge);
+  const codeChallengeMethod = asString(body.code_challenge_method);
+  const stateStr = asString(body.state);
+  const scopeStr = asString(body.scope);
+
+  if (!req.userId) {
+    return res.status(401).json({ error: "unauthorized" });
+  }
+  try {
+    // Re Verify Client + Exact Redirect_uri
+    const check = await verifyClientAndRedirect(clientId, redirectUri);
+    if (!check.ok) {
+      return res.status(400).json({
+        error: check.error,
+        error_description: check.error_description,
+      });
+    }
+    if (approved === false) {
+      return res.json({
+        redirect_to: buildErrorRedirect(
+          redirectUri,
+          "access_denied",
+          "User denied authorization.",
+          stateStr,
+        ),
+      });
+    }
+    if (approved !== true) {
+      return res.status(400).json({
+        error: "invalid_request",
+        error_description: "approved must be a boolean.",
+      });
+    }
+    // Re-verify PKCE
+    if (
+      !isValidCodeChallenge(codeChallenge) ||
+      codeChallengeMethod !== "S256"
+    ) {
+      return res.status(400).json({
+        error: "invalid_request",
+        error_description:
+          "Valid PKCE code_challenge and code_challenge_method=S256 are required.",
+      });
+    }
+    const code = crypto.randomBytes(32).toString("base64url");
+    await redis.set(
+      `mcp_oauth_code:${code}`,
+      JSON.stringify({
+        userId: req.userId,
+        clientId: check.client.client_id,
+        redirectUri,
+        codeChallenge,
+        codeChallengeMethod: "S256",
+        scope: scopeStr,
+      }),
+      { ex: 60 },
+    );
+    return res.json({
+      redirect_to: buildCodeRedirect(redirectUri, code, stateStr),
+    });
   } catch {
     return res.status(500).json({ error: "server_error" });
   }
