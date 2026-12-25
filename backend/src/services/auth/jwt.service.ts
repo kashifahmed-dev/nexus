@@ -8,6 +8,9 @@ export type JWT_PAYLOAD_TYPE = {
   email?: string;
   role?: string;
   currentMcpTokenId?: string;
+  oauthJti?: string;
+  oauthClientId?: string;
+  tokenType?: "oauth_access" | "oauth_refresh";
 };
 
 export const generateToken = (

@@ -70,3 +70,58 @@ export const verifyMcpAccess = async (
 
   return activeId === currentMcpTokenId ? userId : null;
 };
+const OAUTH_ACCESS_TTL_SEC = 60 * 60; // 1 hour
+const OAUTH_REFRESH_TTL_SEC = 30 * 24 * 60 * 60; // 30 days
+
+export const oauthAccessKey = (jti: string) => `mcp_oauth_token:${jti}`;
+export const oauthRefreshKey = (jti: string) => `mcp_oauth_refresh:${jti}`;
+
+export const issueOAuthTokens = async (userId: string, clientId: string) => {
+  const accessJti = crypto.randomUUID();
+  const refreshJti = crypto.randomUUID();
+
+  const accessToken = generateToken(
+    {
+      userId,
+      oauthJti: accessJti,
+      oauthClientId: clientId,
+      tokenType: "oauth_access",
+    },
+    OAUTH_ACCESS_TTL_SEC,
+    true,
+  );
+
+  const refreshToken = generateToken(
+    {
+      userId,
+      oauthJti: refreshJti,
+      oauthClientId: clientId,
+      tokenType: "oauth_refresh",
+    },
+    OAUTH_REFRESH_TTL_SEC,
+    true,
+  );
+
+  if (!accessToken || !refreshToken) {
+    throw new Error("Failed to sign OAuth tokens");
+  }
+
+  await redis.set(
+    oauthAccessKey(accessJti),
+    JSON.stringify({ userId, clientId }),
+    { ex: OAUTH_ACCESS_TTL_SEC },
+  );
+
+  await redis.set(
+    oauthRefreshKey(refreshJti),
+    JSON.stringify({ userId, clientId }),
+    { ex: OAUTH_REFRESH_TTL_SEC },
+  );
+
+  return {
+    access_token: accessToken,
+    token_type: "Bearer",
+    expires_in: OAUTH_ACCESS_TTL_SEC,
+    refresh_token: refreshToken,
+  };
+};
