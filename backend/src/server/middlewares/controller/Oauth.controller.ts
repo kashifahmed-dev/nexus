@@ -189,7 +189,7 @@ const buildConsentUrl = (
   if (params.scope) url.searchParams.set("scope", params.scope);
   return url.toString();
 };
-export const authorizeOAuth = async (req: Request, res: Response) => {
+export const authorizeOAuthhandler = async (req: Request, res: Response) => {
   const clientId = asString(req.query.client_id);
   const redirectUri = asString(req.query.redirect_uri);
   const responseType = asString(req.query.response_type);
