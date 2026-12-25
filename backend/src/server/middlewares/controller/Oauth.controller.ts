@@ -189,4 +189,61 @@ const buildConsentUrl = (
   if (params.scope) url.searchParams.set("scope", params.scope);
   return url.toString();
 };
-export const authorizeOAuth = () => {};
+export const authorizeOAuth = async (req: Request, res: Response) => {
+  const clientId = asString(req.query.client_id);
+  const redirectUri = asString(req.query.redirect_uri);
+  const responseType = asString(req.query.response_type);
+  const codeChallenge = asString(req.query.code_challenge);
+  const codeChallengeMethod = asString(req.query.code_challenge_method);
+  const state = asString(req.query.state);
+  const scope = asString(req.query.scope);
+
+  try {
+    // Verify badge (never redirect before this passes)
+    const check = await verifyClientAndRedirect(clientId, redirectUri);
+    if (!check.ok) {
+      return res.status(400).json({
+        error: check.error,
+        error_description: check.error_description,
+      });
+    }
+
+    // Check OAuth + PKCE rules (safe to redirect errors now)
+    if (responseType !== "code") {
+      return res.redirect(
+        buildErrorRedirect(
+          redirectUri,
+          "unsupported_response_type",
+          "Only response_type=code is supported.",
+          state,
+        ),
+      );
+    }
+
+    if (
+      !isValidCodeChallenge(codeChallenge) ||
+      codeChallengeMethod !== "S256"
+    ) {
+      return res.redirect(
+        buildErrorRedirect(
+          redirectUri,
+          "invalid_request",
+          "Valid PKCE code_challenge and code_challenge_method=S256 are required.",
+          state,
+        ),
+      );
+    }
+
+    // 3. Send user to frontend consent page
+    return res.redirect(
+      buildConsentUrl(check.client, {
+        redirectUri,
+        codeChallenge,
+        state,
+        scope,
+      }),
+    );
+  } catch {
+    return res.status(500).json({ error: "server_error" });
+  }
+};

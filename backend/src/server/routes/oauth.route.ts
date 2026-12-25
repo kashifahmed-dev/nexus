@@ -1,5 +1,6 @@
 import { Router } from "express";
 import {
+  authorizeOAuthhandler,
   getAuthorizationServerMetadata,
   getProtectedResourceMetadata,
   registerOAuthClient,
@@ -16,5 +17,5 @@ router.get(
   getAuthorizationServerMetadata,
 );
 router.post("/oauth/register", registerOAuthClient);
-
+router.get("/oauth/authorize", authorizeOAuthhandler);
 export default router;
