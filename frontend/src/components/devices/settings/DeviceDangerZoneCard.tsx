@@ -60,9 +60,9 @@ export default function DeviceDangerZoneCard({
         title="Revoke device?"
         description={`This will permanently unlink "${deviceName}" from your Nexus account and invalidate its device token.`}
         confirmLabel="Revoke Device"
-        confirmLoadingLabel="Revoking..."
-        loading={revoking}
-        variant="danger"
+        pendingLabel="Revoking..."
+        pending={revoking}
+        tone="danger"
         onCancel={onCloseConfirm}
         onConfirm={onConfirmRevoke}
       />
