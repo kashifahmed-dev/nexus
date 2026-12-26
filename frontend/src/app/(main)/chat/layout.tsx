@@ -94,15 +94,15 @@ export default function ChatLayout({
   // 2. Load chat history when activeSessionId changes
   useEffect(() => {
     if (!_hasHydrated || !token || !activeSessionId) {
-      setIsLoading(false);
-      return;
+      const raf = requestAnimationFrame(() => setIsLoading(false));
+      return () => cancelAnimationFrame(raf);
     }
 
     // Already cached in store — no need to refetch or show spinner
     const cached = useChatStore.getState().messagesBySession[activeSessionId];
     if (cached && cached.length > 0) {
-      setIsLoading(false);
-      return;
+      const raf = requestAnimationFrame(() => setIsLoading(false));
+      return () => cancelAnimationFrame(raf);
     }
 
     let isCancelled = false;

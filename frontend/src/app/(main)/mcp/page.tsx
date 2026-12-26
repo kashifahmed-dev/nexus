@@ -1,6 +1,6 @@
 "use client";
 
-import { useCallback, useEffect, useState } from "react";
+import { useEffect, useState } from "react";
 import { apiRequest } from "@/lib/api";
 import { useAuthStore } from "@/store/userData.store";
 import McpHeader from "@/components/mcp/McpHeader";
@@ -29,22 +29,22 @@ export default function McpPage() {
     process.env.NEXT_PUBLIC_BACKEND_URL || "http://localhost:3100/api"
   ).replace(/\/api\/?$/, "");
 
-  const loadToken = useCallback(async () => {
-    setLoading(true);
-    setError(null);
-    const res = await apiRequest<McpTokenData>("/mcp/token");
-    setLoading(false);
-    if (res.success && res.data?.token) {
-      setMcpData(res.data);
-    } else {
-      setError(res.msg || "Failed to load MCP endpoint.");
-    }
-  }, []);
-
   useEffect(() => {
     if (!authToken || !_hasHydrated) return;
-    loadToken();
-  }, [authToken, _hasHydrated, loadToken]);
+    let cancelled = false;
+    apiRequest<McpTokenData>("/mcp/token").then((res) => {
+      if (cancelled) return;
+      setLoading(false);
+      if (res.success && res.data?.token) {
+        setMcpData(res.data);
+      } else {
+        setError(res.msg || "Failed to load MCP endpoint.");
+      }
+    });
+    return () => {
+      cancelled = true;
+    };
+  }, [authToken, _hasHydrated]);
 
   useEffect(() => {
     const timer = setInterval(() => setNow(Date.now()), 60_000);

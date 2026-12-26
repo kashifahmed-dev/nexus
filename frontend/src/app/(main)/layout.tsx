@@ -80,7 +80,8 @@ function MainSuspenseWrapper({ children }: { children: React.ReactNode }) {
   const router = useRouter();
 
   useEffect(() => {
-    setMobileSidebarOpen(false);
+    const raf = requestAnimationFrame(() => setMobileSidebarOpen(false));
+    return () => cancelAnimationFrame(raf);
   }, [pathname]);
 
   //Unlocking Device
