@@ -2,6 +2,7 @@
 
 import { IconChecks, IconClock, IconX } from "@tabler/icons-react";
 import type { ReactNode } from "react";
+import FadeIn from "@/components/ui/FadeIn";
 
 export type UserMsgProps = {
   content: string;
@@ -38,9 +39,9 @@ const UserMsg = ({
   const delivery = statusConfig[status];
 
   return (
-    <div className="flex w-full justify-end">
+    <FadeIn y={6} className="flex w-full justify-end">
       <article className="flex max-w-[88%] flex-col items-end gap-1.5 sm:max-w-[76%] md:max-w-[68%]">
-        <div className="rounded-2xl rounded-br-md border border-brand-glow/[0.09] bg-brand-card px-4 py-3 text-[14px] leading-[1.7] text-brand-glow/95 90  sm:px-4">
+        <div className="rounded-2xl rounded-br-md border border-brand-glow/[0.09] bg-brand-card px-4 py-3 text-[14px] leading-[1.7] text-brand-glow/95 sm:px-4">
           <p className="whitespace-pre-wrap break-words [overflow-wrap:anywhere]">
             {content}
           </p>
@@ -58,7 +59,7 @@ const UserMsg = ({
           </span>
         </div>
       </article>
-    </div>
+    </FadeIn>
   );
 };
 
