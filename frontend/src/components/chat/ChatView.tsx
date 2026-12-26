@@ -116,11 +116,19 @@ export default function ChatView({
   const [tokenUsage, setTokenUsage] = useState<TokenUsageSummary | null>(null);
   const [compacting, setCompacting] = useState(false);
   const [compactError, setCompactError] = useState<string | null>(null);
+  const [compactedSessionIds, setCompactedSessionIds] = useState<
+    Record<string, boolean>
+  >({});
+  const [compactNotice, setCompactNotice] = useState<string | null>(null);
   const prevWorkingRef = useRef(isWorking);
 
-  const isAtLimit = !preview && messages.length >= CHAT_MESSAGE_LIMIT;
+  const isCompacted = Boolean(
+    activeSessionId && compactedSessionIds[activeSessionId],
+  );
+  const isAtLimit =
+    !preview && !isCompacted && messages.length >= CHAT_MESSAGE_LIMIT;
   const showLimitBanner =
-    !preview && messages.length >= CHAT_WARNING_THRESHOLD;
+    !preview && !isCompacted && messages.length >= CHAT_WARNING_THRESHOLD;
 
   const lastMessage = messages[messages.length - 1];
   const hasActiveAssistantBubble =
@@ -142,15 +150,28 @@ export default function ChatView({
     if (!activeSessionId || compacting) return;
     setCompacting(true);
     setCompactError(null);
-    const res = await apiRequest<{ summary?: string }>(
-      `/chat/${activeSessionId}/compact`,
-      { method: "POST" },
-    );
-    setCompacting(false);
-    if (!res.success) {
-      setCompactError(
-        res.msg || "Compact endpoint is not available yet. Start a new chat or try again.",
+    setCompactNotice(null);
+    try {
+      const res = await apiRequest<{ summary?: string }>(
+        `/chat/${activeSessionId}/compact`,
+        { method: "POST" },
       );
+      if (!res.success) {
+        setCompactError(
+          res.msg || "Could not compact this chat. Please try again.",
+        );
+        return;
+      }
+      setCompactedSessionIds((prev) => ({
+        ...prev,
+        [activeSessionId]: true,
+      }));
+      setCompactNotice("Chat compacted — summary saved for future messages.");
+      window.setTimeout(() => setCompactNotice(null), 4000);
+    } catch {
+      setCompactError("Failed to reach server while compacting.");
+    } finally {
+      setCompacting(false);
     }
   };
 
@@ -429,6 +450,14 @@ export default function ChatView({
 
       <div className="px-4 sm:px-6 pb-5 pt-2">
         <div className="max-w-3xl mx-auto">
+          {compactNotice && (
+            <div
+              role="status"
+              className="mb-2.5 rounded-xl border border-status-online/30 bg-status-online/10 px-3.5 py-2 text-xs text-status-online"
+            >
+              {compactNotice}
+            </div>
+          )}
           {showLimitBanner && (
             <ChatLimitBanner
               messageCount={messages.length}
