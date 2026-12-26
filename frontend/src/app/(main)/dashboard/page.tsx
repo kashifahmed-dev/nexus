@@ -87,7 +87,7 @@ export default function DashboardPage() {
         <FadeIn y={10}>
           <DashboardHero
             greetingName={greetingName}
-            onPairDevice={() => router.push("/auth/device-setup")}
+            onPairDevice={() => router.push("/devices/add")}
           />
         </FadeIn>
 
@@ -108,7 +108,7 @@ export default function DashboardPage() {
               isDeviceLoading={isDeviceLoading}
               refreshing={refreshing}
               onRefresh={handleRefresh}
-              onPairDevice={() => router.push("/auth/device-setup")}
+              onPairDevice={() => router.push("/devices/add")}
             />
 
             <DashboardSessionsSection

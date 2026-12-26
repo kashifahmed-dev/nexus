@@ -239,7 +239,7 @@ export default function DeviceSelectorBar() {
 
             <div className="mt-1 border-t border-brand-border/40 pt-1">
               <Link
-                href="/auth/device-setup"
+                href="/devices/add"
                 onClick={() => setOpen(false)}
                 className="flex items-center gap-2 rounded-lg px-2.5 py-1.5 text-[11px] font-medium text-brand-glow/65 transition hover:bg-brand-overlay/50 hover:text-brand-glow"
               >

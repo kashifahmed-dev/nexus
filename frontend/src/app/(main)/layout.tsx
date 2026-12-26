@@ -61,7 +61,7 @@ function SidebarGuard({
         onAfterNavigate?.();
       }}
       onNavigate={(page) => {
-        if (page === "add-device") router.push("/auth/device-setup");
+        if (page === "add-device") router.push("/devices/add");
         if (page === "images") router.push("/images");
         if (page === "mcp") router.push("/mcp");
         if (page === "settings") router.push("/settings");
