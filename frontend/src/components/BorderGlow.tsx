@@ -150,8 +150,10 @@ const BorderGlow: React.FC<BorderGlowProps> = ({
     if (!animated) return;
     const angleStart = 110;
     const angleEnd = 465;
-    setSweepActive(true);
-    setCursorAngle(angleStart);
+    const raf = requestAnimationFrame(() => {
+      setSweepActive(true);
+      setCursorAngle(angleStart);
+    });
 
     const animations = [
       animateValue({ duration: 500, onUpdate: v => setEdgeProximity(v / 100) }),
@@ -168,6 +170,7 @@ const BorderGlow: React.FC<BorderGlowProps> = ({
     ];
 
     return () => {
+      cancelAnimationFrame(raf);
       animations.forEach(cancel => cancel());
       setSweepActive(false);
     };
