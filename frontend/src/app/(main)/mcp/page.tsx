@@ -7,6 +7,7 @@ import McpHeader from "@/components/mcp/McpHeader";
 import McpEndpointCard from "@/components/mcp/McpEndpointCard";
 import McpSetupGuides from "@/components/mcp/McpSetupGuides";
 import McpRefreshModal from "@/components/mcp/McpRefreshModal";
+import FadeIn from "@/components/ui/FadeIn";
 import { buildMcpSnippets } from "@/components/mcp/utils";
 import type {
   ClientTab,
@@ -83,7 +84,9 @@ export default function McpPage() {
   return (
     <div className="flex-1 overflow-y-auto bg-brand-base px-4 py-8 text-brand-glow sm:px-6 lg:px-8">
       <div className="mx-auto flex max-w-4xl flex-col gap-6">
-        <McpHeader mcpData={mcpData} now={now} />
+        <FadeIn y={8}>
+          <McpHeader mcpData={mcpData} now={now} />
+        </FadeIn>
 
         {error && (
           <div className="rounded-xl border border-status-offline/30 bg-status-offline/10 px-4 py-3 text-xs text-status-offline">
@@ -91,37 +94,40 @@ export default function McpPage() {
           </div>
         )}
 
-        <McpEndpointCard
-          loading={loading}
-          refreshing={refreshing}
-          hasToken={Boolean(mcpData?.token)}
-          displayUrl={snippets.displayUrl}
-          toCopyUrl={snippets.toCopyUrl}
-          displayConfig={snippets.displayConfig}
-          toCopyConfig={snippets.toCopyConfig}
-          activeTab={activeTab}
-          copiedType={copiedType}
-          onSelectTab={setActiveTab}
-          onCopy={handleCopy}
-          onRequestRefresh={() => setConfirmOpen(true)}
-        />
+        <FadeIn delay={0.05} y={10}>
+          <McpEndpointCard
+            loading={loading}
+            refreshing={refreshing}
+            hasToken={Boolean(mcpData?.token)}
+            displayUrl={snippets.displayUrl}
+            toCopyUrl={snippets.toCopyUrl}
+            displayConfig={snippets.displayConfig}
+            toCopyConfig={snippets.toCopyConfig}
+            activeTab={activeTab}
+            copiedType={copiedType}
+            onSelectTab={setActiveTab}
+            onCopy={handleCopy}
+            onRequestRefresh={() => setConfirmOpen(true)}
+          />
+        </FadeIn>
 
-        <McpSetupGuides
-          hasToken={Boolean(mcpData?.token)}
-          copiedType={copiedType}
-          displayPrompt={snippets.displayPrompt}
-          toCopyPrompt={snippets.toCopyPrompt}
-          onCopy={handleCopy}
-        />
+        <FadeIn delay={0.1} y={10}>
+          <McpSetupGuides
+            hasToken={Boolean(mcpData?.token)}
+            copiedType={copiedType}
+            displayPrompt={snippets.displayPrompt}
+            toCopyPrompt={snippets.toCopyPrompt}
+            onCopy={handleCopy}
+          />
+        </FadeIn>
       </div>
 
-      {confirmOpen && (
-        <McpRefreshModal
-          refreshing={refreshing}
-          onCancel={() => setConfirmOpen(false)}
-          onConfirm={handleConfirmRefresh}
-        />
-      )}
+      <McpRefreshModal
+        open={confirmOpen}
+        refreshing={refreshing}
+        onCancel={() => setConfirmOpen(false)}
+        onConfirm={handleConfirmRefresh}
+      />
     </div>
   );
 }
