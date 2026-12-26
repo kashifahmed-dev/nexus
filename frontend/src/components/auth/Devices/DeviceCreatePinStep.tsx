@@ -23,14 +23,16 @@ const CreatePinForm = ({
       return () => cancelAnimationFrame(raf);
     }
   }, [defaultDeviceName, hasEditedName]);
+
   const handlePinChange = (index: number, val: string) => {
-    if (val.length > 1) val = val.slice(-1);
+    const clean = val.replace(/\D/g, "");
+    if (!clean && val !== "") return;
+    const digit = clean.slice(-1);
     const newPin = [...pin];
-    newPin[index] = val;
+    newPin[index] = digit;
     setPin(newPin);
 
-    // Auto-focus next box
-    if (val && index < 3) {
+    if (digit && index < 3) {
       document.getElementById(`pin-${index + 1}`)?.focus();
     }
   };
@@ -40,73 +42,86 @@ const CreatePinForm = ({
       document.getElementById(`pin-${index - 1}`)?.focus();
     }
   };
+
   const handleAddDevice = async () => {
     if (pin.some((p) => !p)) return;
     setLoading(true);
     await onSubmit(pin.join(""), deviceName);
     setLoading(false);
   };
+
   return (
-    <div>
+    <div className="w-full">
       {successMsg && (
-        <div className="mb-4 p-2.5 bg-status-online/20 border border-status-online/40 rounded-xl text-xs text-status-online text-center animate-fade-in">
+        <div className="mb-5 rounded-lg bg-status-online/10 px-3.5 py-2.5 text-xs text-status-online">
           {successMsg}
         </div>
       )}
-      <p className="text-xs font-bold uppercase tracking-wider text-[#bdbdbd]">
-        Do not Forget It
-      </p>
-      <p
-        className={`text-lg font-bold ${errorMsg ? "text-status-offline" : "text-brand-glow"}  mb-4`}
-      >
-        {errorMsg ? errorMsg : "Create The Pin for the Device"}
-      </p>
+
+      <div className="mb-6">
+        <p className="text-[11px] font-semibold tracking-[0.18em] text-brand-glow/50 uppercase">
+          Security · Sudo PIN
+        </p>
+        <p
+          className={`mt-1.5 text-lg font-semibold ${
+            errorMsg ? "text-status-offline" : "text-brand-glow"
+          }`}
+        >
+          {errorMsg || "Create a 4-digit PIN for this device"}
+        </p>
+        <p className="mt-1 text-xs text-brand-glow/55">
+          Required before running remote commands or viewing private screenshots.
+        </p>
+      </div>
+
       {/* 4 PIN Boxes */}
-      <div className="flex justify-center gap-2 sm:gap-3 mb-5">
+      <div className="mb-7 flex gap-3 sm:gap-4">
         {[0, 1, 2, 3].map((i) => (
           <input
             key={i}
             id={`pin-${i}`}
             type="password"
+            inputMode="numeric"
             maxLength={1}
             autoComplete="off"
             autoCorrect="off"
-            autoSave="off"
             value={pin[i]}
             onChange={(e) => handlePinChange(i, e.target.value)}
             onKeyDown={(e) => handleKeyDown(i, e)}
-            className="h-13 min-h-[44px] w-11 rounded-[10px] border border-[#3a3a3a] bg-[#090909] text-center text-xl font-bold text-[#f5f5f5] outline-none transition focus:border-[#d4d4d4] focus:shadow-[0_0_0_3px_rgba(255,255,255,0.08)] sm:h-14 sm:w-12 sm:text-2xl"
+            aria-label={`PIN digit ${i + 1}`}
+            className="h-14 w-14 rounded-xl border border-brand-glow/15 bg-brand-glow/[0.03] text-center text-2xl font-bold text-brand-glow outline-none transition focus:border-brand-glow/50 focus:bg-brand-glow/[0.06] sm:h-16 sm:w-16"
           />
         ))}
       </div>
 
       {/* Device Name + Add Device Button */}
-      <div className="flex items-center gap-2 mb-4">
+      <div className="flex flex-col gap-3 sm:flex-row sm:items-center">
         <input
           type="text"
-          placeholder="Device Name"
+          placeholder="Device name"
           value={deviceName}
           onChange={(e) => {
             setHasEditedName(true);
             setDeviceName(e.target.value);
           }}
-          className="min-h-[44px] flex-1 rounded-[10px] border border-[#3a3a3a] bg-[#090909] px-3 py-2.5 text-xs text-[#f5f5f5] outline-none transition focus:border-[#d4d4d4] focus:shadow-[0_0_0_3px_rgba(255,255,255,0.08)]"
+          className="h-11 min-w-0 flex-1 rounded-xl border border-brand-glow/12 bg-transparent px-3.5 text-sm text-brand-glow placeholder:text-brand-glow/35 outline-none transition focus:border-brand-glow/40 focus:bg-brand-glow/[0.03]"
         />
         <button
           type="button"
           disabled={loading || pin.some((p) => !p)}
-          onClick={handleAddDevice}
-          className="flex min-h-[42px] cursor-pointer items-center gap-1.5 rounded-[10px] border border-[#414141] bg-[#171717] px-3.5 py-2.5 text-xs font-semibold text-[#f5f5f5] transition hover:not-disabled:border-[#888] hover:not-disabled:bg-[#262626] active:not-disabled:translate-y-px disabled:cursor-not-allowed disabled:opacity-42"
+          onClick={() => void handleAddDevice()}
+          className="flex h-11 shrink-0 cursor-pointer items-center justify-center gap-1.5 rounded-xl bg-brand-glow px-5 text-xs font-semibold text-brand-base transition hover:bg-brand-glow/85 disabled:cursor-not-allowed disabled:opacity-40"
         >
           {loading ? (
-            <span className="w-3.5 h-3.5 border-2 border-brand-glow/30 border-t-white rounded-full animate-spin" />
+            <span className="h-3.5 w-3.5 animate-spin rounded-full border-2 border-brand-base/30 border-t-brand-base" />
           ) : (
             <IconPlus size={15} />
           )}
-          <span>{loading ? "Adding..." : "Add Device"}</span>
+          <span>{loading ? "Saving..." : "Finish Setup"}</span>
         </button>
       </div>
     </div>
   );
 };
+
 export default CreatePinForm;

@@ -1,4 +1,5 @@
 "use client";
+
 import { useCallback, useEffect, useState } from "react";
 import { IconDownload } from "@tabler/icons-react";
 import { NEXUS_DOWNLOAD_URL, NEXUS_VERSION } from "@/lib/links";
@@ -10,11 +11,15 @@ import { useSearchParams } from "next/navigation";
 import { useDeviceStore } from "@/store/device.store";
 
 export type DeviceSetupFormProps = {
+  variant?: "onboarding" | "add";
   onComplete?: () => void;
   onCancel?: () => void;
 };
 
-export const DeviceSetupForm = ({ onComplete }: DeviceSetupFormProps) => {
+export const DeviceSetupForm = ({
+  variant = "onboarding",
+  onComplete,
+}: DeviceSetupFormProps) => {
   const isPinStep = useSearchParams().get("step") === "pin";
   const fetchDevices = useDeviceStore((state) => state.fetchDevices);
   const [step, setStep] = useState<"pair" | "pin">(isPinStep ? "pin" : "pair");
@@ -34,11 +39,13 @@ export const DeviceSetupForm = ({ onComplete }: DeviceSetupFormProps) => {
       .devices.find((d) => !d.hasPin);
     return pendingDevice?.deviceName || pendingDevice?.name || "";
   });
+
   useEffect(() => {
     if (retryCooldown <= 0) return;
     const t = setInterval(() => setRetryCooldown((c) => c - 1), 1000);
     return () => clearInterval(t);
   }, [retryCooldown]);
+
   const fetchCode = useCallback(async (isRetry = true) => {
     setRateLimitMsg("");
     setErrorMsg("");
@@ -55,7 +62,7 @@ export const DeviceSetupForm = ({ onComplete }: DeviceSetupFormProps) => {
     } else if (res.data?.retryAfter) {
       setRetryCooldown(res.data.retryAfter);
       setRateLimitMsg(
-        `⚠️ Please slow down and wait ${res.data.retryAfter}s before retrying.`,
+        `Please slow down and wait ${res.data.retryAfter}s before retrying.`,
       );
     }
   }, []);
@@ -83,7 +90,7 @@ export const DeviceSetupForm = ({ onComplete }: DeviceSetupFormProps) => {
           setDeviceName(matched?.deviceName || matched?.name || "");
         }
         setSuccessMsg(
-          `✨ Device "${backendName || "PC"}" paired! Complete your PIN setup.`,
+          `Device "${backendName || "PC"}" paired! Complete your PIN setup.`,
         );
       } else if (isPinStep) {
         const devices = await fetchDevices();
@@ -102,6 +109,7 @@ export const DeviceSetupForm = ({ onComplete }: DeviceSetupFormProps) => {
       ignore = true;
     };
   }, [isPinStep, fetchDevices]);
+
   useEffect(() => {
     if (countdown <= 0) return;
     const t = setInterval(() => setCountdown((c) => c - 1), 1000);
@@ -115,7 +123,7 @@ export const DeviceSetupForm = ({ onComplete }: DeviceSetupFormProps) => {
       setStep("pin");
       setDeviceName(msg.deviceName || "MY PC");
       setSuccessMsg(
-        `✨ Companion "${msg.deviceName || "PC"}" connected! Now create your secure Sudo PIN.`,
+        `Companion "${msg.deviceName || "PC"}" connected! Now create your secure Sudo PIN.`,
       );
     });
     return () => {
@@ -123,7 +131,6 @@ export const DeviceSetupForm = ({ onComplete }: DeviceSetupFormProps) => {
     };
   }, [step]);
 
-  // Submit PIN:
   const handlePinSubmit = async (pin: string, name: string) => {
     const res = await apiRequest("/devices/pin", {
       method: "POST",
@@ -134,8 +141,7 @@ export const DeviceSetupForm = ({ onComplete }: DeviceSetupFormProps) => {
   };
 
   return (
-    <div className="w-full flex flex-col">
-      {/* Step 1 or Step 2 */}
+    <div className="flex w-full flex-col">
       {step === "pair" ? (
         <ParingCodeForm
           pairingCode={pairingCode}
@@ -143,6 +149,7 @@ export const DeviceSetupForm = ({ onComplete }: DeviceSetupFormProps) => {
           retryCooldown={retryCooldown}
           rateLimitMsg={rateLimitMsg}
           errorMsg={errorMsg}
+          variant={variant}
         />
       ) : (
         <CreatePinForm
@@ -153,20 +160,39 @@ export const DeviceSetupForm = ({ onComplete }: DeviceSetupFormProps) => {
         />
       )}
 
-      {/* Shared Bottom Download Box */}
-      <div className="mt-5 flex flex-col items-center gap-2.5 rounded-[14px] border border-[#303030] bg-[#0c0c0c] p-4 text-center">
-        <p className="text-xs font-semibold text-[#bdbdbd]">
-          Download the Companion Software Now
-        </p>
-        <a
-          href={NEXUS_DOWNLOAD_URL}
-          download
-          className="flex min-h-[42px] cursor-pointer items-center gap-1.5 rounded-[10px] border border-[#f5f5f5] bg-[#f5f5f5] px-4 py-2 text-xs font-bold text-[#090909] transition hover:bg-[#d4d4d4]"
-        >
-          <IconDownload size={15} />
-          <span>Nexus-Setup-{NEXUS_VERSION}</span>
-        </a>
-      </div>
+      {/* Subtle hairline divider + installer download */}
+      {variant === "onboarding" ? (
+        <div className="mt-10 flex flex-col gap-4 border-t border-brand-glow/10 pt-7 sm:flex-row sm:items-center sm:justify-between">
+          <div>
+            <p className="text-[11px] font-semibold tracking-[0.18em] text-brand-glow/50 uppercase">
+              Step 1 · Companion App
+            </p>
+            <p className="mt-1 text-sm text-brand-glow/80">
+              Don&apos;t have the Windows app yet? Download and run it first.
+            </p>
+          </div>
+          <a
+            href={NEXUS_DOWNLOAD_URL}
+            download
+            className="inline-flex h-10 shrink-0 items-center justify-center gap-2 rounded-xl border border-brand-glow/20 px-4 text-xs font-semibold text-brand-glow transition hover:border-brand-glow/45 hover:bg-brand-glow/[0.06]"
+          >
+            <IconDownload size={15} />
+            <span>Nexus-Setup-{NEXUS_VERSION}</span>
+          </a>
+        </div>
+      ) : (
+        <div className="mt-8 flex flex-wrap items-center gap-2 border-t border-brand-glow/10 pt-5 text-xs text-brand-glow/50">
+          <span>Need the Windows installer on the new PC?</span>
+          <a
+            href={NEXUS_DOWNLOAD_URL}
+            download
+            className="inline-flex items-center gap-1 font-medium text-brand-glow/80 underline-offset-4 transition hover:text-brand-glow hover:underline"
+          >
+            <IconDownload size={13} />
+            <span>Download Nexus-Setup-{NEXUS_VERSION}</span>
+          </a>
+        </div>
+      )}
     </div>
   );
 };

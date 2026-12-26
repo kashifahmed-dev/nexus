@@ -7,12 +7,14 @@ const ParingCodeForm = ({
   errorMsg,
   retryCooldown = 0,
   rateLimitMsg = "",
+  variant = "onboarding",
 }: {
   pairingCode: string;
   onRetry: () => Promise<void>;
   errorMsg: string;
   retryCooldown?: number;
   rateLimitMsg?: string;
+  variant?: "onboarding" | "add";
 }) => {
   const [deviceName, setDeviceName] = useState("");
   const [copied, setCopied] = useState(false);
@@ -36,92 +38,105 @@ const ParingCodeForm = ({
     setCopied(true);
     setTimeout(() => setCopied(false), 2000);
   };
+
   const handleRetry = async () => {
     if (generating || retryCooldown > 0) return;
     setGenerating(true);
     await onRetry();
     setGenerating(false);
   };
+
   return (
     <div className="w-full">
       {rateLimitMsg && (
-        <div className="mb-4 p-2.5 bg-status-sudo/20 border border-status-sudo/40 rounded-xl text-xs text-status-sudo text-center animate-fade-in">
+        <div className="mb-5 rounded-lg bg-status-sudo/10 px-3.5 py-2.5 text-center text-xs text-status-sudo">
           {rateLimitMsg}
         </div>
       )}
       {errorMsg && (
-        <div className="mb-4 p-2.5 bg-status-offline/20 border border-status-offline/40 rounded-xl text-xs text-status-offline text-center animate-fade-in">
+        <div className="mb-5 rounded-lg bg-status-offline/10 px-3.5 py-2.5 text-center text-xs text-status-offline">
           {errorMsg}
         </div>
       )}
-      <p className="text-xs text-[#bdbdbd] font-medium">
-        Wanna Join Nexus?
-      </p>
-      <p className="text-sm font-bold text-brand-glow mb-4">
-        Put this Code into the Companion Software
-      </p>
-      {/* 6 Code Boxes */}
-      <div className="flex justify-between gap-1.5 mb-5">
+
+      <div className="mb-6">
+        <p className="text-[11px] font-semibold tracking-[0.18em] text-brand-glow/50 uppercase">
+          {variant === "onboarding" ? "Step 2 · Pair your PC" : "Pairing Code"}
+        </p>
+        <p className="mt-1.5 text-sm text-brand-glow/80">
+          Enter this 6-character code inside the Nexus Companion app.
+        </p>
+      </div>
+
+      {/* 6 Code Slots — open, minimal bottom-accent styling */}
+      <div className="mb-7 grid grid-cols-6 gap-2 sm:gap-3">
         {String(pairingCode ?? "")
           .padEnd(6, "-")
           .split("")
           .map((char, i) => (
             <div
               key={i}
-              className="flex h-12 w-10 items-center justify-center rounded-xl border border-[#484848] bg-[#080808] text-lg font-extrabold tracking-widest text-[#fafafa] shadow-[0_8px_24px_rgba(0,0,0,0.35)] sm:h-14 sm:w-12 sm:text-xl"
+              className="flex h-14 items-center justify-center rounded-xl border border-brand-glow/12 bg-brand-glow/[0.03] font-mono text-2xl font-semibold tracking-wider text-brand-glow transition-colors sm:h-16 sm:text-3xl"
             >
               {char}
             </div>
           ))}
       </div>
-      {/* Device Name + Copy Button + Retry Button */}
-      <div className="flex items-center gap-2 mb-4 w-full">
+
+      {/* Device Name + Actions */}
+      <div className="flex flex-col gap-3 sm:flex-row sm:items-center">
         <input
           type="text"
-          placeholder="Device Name (optional)"
+          placeholder="Device name (optional)"
           value={deviceName}
           onChange={(e) => setDeviceName(e.target.value)}
-          className="min-h-[44px] min-w-0 flex-1 rounded-[10px] border border-[#3a3a3a] bg-[#090909] px-3 py-2.5 text-xs text-[#f5f5f5] placeholder-[#777] outline-none transition focus:border-[#d4d4d4] focus:shadow-[0_0_0_3px_rgba(255,255,255,0.08)]"
+          className="h-11 min-w-0 flex-1 rounded-xl border border-brand-glow/12 bg-transparent px-3.5 text-sm text-brand-glow placeholder:text-brand-glow/35 outline-none transition focus:border-brand-glow/40 focus:bg-brand-glow/[0.03]"
         />
-        <button
-          type="button"
-          onClick={handleCopy}
-          disabled={!hasCode}
-          className="flex min-h-[42px] shrink-0 cursor-pointer items-center gap-1.5 rounded-[10px] border border-[#414141] bg-[#171717] px-3 py-2.5 text-xs font-semibold text-[#f5f5f5] transition hover:not-disabled:border-[#888] hover:not-disabled:bg-[#262626] active:not-disabled:translate-y-px disabled:cursor-not-allowed disabled:opacity-42"
-        >
-          {copied ? (
-            <IconCheck size={15} className="text-status-online" />
-          ) : (
-            <IconCopy size={15} />
-          )}
-          <span>{copied ? "Copied" : "Copy"}</span>
-        </button>
-        <button
-          type="button"
-          disabled={generating || isWaitingInitial || retryCooldown > 0}
-          onClick={handleRetry}
-          className="flex min-h-[42px] shrink-0 cursor-pointer items-center gap-1.5 rounded-[10px] border border-[#414141] bg-[#171717] px-3 py-2.5 text-xs font-semibold text-[#f5f5f5] transition hover:not-disabled:border-[#888] hover:not-disabled:bg-[#262626] active:not-disabled:translate-y-px disabled:cursor-not-allowed disabled:opacity-42"
-        >
-          <div
-            className={`${generating || isWaitingInitial ? "animate-spin" : ""}`}
+        <div className="flex items-center gap-2">
+          <button
+            type="button"
+            onClick={handleCopy}
+            disabled={!hasCode}
+            className="flex h-11 flex-1 shrink-0 cursor-pointer items-center justify-center gap-1.5 rounded-xl bg-brand-glow px-4 text-xs font-semibold text-brand-base transition hover:bg-brand-glow/85 disabled:cursor-not-allowed disabled:opacity-40 sm:flex-none"
           >
-            <IconReload size={15} />
-          </div>
-          <span className="whitespace-nowrap">
-            {generating || isWaitingInitial
-              ? "Generating..."
-              : retryCooldown > 0
-                ? `Wait ${retryCooldown}s`
-                : "Refresh code"}
-          </span>
-        </button>
+            {copied ? (
+              <IconCheck size={15} />
+            ) : (
+              <IconCopy size={15} />
+            )}
+            <span>{copied ? "Copied" : "Copy code"}</span>
+          </button>
+          <button
+            type="button"
+            disabled={generating || isWaitingInitial || retryCooldown > 0}
+            onClick={handleRetry}
+            className="flex h-11 flex-1 shrink-0 cursor-pointer items-center justify-center gap-1.5 rounded-xl border border-brand-glow/15 px-3.5 text-xs font-medium text-brand-glow/80 transition hover:border-brand-glow/35 hover:text-brand-glow disabled:cursor-not-allowed disabled:opacity-40 sm:flex-none"
+          >
+            <IconReload
+              size={15}
+              className={generating || isWaitingInitial ? "animate-spin" : ""}
+            />
+            <span className="whitespace-nowrap">
+              {generating || isWaitingInitial
+                ? "Generating..."
+                : retryCooldown > 0
+                  ? `Wait ${retryCooldown}s`
+                  : "Refresh"}
+            </span>
+          </button>
+        </div>
       </div>
-      {/* Live Indicator */}
-      <div className="flex items-center justify-center gap-2 py-1 text-xs text-[#bdbdbd]">
-        <span className="h-2 w-2 rounded-full bg-[#f5f5f5] animate-ping" />
+
+      {/* Live Waiting Indicator */}
+      <div className="mt-6 flex items-center gap-2.5 text-xs text-brand-glow/55">
+        <span className="relative flex h-2 w-2">
+          <span className="absolute inline-flex h-full w-full animate-ping rounded-full bg-status-online opacity-70" />
+          <span className="relative inline-flex h-2 w-2 rounded-full bg-status-online" />
+        </span>
         <span>Waiting for Companion to connect...</span>
       </div>
     </div>
   );
 };
+
 export default ParingCodeForm;
