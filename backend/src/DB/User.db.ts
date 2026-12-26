@@ -4,6 +4,8 @@ import { generateToken } from "../services/auth/jwt.service.js";
 import { equal } from "node:assert";
 import { User } from "@prisma/client";
 import { ReturnPayload } from "../Types/Types.js";
+import { isDevMode } from "../../configs/env.config.js";
+import { logFail } from "../../Tests/helper.logs.js";
 
 /**
  * 1. Register a new user with hashed password
@@ -109,7 +111,12 @@ const LoginUser = async (
       data: { user: safeUser, token },
     };
   } catch (error: any) {
-    return { success: false, msg: error.message, data: null };
+    if (isDevMode) logFail(error.message);
+    return {
+      success: false,
+      msg: "Something Went Wrong , Try Again",
+      data: null,
+    };
   }
 };
 

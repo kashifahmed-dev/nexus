@@ -13,7 +13,7 @@ export const loginHandler = async (req: Request, res: Response) => {
   if (!userLogin.success) {
     return normalResponse(res, 401, {
       success: false,
-      msg: "Unauthorized: " + userLogin.msg,
+      msg: userLogin.msg,
       data: null,
     });
   }
