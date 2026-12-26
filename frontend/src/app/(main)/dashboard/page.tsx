@@ -8,11 +8,15 @@ import { useDeviceStore } from "@/store/device.store";
 import { useChatStore } from "@/store/chatData.store";
 import DashboardHero from "@/components/dashboard/DashboardHero";
 import DashboardStats from "@/components/dashboard/DashboardStats";
+import DashboardAnalytics from "@/components/dashboard/DashboardAnalytics";
 import DashboardDevicesSection from "@/components/dashboard/DashboardDevicesSection";
 import DashboardSessionsSection from "@/components/dashboard/DashboardSessionsSection";
 import DashboardShortcuts from "@/components/dashboard/DashboardShortcuts";
 import FadeIn from "@/components/ui/FadeIn";
-import type { DashboardSession } from "@/components/dashboard/types";
+import type {
+  DashboardAnalyticsData,
+  DashboardSession,
+} from "@/components/dashboard/types";
 
 export default function DashboardPage() {
   const router = useRouter();
@@ -24,6 +28,11 @@ export default function DashboardPage() {
   const [sessions, setSessions] = useState<DashboardSession[]>([]);
   const [sessionsLoading, setSessionsLoading] = useState(true);
   const [sessionsError, setSessionsError] = useState<string | null>(null);
+  const [analytics, setAnalytics] = useState<DashboardAnalyticsData | null>(
+    null,
+  );
+  const [analyticsLoading, setAnalyticsLoading] = useState(true);
+  const [analyticsError, setAnalyticsError] = useState<string | null>(null);
   const [refreshing, setRefreshing] = useState(false);
 
   const loadSessions = useCallback(async () => {
@@ -40,6 +49,21 @@ export default function DashboardPage() {
       setSessions(result.data);
     }
     setSessionsLoading(false);
+  }, []);
+
+  const loadAnalytics = useCallback(async () => {
+    setAnalyticsLoading(true);
+    setAnalyticsError(null);
+    const result = await apiRequest<DashboardAnalyticsData>("/chat/analytics", {
+      method: "GET",
+    });
+
+    if (!result.success || !result.data) {
+      setAnalyticsError(result.msg || "Could not load analytics.");
+    } else {
+      setAnalytics(result.data);
+    }
+    setAnalyticsLoading(false);
   }, []);
 
   useEffect(() => {
@@ -59,6 +83,18 @@ export default function DashboardPage() {
       },
     );
 
+    apiRequest<DashboardAnalyticsData>("/chat/analytics", {
+      method: "GET",
+    }).then((result) => {
+      if (!isCurrent) return;
+      if (!result.success || !result.data) {
+        setAnalyticsError(result.msg || "Could not load analytics.");
+      } else {
+        setAnalytics(result.data);
+      }
+      setAnalyticsLoading(false);
+    });
+
     return () => {
       isCurrent = false;
     };
@@ -66,7 +102,7 @@ export default function DashboardPage() {
 
   const handleRefresh = async () => {
     setRefreshing(true);
-    await Promise.all([fetchDevices(), loadSessions()]);
+    await Promise.all([fetchDevices(), loadSessions(), loadAnalytics()]);
     setRefreshing(false);
   };
 
@@ -98,6 +134,15 @@ export default function DashboardPage() {
             readyDevices={readyDevices}
             sessionsCount={sessions.length}
             sessionsLoading={sessionsLoading}
+          />
+        </FadeIn>
+
+        <FadeIn delay={0.08} y={10}>
+          <DashboardAnalytics
+            analytics={analytics}
+            loading={analyticsLoading}
+            error={analyticsError}
+            onRetry={() => void loadAnalytics()}
           />
         </FadeIn>
 
