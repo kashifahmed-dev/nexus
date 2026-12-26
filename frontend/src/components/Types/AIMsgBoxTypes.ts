@@ -1,5 +1,4 @@
 import { WorkingOnStep } from "@/store/types/chatStore.types";
-import { StaticImageData } from "next/image";
 
 export type TerminalDataType = {
   kind: "terminal";

@@ -91,7 +91,6 @@ function MainSuspenseWrapper({ children }: { children: React.ReactNode }) {
     unlockDevice,
     lockDevice,
     fetchDevices,
-    syncDeviceList,
     expireDeviceUnlock,
   } = useDeviceStore();
   const [unlockError, setUnlockError] = useState<string | null>(null);

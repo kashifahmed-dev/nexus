@@ -6,7 +6,6 @@ import {
   IconArrowUpRight,
   IconBrandGithub,
   IconDeviceDesktop,
-  IconDownload,
   IconLayoutDashboard,
   IconLayoutSidebarLeftExpand,
   IconLayoutSidebarRight,
@@ -18,7 +17,7 @@ import Link from "next/link";
 import { usePathname } from "next/navigation";
 import { useAuthStore } from "@/store/userData.store";
 import nexusLogo from "@/assets/nexus_main_logo.ico";
-import { GithubUrl, NEXUS_DOWNLOAD_URL } from "@/lib/links";
+import { GithubUrl } from "@/lib/links";
 
 type NavLinkItem = {
   title: string;

@@ -6,7 +6,6 @@ import {
   IconLayoutSidebarLeftExpand,
   IconPhoto,
   IconPlugConnected,
-  IconSearch,
 } from "@tabler/icons-react";
 import { useAuthStore } from "@/store/userData.store";
 import type { Device } from "@/store/types/deviceStore.types";
@@ -67,7 +66,6 @@ const defaultChats: SidebarChatSession[] = [
 function SidebarRail({
   onExpand,
   onNewChat,
-  onSearch,
   onNavigate,
   onDevices,
   userName,
@@ -75,7 +73,7 @@ function SidebarRail({
 }: {
   onExpand?: () => void;
   onNewChat?: () => void;
-  onSearch: () => void;
+  onSearch?: () => void;
   onNavigate: (p: string) => void;
   onDevices: () => void;
   userName?: string | null;
