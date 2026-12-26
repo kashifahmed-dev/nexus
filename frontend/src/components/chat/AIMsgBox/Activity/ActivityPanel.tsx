@@ -2,13 +2,10 @@
 
 import { useState } from "react";
 import {
-  Ban,
-  Check,
   ChevronDown,
   ChevronRight,
   Clock3,
   LoaderCircle,
-  X,
 } from "lucide-react";
 import type { WorkingOnStep } from "@/store/types/chatStore.types";
 import type { WorkingOnDisplay } from "@/components/Types/AIMsgBoxTypes";
@@ -47,19 +44,6 @@ const getDisplay = (step: WorkingOnStep): WorkingOnDisplay | undefined => {
 
   if (step.status === "running") return undefined;
   return { kind: "tool", toolName: step.toolName, summary: step.label };
-};
-
-const StatusIcon = ({ status }: { status: WorkingOnStep["status"] }) => {
-  const className = "h-3.5 w-3.5";
-  if (status === "success")
-    return <Check className={`${className} text-status-online`} />;
-  if (status === "error")
-    return <X className={`${className} text-status-offline`} />;
-  if (status === "denied")
-    return <Ban className={`${className} text-status-sudo`} />;
-  return (
-    <LoaderCircle className={`${className} animate-spin text-brand-glow/80`} />
-  );
 };
 
 const statusText = {
@@ -115,53 +99,44 @@ const ActivityStep = ({
   const toolMeta = getToolMetaByName(step.toolName, display?.kind);
 
   return (
-    <div className="relative flex gap-3">
-      <div className="relative flex w-4 shrink-0 justify-center">
+    <div className="relative flex gap-2.5">
+      <div className="relative flex w-7 shrink-0 flex-col items-center">
         {!isLast && (
-          <span className="absolute bottom-0 top-4 w-px bg-brand-glow/[0.10]" />
+          <span className="absolute bottom-0 top-7 w-px bg-brand-glow/[0.10]" />
         )}
         <span
-          className={`relative z-10 mt-1.5 flex h-4 w-4 items-center justify-center rounded-full ${
+          title={toolMeta.label}
+          className={`relative z-10 mt-0.5 flex h-7 w-7 shrink-0 items-center justify-center rounded-lg border transition-colors ${
             isRunning
-              ? "bg-brand-glow/[0.12] ring-1 ring-sky-300/30"
-              : "bg-brand-overlay ring-1 ring-brand-glow/[0.10]"
+              ? "border-brand/50 bg-brand/15 text-brand-glow animate-pulse"
+              : step.status === "error"
+                ? "border-status-offline/35 bg-status-offline/10 text-status-offline"
+                : step.status === "denied"
+                  ? "border-status-sudo/35 bg-status-sudo/10 text-status-sudo"
+                  : "border-brand-border/45 bg-brand-card/80 text-brand-glow/75"
           }`}
         >
-          <StatusIcon status={step.status} />
+          {toolMeta.icon}
         </span>
       </div>
 
-      <div className="mb-3 min-w-0 flex-1 pb-1">
-        <div className="flex min-w-0 items-start gap-3">
-          <button
-            type="button"
-            disabled={!hasDetails}
-            aria-expanded={hasDetails ? expanded : undefined}
-            onClick={() => setExpanded((value) => !value)}
-            className={`group flex min-w-0 flex-1 items-center gap-2.5 text-left ${
-              hasDetails ? "cursor-pointer" : "cursor-default"
-            }`}
-          >
-            <span
-              title={toolMeta.label}
-              className={`flex h-7 w-7 shrink-0 items-center justify-center rounded-lg border transition-colors ${
-                isRunning
-                  ? "border-brand/50 bg-brand/15 text-brand-glow"
-                  : step.status === "error"
-                    ? "border-status-offline/30 bg-status-offline/10 text-status-offline"
-                    : step.status === "denied"
-                      ? "border-status-sudo/30 bg-status-sudo/10 text-status-sudo"
-                      : "border-brand-border/45 bg-brand-card/80 text-brand-glow/75 group-hover:border-brand/40 group-hover:text-brand-glow"
-              }`}
-            >
-              {toolMeta.icon}
-            </span>
-            <span className="min-w-0 flex-1">
+      <div className="mb-3 min-w-0 flex-1 pb-0.5">
+        <button
+          type="button"
+          disabled={!hasDetails}
+          aria-expanded={hasDetails ? expanded : undefined}
+          onClick={() => setExpanded((value) => !value)}
+          className={`group flex max-w-full min-w-0 items-start gap-2 text-left ${
+            hasDetails ? "cursor-pointer" : "cursor-default"
+          }`}
+        >
+          <span className="min-w-0">
+            <span className="flex flex-wrap items-center gap-x-2 gap-y-0.5">
               <span
-                className={`block truncate text-[13px] leading-5 ${
+                className={`truncate text-[13px] leading-5 ${
                   isRunning
                     ? "font-medium text-brand-glow/95"
-                    : "font-medium text-brand-glow/75 group-hover:text-brand-glow/95"
+                    : "font-medium text-brand-glow/80 group-hover:text-brand-glow"
                 }`}
               >
                 {isRunning ? (
@@ -176,42 +151,43 @@ const ActivityStep = ({
                   step.label || formatToolName(step.toolName)
                 )}
               </span>
-              <span className="mt-0.5 block truncate text-[11px] leading-4 text-brand-glow/50">
-                {toolMeta.label}
-              </span>
-            </span>
-            {hasDetails && (
-              <span className="mt-0.5 text-brand-glow/40 transition-colors group-hover:text-brand-glow/75">
-                {expanded ? (
-                  <ChevronDown className="h-3.5 w-3.5" />
-                ) : (
-                  <ChevronRight className="h-3.5 w-3.5" />
-                )}
-              </span>
-            )}
-          </button>
 
-          <div className="flex shrink-0 items-center gap-2 pt-1.5">
-            {durationLabel(step.durationMs) && (
-              <span className="font-mono text-[10px] text-brand-glow/40">
-                {durationLabel(step.durationMs)}
+              <span
+                className={`shrink-0 text-[10px] font-medium ${
+                  step.status === "running"
+                    ? "text-brand-glow/80"
+                    : step.status === "success"
+                      ? "text-status-online/85"
+                      : step.status === "error"
+                        ? "text-status-offline"
+                        : "text-status-sudo"
+                }`}
+              >
+                {statusText[step.status]}
               </span>
-            )}
-            <span
-              className={`text-[10px] ${
-                step.status === "running"
-                  ? "text-brand-glow/80"
-                  : step.status === "success"
-                    ? "text-status-online/80"
-                    : step.status === "error"
-                      ? "text-status-offline"
-                      : "text-status-sudo"
-              }`}
-            >
-              {statusText[step.status]}
+
+              {durationLabel(step.durationMs) && (
+                <span className="shrink-0 font-mono text-[10px] text-brand-glow/40">
+                  {durationLabel(step.durationMs)}
+                </span>
+              )}
+
+              {hasDetails && (
+                <span className="shrink-0 text-brand-glow/40 transition-colors group-hover:text-brand-glow/75">
+                  {expanded ? (
+                    <ChevronDown className="h-3.5 w-3.5" />
+                  ) : (
+                    <ChevronRight className="h-3.5 w-3.5" />
+                  )}
+                </span>
+              )}
             </span>
-          </div>
-        </div>
+
+            <span className="mt-0.5 block truncate text-[11px] leading-4 text-brand-glow/45">
+              {toolMeta.label}
+            </span>
+          </span>
+        </button>
 
         <AnimatePresence initial={false}>
           {expanded && hasDetails && (
