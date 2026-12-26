@@ -2,21 +2,11 @@
 
 import React, { useMemo, useState } from "react";
 import {
-  IconApps,
   IconBrain,
   IconChevronDown,
   IconChevronRight,
-  IconCpu,
-  IconFileText,
-  IconKeyboard,
-  IconListCheck,
-  IconPhoto,
-  IconPlayerStop,
-  IconRocket,
-  IconTerminal2,
-  IconTool,
-  IconWorldSearch,
 } from "@tabler/icons-react";
+import { getToolMetaByName } from "./toolMeta";
 
 export type BackendToolName =
   | "terminal"
@@ -48,34 +38,8 @@ export type ToolTimelineProps = {
   workSeconds?: number;
 };
 
-const TOOL_META: Record<string, { label: string; icon: React.ReactNode }> = {
-  terminal: { label: "Shell", icon: <IconTerminal2 size={14} stroke={1.8} /> },
-  search: { label: "Search", icon: <IconWorldSearch size={14} stroke={1.8} /> },
-  launch_app: { label: "Launch", icon: <IconRocket size={14} stroke={1.8} /> },
-  display_content: {
-    label: "Screen",
-    icon: <IconPhoto size={14} stroke={1.8} />,
-  },
-  search_app: { label: "Apps", icon: <IconApps size={14} stroke={1.8} /> },
-  system_info: { label: "System", icon: <IconCpu size={14} stroke={1.8} /> },
-  task_list: { label: "Tasks", icon: <IconListCheck size={14} stroke={1.8} /> },
-  task_log: { label: "Logs", icon: <IconFileText size={14} stroke={1.8} /> },
-  task_kill: { label: "Kill", icon: <IconPlayerStop size={14} stroke={1.8} /> },
-  task_input: { label: "Input", icon: <IconKeyboard size={14} stroke={1.8} /> },
-  thought: { label: "Thought", icon: <IconBrain size={14} stroke={1.8} /> },
-};
-
 function getToolMeta(step: ExecutionStep) {
-  if (step.toolName && TOOL_META[step.toolName]) {
-    return TOOL_META[step.toolName];
-  }
-  if (step.kind === "thought") return TOOL_META.thought;
-  if (step.kind === "terminal") return TOOL_META.terminal;
-  if (step.kind === "screen") return TOOL_META.display_content;
-  return {
-    label: step.toolName || "Tool",
-    icon: <IconTool size={14} stroke={1.8} />,
-  };
+  return getToolMetaByName(step.toolName, step.kind);
 }
 
 const ToolStepItem = ({ step }: { step: ExecutionStep }) => {

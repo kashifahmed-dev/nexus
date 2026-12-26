@@ -15,7 +15,9 @@ import type { WorkingOnDisplay } from "@/components/Types/AIMsgBoxTypes";
 import TerminalBox from "../UI/TerminalBox";
 import GeneralToolBox from "../UI/GeneralToolBox";
 import MediaBox from "../UI/MediaBox";
+import { motion, AnimatePresence } from "motion/react";
 import ShinyText from "@/components/ShinyText";
+import { formatToolName, getToolMetaByName } from "../../UI/toolMeta";
 
 type Props = {
   steps?: WorkingOnStep[];
@@ -27,9 +29,6 @@ const durationLabel = (ms?: number) => {
   if (ms === undefined) return null;
   return ms < 1000 ? `${ms}ms` : `${(ms / 1000).toFixed(1)}s`;
 };
-
-const formatToolName = (name: string) =>
-  name.replace(/_/g, " ").replace(/\b\w/g, (char) => char.toUpperCase());
 
 const getDisplay = (step: WorkingOnStep): WorkingOnDisplay | undefined => {
   if (step.display) {
@@ -109,9 +108,11 @@ const ActivityStep = ({
   isLast: boolean;
 }) => {
   const [expanded, setExpanded] = useState(false);
-  const details = renderDetails(getDisplay(step));
+  const display = getDisplay(step);
+  const details = renderDetails(display);
   const hasDetails = Boolean(details);
   const isRunning = step.status === "running";
+  const toolMeta = getToolMetaByName(step.toolName, display?.kind);
 
   return (
     <div className="relative flex gap-3">
@@ -120,7 +121,7 @@ const ActivityStep = ({
           <span className="absolute bottom-0 top-4 w-px bg-brand-glow/[0.10]" />
         )}
         <span
-          className={`relative z-10 mt-1 flex h-4 w-4 items-center justify-center rounded-full ${
+          className={`relative z-10 mt-1.5 flex h-4 w-4 items-center justify-center rounded-full ${
             isRunning
               ? "bg-brand-glow/[0.12] ring-1 ring-sky-300/30"
               : "bg-brand-overlay ring-1 ring-brand-glow/[0.10]"
@@ -137,16 +138,30 @@ const ActivityStep = ({
             disabled={!hasDetails}
             aria-expanded={hasDetails ? expanded : undefined}
             onClick={() => setExpanded((value) => !value)}
-            className={`group flex min-w-0 flex-1 items-start gap-2 text-left ${
+            className={`group flex min-w-0 flex-1 items-center gap-2.5 text-left ${
               hasDetails ? "cursor-pointer" : "cursor-default"
             }`}
           >
+            <span
+              title={toolMeta.label}
+              className={`flex h-7 w-7 shrink-0 items-center justify-center rounded-lg border transition-colors ${
+                isRunning
+                  ? "border-brand/50 bg-brand/15 text-brand-glow"
+                  : step.status === "error"
+                    ? "border-status-offline/30 bg-status-offline/10 text-status-offline"
+                    : step.status === "denied"
+                      ? "border-status-sudo/30 bg-status-sudo/10 text-status-sudo"
+                      : "border-brand-border/45 bg-brand-card/80 text-brand-glow/75 group-hover:border-brand/40 group-hover:text-brand-glow"
+              }`}
+            >
+              {toolMeta.icon}
+            </span>
             <span className="min-w-0 flex-1">
               <span
                 className={`block truncate text-[13px] leading-5 ${
                   isRunning
-                    ? "font-medium text-brand-glow/95 90"
-                    : "font-medium text-brand-glow/75"
+                    ? "font-medium text-brand-glow/95"
+                    : "font-medium text-brand-glow/75 group-hover:text-brand-glow/95"
                 }`}
               >
                 {isRunning ? (
@@ -162,11 +177,11 @@ const ActivityStep = ({
                 )}
               </span>
               <span className="mt-0.5 block truncate text-[11px] leading-4 text-brand-glow/50">
-                {formatToolName(step.toolName)}
+                {toolMeta.label}
               </span>
             </span>
             {hasDetails && (
-              <span className="mt-1 text-brand-glow/40 transition-colors group-hover:text-brand-glow/75">
+              <span className="mt-0.5 text-brand-glow/40 transition-colors group-hover:text-brand-glow/75">
                 {expanded ? (
                   <ChevronDown className="h-3.5 w-3.5" />
                 ) : (
@@ -176,7 +191,7 @@ const ActivityStep = ({
             )}
           </button>
 
-          <div className="flex shrink-0 items-center gap-2 pt-0.5">
+          <div className="flex shrink-0 items-center gap-2 pt-1.5">
             {durationLabel(step.durationMs) && (
               <span className="font-mono text-[10px] text-brand-glow/40">
                 {durationLabel(step.durationMs)}
@@ -198,11 +213,21 @@ const ActivityStep = ({
           </div>
         </div>
 
-        {expanded && hasDetails && (
-          <div className="mt-3 min-w-0 border-l border-brand-glow/[0.10] pl-3">
-            {details}
-          </div>
-        )}
+        <AnimatePresence initial={false}>
+          {expanded && hasDetails && (
+            <motion.div
+              initial={{ opacity: 0, height: 0 }}
+              animate={{ opacity: 1, height: "auto" }}
+              exit={{ opacity: 0, height: 0 }}
+              transition={{ duration: 0.2, ease: [0.16, 1, 0.3, 1] }}
+              className="overflow-hidden"
+            >
+              <div className="mt-3 min-w-0 border-l border-brand-glow/[0.10] pl-3">
+                {details}
+              </div>
+            </motion.div>
+          )}
+        </AnimatePresence>
       </div>
     </div>
   );
