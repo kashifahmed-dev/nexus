@@ -1,5 +1,6 @@
 "use client";
 
+import dynamic from "next/dynamic";
 import { useCallback, useEffect, useState } from "react";
 import { IconPhoto } from "@tabler/icons-react";
 import { apiRequest } from "@/lib/api";
@@ -8,10 +9,17 @@ import { useAuthStore } from "@/store/userData.store";
 import ImagesHeader from "@/components/images/ImagesHeader";
 import ImagesSelectionBar from "@/components/images/ImagesSelectionBar";
 import ImageCard from "@/components/images/ImageCard";
-import ImagesDeleteModal from "@/components/images/ImagesDeleteModal";
-import ImagePreviewModal from "@/components/images/ImagePreviewModal";
 import ImagesSkeleton from "@/components/images/ImagesSkeleton";
 import FadeIn from "@/components/ui/FadeIn";
+
+const ImagesDeleteModal = dynamic(
+  () => import("@/components/images/ImagesDeleteModal"),
+  { ssr: false },
+);
+const ImagePreviewModal = dynamic(
+  () => import("@/components/images/ImagePreviewModal"),
+  { ssr: false },
+);
 import {
   DELETE_BATCH_LIMIT,
   type DeviceImageItem,
