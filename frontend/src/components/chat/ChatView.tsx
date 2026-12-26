@@ -20,6 +20,7 @@ import ChatLimitBanner, {
   CHAT_MESSAGE_LIMIT,
   CHAT_WARNING_THRESHOLD,
 } from "@/components/chat/UI/ChatLimitBanner";
+import DeviceSelectorBar from "@/components/chat/UI/DeviceSelectorBar";
 import LivePhaseStatus, {
   type LivePhase,
 } from "@/components/chat/UI/LivePhaseStatus";
@@ -438,6 +439,7 @@ export default function ChatView({
               onNewChat={() => router.push("/chat")}
             />
           )}
+          {!preview && <DeviceSelectorBar />}
           <InputSendBox
             value={input}
             onChange={setInput}
