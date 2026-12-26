@@ -7,30 +7,29 @@ import type { Components } from "react-markdown";
 import type { AIMsgBoxProps } from "@/components/Types/AIMsgBoxTypes";
 import FadeIn from "@/components/ui/FadeIn";
 import ActivityPanel from "./Activity/ActivityPanel";
+import CodeBlock from "./UI/CodeBlock";
 import TypingMarkdown from "./UI/TypingMarkdown";
 
 const markdownComponents: Components = {
-  pre: ({ children, ...props }) => (
-    <pre
-      {...props}
-      className="!my-4 !overflow-x-auto !rounded-xl !border !border-brand-glow/[0.09] !bg-brand-base !p-4 text-[13px] leading-6 shadow-inner"
-    >
-      {children}
-    </pre>
-  ),
-  code: ({ className, children, ...props }) => (
-    <code
-      {...props}
-      className={[
-        "rounded-md border border-brand-glow/[0.07] bg-brand-glow/[0.07] px-1.5 py-0.5 font-mono text-[0.9em] text-sky-100 before:content-none after:content-none",
-        className,
-      ]
-        .filter(Boolean)
-        .join(" ")}
-    >
-      {children}
-    </code>
-  ),
+  pre: ({ children }) => <CodeBlock>{children}</CodeBlock>,
+  code: ({ className, children, ...props }) => {
+    const isBlock = Boolean(className?.includes("language-"));
+    return (
+      <code
+        {...props}
+        className={[
+          isBlock
+            ? "font-mono text-[13px] leading-6 before:content-none after:content-none"
+            : "rounded-md border border-brand-glow/[0.07] bg-brand-glow/[0.07] px-1.5 py-0.5 font-mono text-[0.9em] text-sky-100 before:content-none after:content-none",
+          className,
+        ]
+          .filter(Boolean)
+          .join(" ")}
+      >
+        {children}
+      </code>
+    );
+  },
   a: ({ children, ...props }) => (
     <a
       {...props}
