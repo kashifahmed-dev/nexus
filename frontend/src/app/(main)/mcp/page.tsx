@@ -1,13 +1,18 @@
 "use client";
 
+import dynamic from "next/dynamic";
 import { useEffect, useState } from "react";
 import { apiRequest } from "@/lib/api";
 import { useAuthStore } from "@/store/userData.store";
 import McpHeader from "@/components/mcp/McpHeader";
 import McpEndpointCard from "@/components/mcp/McpEndpointCard";
 import McpSetupGuides from "@/components/mcp/McpSetupGuides";
-import McpRefreshModal from "@/components/mcp/McpRefreshModal";
 import FadeIn from "@/components/ui/FadeIn";
+
+const McpRefreshModal = dynamic(
+  () => import("@/components/mcp/McpRefreshModal"),
+  { ssr: false },
+);
 import { buildMcpSnippets } from "@/components/mcp/utils";
 import type {
   ClientTab,
