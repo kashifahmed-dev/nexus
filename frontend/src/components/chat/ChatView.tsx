@@ -86,6 +86,9 @@ export default function ChatView({
   const [input, setInput] = useState("");
   const [tokenUsage, setTokenUsage] = useState<TokenUsageSummary | null>(null);
   const prevWorkingRef = useRef(isWorking);
+  const [liveAssistantMsgId, setLiveAssistantMsgId] = useState<string | null>(
+    null,
+  );
 
   const refreshTokenUsage = useCallback(async () => {
     if (preview || !token || !_hasHydrated) return;
@@ -109,9 +112,17 @@ export default function ChatView({
     const wasWorking = prevWorkingRef.current;
     prevWorkingRef.current = isWorking;
     if (wasWorking && !isWorking) {
+      const lastMsg = messages[messages.length - 1];
+      if (lastMsg?.role === "assistant" && lastMsg.content) {
+        const raf = requestAnimationFrame(() =>
+          setLiveAssistantMsgId(lastMsg.id),
+        );
+        void refreshTokenUsage();
+        return () => cancelAnimationFrame(raf);
+      }
       void refreshTokenUsage();
     }
-  }, [isWorking, refreshTokenUsage]);
+  }, [isWorking, messages, refreshTokenUsage]);
 
   useEffect(() => {
     if (preview) return;
@@ -251,6 +262,7 @@ export default function ChatView({
                 workSeconds={msg.workSeconds}
                 isWorking={msg.stage === "executing"}
                 isAborted={msg.stage === "aborted"}
+                animateTyping={msg.id === liveAssistantMsgId}
               />
             ),
           )}
