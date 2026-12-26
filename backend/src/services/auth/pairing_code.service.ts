@@ -1,5 +1,6 @@
 import redis from "../../DB/redis.db.js";
 import { ReturnPayload } from "../../Types/Types.js";
+import { AppError } from "../../utils/customErrorClass.js";
 // import { ReturnPayload } from "../../Types/Types.js";
 /**
  * Generates a clean, human-readable 6-character uppercase pairing code
@@ -23,7 +24,10 @@ const StorePairingCode = async (
 ): Promise<ReturnPayload> => {
   try {
     if (!userId || !code) {
-      throw new Error("User ID and Code are required!");
+      throw new AppError({
+        errorStatus: "BAD_REQUEST",
+        message: "User ID and Code are required!",
+      });
     }
 
     // Check if user already has an active pairing code, and delete it first
@@ -43,8 +47,15 @@ const StorePairingCode = async (
       msg: "Pairing code stored successfully!",
       data: { code, expiresIn: ttlSeconds },
     };
-  } catch (error: any) {
-    return { success: false, msg: error.message, data: null };
+  } catch (error: unknown) {
+    if (error instanceof AppError && error.isOperational) {
+      return { success: false, msg: error.message, data: null };
+    }
+    return {
+      success: false,
+      msg: "Something went wrong, please try again.",
+      data: null,
+    };
   }
 };
 
@@ -54,7 +65,12 @@ const StorePairingCode = async (
  */
 const GetActivePairingCode = async (userId: string): Promise<ReturnPayload> => {
   try {
-    if (!userId) throw new Error("User ID is required!");
+    if (!userId) {
+      throw new AppError({
+        errorStatus: "BAD_REQUEST",
+        message: "User ID is required!",
+      });
+    }
 
     const code = await redis.get<string>(`user:${userId}`);
     if (!code) {
@@ -75,8 +91,15 @@ const GetActivePairingCode = async (userId: string): Promise<ReturnPayload> => {
         expiresIn: ttl > 0 ? ttl : 0,
       },
     };
-  } catch (error: any) {
-    return { success: false, msg: error.message, data: null };
+  } catch (error: unknown) {
+    if (error instanceof AppError && error.isOperational) {
+      return { success: false, msg: error.message, data: null };
+    }
+    return {
+      success: false,
+      msg: "Something went wrong, please try again.",
+      data: null,
+    };
   }
 };
 
@@ -87,7 +110,12 @@ const GetActivePairingCode = async (userId: string): Promise<ReturnPayload> => {
  */
 const ValidatePairingCode = async (code: string): Promise<ReturnPayload> => {
   try {
-    if (!code) throw new Error("Pairing code is required!");
+    if (!code) {
+      throw new AppError({
+        errorStatus: "BAD_REQUEST",
+        message: "Pairing code is required!",
+      });
+    }
 
     const formattedCode = code.trim().toUpperCase();
     const userId = await redis.get<string>(`pairing:${formattedCode}`);
@@ -105,8 +133,15 @@ const ValidatePairingCode = async (code: string): Promise<ReturnPayload> => {
       msg: "Pairing code valid!",
       data: { userId },
     };
-  } catch (error: any) {
-    return { success: false, msg: error.message, data: null };
+  } catch (error: unknown) {
+    if (error instanceof AppError && error.isOperational) {
+      return { success: false, msg: error.message, data: null };
+    }
+    return {
+      success: false,
+      msg: "Something went wrong, please try again.",
+      data: null,
+    };
   }
 };
 
@@ -120,7 +155,12 @@ const RemovePairingCode = async (
   userId?: string,
 ): Promise<ReturnPayload> => {
   try {
-    if (!code) throw new Error("Pairing code is required!");
+    if (!code) {
+      throw new AppError({
+        errorStatus: "BAD_REQUEST",
+        message: "Pairing code is required!",
+      });
+    }
 
     const formattedCode = code.trim().toUpperCase();
     await redis.del(`pairing:${formattedCode}`);
@@ -134,8 +174,15 @@ const RemovePairingCode = async (
       msg: "Pairing code removed.",
       data: null,
     };
-  } catch (error: any) {
-    return { success: false, msg: error.message, data: null };
+  } catch (error: unknown) {
+    if (error instanceof AppError && error.isOperational) {
+      return { success: false, msg: error.message, data: null };
+    }
+    return {
+      success: false,
+      msg: "Something went wrong, please try again.",
+      data: null,
+    };
   }
 };
 

@@ -3,6 +3,7 @@ import { redis } from "../../DB/redis.db.js";
 import { prisma } from "../../DB/connect.db.js";
 import { env } from "../../../configs/env.config.js";
 import { ReturnPayload } from "../../Types/Types.js";
+import { AppError } from "../../utils/customErrorClass.js";
 
 /**
  * Real Params Comes from ENV
@@ -89,7 +90,10 @@ const UnlockDeviceSudo = async (
       where: { id: deviceId, userId },
     });
     if (!device) {
-      throw new Error("Device not found for this user account!");
+      throw new AppError({
+        errorStatus: "NOT_FOUND",
+        message: "Device not found for this user account!",
+      });
     }
 
     // Verify PIN with bcrypt
@@ -162,7 +166,10 @@ const CheckSudoStatus = async (
 ): Promise<ReturnPayload<DeviceStatusData | null>> => {
   try {
     if (!userId || !deviceId) {
-      throw new Error("User ID and Device ID are required!");
+      throw new AppError({
+        errorStatus: "BAD_REQUEST",
+        message: "User ID and Device ID are required!",
+      });
     }
     const key = `sudo:${userId}:${deviceId}`;
     const ttl = await redis.ttl(key);
@@ -178,8 +185,15 @@ const CheckSudoStatus = async (
         expiresAt: isUnlocked ? Date.now() + remainingSeconds * 1000 : null,
       },
     };
-  } catch (error: any) {
-    return { success: false, msg: error.message, data: null };
+  } catch (error: unknown) {
+    if (error instanceof AppError && error.isOperational) {
+      return { success: false, msg: error.message, data: null };
+    }
+    return {
+      success: false,
+      msg: "Something went wrong, please try again.",
+      data: null,
+    };
   }
 };
 
@@ -221,7 +235,10 @@ const LockDeviceSudo = async (
 ): Promise<ReturnPayload> => {
   try {
     if (!userId || !deviceId) {
-      throw new Error("User ID and Device ID are required!");
+      throw new AppError({
+        errorStatus: "BAD_REQUEST",
+        message: "User ID and Device ID are required!",
+      });
     }
 
     await redis.del(`sudo:${userId}:${deviceId}`);
@@ -235,8 +252,15 @@ const LockDeviceSudo = async (
         expiresAt: null,
       },
     };
-  } catch (error: any) {
-    return { success: false, msg: error.message, data: null };
+  } catch (error: unknown) {
+    if (error instanceof AppError && error.isOperational) {
+      return { success: false, msg: error.message, data: null };
+    }
+    return {
+      success: false,
+      msg: "Something went wrong, please try again.",
+      data: null,
+    };
   }
 };
 

@@ -9,6 +9,7 @@ import {
 } from "../services/auth/sudo.service.js";
 import crypto from "crypto";
 import { Device } from "@prisma/client";
+import { AppError } from "../utils/customErrorClass.js";
 export const SALT_ROUNDS: number = 8;
 
 /**
@@ -53,14 +54,24 @@ const CreateDevice = async (
     const user = await prisma.user.findUnique({
       where: { id: userId },
     });
-    if (!user) throw new Error(`User ${userId} not found!`);
+    if (!user) {
+      throw new AppError({
+        errorStatus: "NOT_FOUND",
+        message: `User ${userId} not found!`,
+      });
+    }
     const deviceId = crypto.randomUUID();
     const deviceSchema = {
       userId,
       deviceId,
     };
     const rawToken = generateToken(deviceSchema, "30d");
-    if (!rawToken) throw new Error("Device token can't be generated!");
+    if (!rawToken) {
+      throw new AppError({
+        errorStatus: "INTERNAL_ERROR",
+        message: "Device token can't be generated!",
+      });
+    }
     //Hashing the Device token to the DB
     const hashToken = sha256HashWithPepper(rawToken);
     const secretHash = await bcrypt.hash(
@@ -82,8 +93,15 @@ const CreateDevice = async (
       data: { device, jwt_token: rawToken },
       msg: "Device Created!",
     };
-  } catch (error: any) {
-    return { success: false, msg: error.message, data: null };
+  } catch (error: unknown) {
+    if (error instanceof AppError && error.isOperational) {
+      return { success: false, msg: error.message, data: null };
+    }
+    return {
+      success: false,
+      msg: "Something went wrong, please try again.",
+      data: null,
+    };
   }
 };
 
@@ -106,9 +124,10 @@ const AuthDevice = async (
     // Request coming from the Companion
     const decoded_token = verifyToken(authToken);
     if (!decoded_token.success) {
-      throw new Error(
-        decoded_token.error || "Token Not Verfied Or get Expired",
-      );
+      throw new AppError({
+        errorStatus: "UNAUTHORIZED",
+        message: decoded_token.error || "Token Not Verfied Or get Expired",
+      });
     }
 
     //Fetching Details from decoded Tokens
@@ -120,8 +139,12 @@ const AuthDevice = async (
     const id = tokenData.deviceId;
     const userId = tokenData.userId;
     const device = await prisma.device.findUnique({ where: { id, userId } });
-    if (!device || device.deviceToken !== sha256HashWithPepper(authToken))
-      throw new Error("Authentication Failed For Companion!");
+    if (!device || device.deviceToken !== sha256HashWithPepper(authToken)) {
+      throw new AppError({
+        errorStatus: "UNAUTHORIZED",
+        message: "Authentication Failed For Companion!",
+      });
+    }
     return {
       success: true,
       data: {
@@ -132,8 +155,15 @@ const AuthDevice = async (
       },
       msg: "Device Authenticated from Companion",
     };
-  } catch (error: any) {
-    return { success: false, msg: error.message, data: null };
+  } catch (error: unknown) {
+    if (error instanceof AppError && error.isOperational) {
+      return { success: false, msg: error.message, data: null };
+    }
+    return {
+      success: false,
+      msg: "Something went wrong, please try again.",
+      data: null,
+    };
   }
 };
 
@@ -149,8 +179,18 @@ const RemoveDevice = async (
   userId: string,
 ): Promise<ReturnPayload> => {
   try {
-    if (!userId) throw new Error("User Id Not Found!");
-    if (!deviceId) throw new Error("Device Id Not Found!");
+    if (!userId) {
+      throw new AppError({
+        errorStatus: "BAD_REQUEST",
+        message: "User Id Not Found!",
+      });
+    }
+    if (!deviceId) {
+      throw new AppError({
+        errorStatus: "BAD_REQUEST",
+        message: "Device Id Not Found!",
+      });
+    }
     /**
      * Deleting the Device of the User
      * @return Deleted Device
@@ -164,8 +204,15 @@ const RemoveDevice = async (
       msg: "Device Removed Successfully!",
       data: removed_device,
     };
-  } catch (error: any) {
-    return { success: false, msg: error.message, data: null };
+  } catch (error: unknown) {
+    if (error instanceof AppError && error.isOperational) {
+      return { success: false, msg: error.message, data: null };
+    }
+    return {
+      success: false,
+      msg: "Something went wrong, please try again.",
+      data: null,
+    };
   }
 };
 
@@ -183,7 +230,10 @@ const ResetDeviceSecret = async (
 ): Promise<ReturnPayload> => {
   try {
     if (!deviceId || !userId || !newSecret) {
-      throw new Error("Device ID, User ID, and new PIN are required!");
+      throw new AppError({
+        errorStatus: "BAD_REQUEST",
+        message: "Device ID, User ID, and new PIN are required!",
+      });
     }
 
     const device = await prisma.device.findUnique({
@@ -191,7 +241,10 @@ const ResetDeviceSecret = async (
     });
 
     if (!device || device.userId !== userId) {
-      throw new Error("Device not found for this user account!");
+      throw new AppError({
+        errorStatus: "NOT_FOUND",
+        message: "Device not found for this user account!",
+      });
     }
 
     const secretHash = await bcrypt.hash(
@@ -214,8 +267,15 @@ const ResetDeviceSecret = async (
       msg: "Device PIN reset successfully!",
       data: updatedDevice,
     };
-  } catch (error: any) {
-    return { success: false, msg: error.message, data: null };
+  } catch (error: unknown) {
+    if (error instanceof AppError && error.isOperational) {
+      return { success: false, msg: error.message, data: null };
+    }
+    return {
+      success: false,
+      msg: "Something went wrong, please try again.",
+      data: null,
+    };
   }
 };
 

@@ -3,6 +3,7 @@ import { prisma } from "../../DB/connect.db.js";
 import { redis } from "../../DB/redis.db.js";
 import { encryptUrl, decryptUrl } from "../../utils/crypto.js";
 import { generateToken, verifyToken } from "./jwt.service.js";
+import { AppError } from "../../utils/customErrorClass.js";
 
 const MCP_TTL_SEC = 30 * 24 * 60 * 60;
 const redisKey = (userId: string) => `mcp_token_id:${userId}`;
@@ -14,7 +15,12 @@ export const generateOrRefreshMcpToken = async (userId: string) => {
     "30d",
     true,
   );
-  if (!rawToken) throw new Error("Failed to sign MCP token");
+  if (!rawToken) {
+    throw new AppError({
+      errorStatus: "INTERNAL_ERROR",
+      message: "Failed to sign MCP token",
+    });
+  }
 
   await prisma.user.update({
     where: { id: userId },
@@ -103,7 +109,10 @@ export const issueOAuthTokens = async (userId: string, clientId: string) => {
   );
 
   if (!accessToken || !refreshToken) {
-    throw new Error("Failed to sign OAuth tokens");
+    throw new AppError({
+      errorStatus: "INTERNAL_ERROR",
+      message: "Failed to sign OAuth tokens",
+    });
   }
 
   await redis.set(

@@ -3,6 +3,7 @@ import { env } from "../../../configs/env.config.js";
 import redis from "../../DB/redis.db.js";
 import crypto from "crypto";
 import { prisma } from "../../DB/connect.db.js";
+import { AppError } from "../../utils/customErrorClass.js";
 type ReturnPayload = {
   success: boolean;
   msg: string;
@@ -40,10 +41,12 @@ const sendEmail = async (toEmail: string, otp: string) => {
     });
     if (!response.ok) {
       const errorData = (await response.json().catch(() => ({}))) as any;
-      throw new Error(
-        errorData.message ||
+      throw new AppError({
+        errorStatus: "INTERNAL_ERROR",
+        message:
+          errorData.message ||
           `Brevo request failed with status ${response.status}`,
-      );
+      });
     }
     return {
       success: true,
@@ -103,7 +106,12 @@ const SendOTPEmail = async (
   type: "register" | "login" | "reset",
 ): Promise<ReturnPayload> => {
   try {
-    if (!email) throw new Error("Email address is required!");
+    if (!email) {
+      throw new AppError({
+        errorStatus: "BAD_REQUEST",
+        message: "Email address is required!",
+      });
+    }
 
     const normalizedEmail = email.trim().toLowerCase();
 
@@ -159,10 +167,13 @@ const SendOTPEmail = async (
         retryAfterSeconds: 60, // Fresh 60-second cooldown
       },
     };
-  } catch (error: any) {
+  } catch (error: unknown) {
+    if (error instanceof AppError && error.isOperational) {
+      return { success: false, msg: error.message, data: null };
+    }
     return {
       success: false,
-      msg: error.message || "Failed To Send Email.",
+      msg: "Failed To Send Email.",
       data: null,
     };
   }
@@ -182,7 +193,10 @@ const ValidateOTP = async (
 ): Promise<ReturnPayload> => {
   try {
     if (!email || !userEnteredOtp) {
-      throw new Error("Email and OTP are required!");
+      throw new AppError({
+        errorStatus: "BAD_REQUEST",
+        message: "Email and OTP are required!",
+      });
     }
 
     const normalizedEmail = email.trim().toLowerCase();
@@ -215,8 +229,15 @@ const ValidateOTP = async (
       msg: "Email verified successfully!",
       data: { email: normalizedEmail },
     };
-  } catch (error: any) {
-    return { success: false, msg: error.message, data: null };
+  } catch (error: unknown) {
+    if (error instanceof AppError && error.isOperational) {
+      return { success: false, msg: error.message, data: null };
+    }
+    return {
+      success: false,
+      msg: "Something went wrong, please try again.",
+      data: null,
+    };
   }
 };
 
