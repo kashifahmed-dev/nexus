@@ -10,6 +10,8 @@ import ImagesSelectionBar from "@/components/images/ImagesSelectionBar";
 import ImageCard from "@/components/images/ImageCard";
 import ImagesDeleteModal from "@/components/images/ImagesDeleteModal";
 import ImagePreviewModal from "@/components/images/ImagePreviewModal";
+import ImagesSkeleton from "@/components/images/ImagesSkeleton";
+import FadeIn from "@/components/ui/FadeIn";
 import {
   DELETE_BATCH_LIMIT,
   type DeviceImageItem,
@@ -212,22 +214,24 @@ export default function ImagesPage() {
   return (
     <div className="flex-1 overflow-y-auto bg-brand-base px-4 py-6 text-brand-glow sm:px-6 lg:px-8">
       <div className="mx-auto flex max-w-6xl flex-col gap-5 pb-10">
-        <ImagesHeader
-          devices={devices}
-          activeDevice={activeDevice}
-          isLocked={isLocked}
-          loading={loading}
-          onSelectDevice={(deviceId) => {
-            setViewedDeviceId(deviceId);
-            setSelectedIds(new Set());
-            setFeedback(null);
-          }}
-          onUnlockDevice={setUnlockingDevice}
-          onRefresh={() => {
-            setFeedback(null);
-            void loadImages(null);
-          }}
-        />
+        <FadeIn y={8}>
+          <ImagesHeader
+            devices={devices}
+            activeDevice={activeDevice}
+            isLocked={isLocked}
+            loading={loading}
+            onSelectDevice={(deviceId) => {
+              setViewedDeviceId(deviceId);
+              setSelectedIds(new Set());
+              setFeedback(null);
+            }}
+            onUnlockDevice={setUnlockingDevice}
+            onRefresh={() => {
+              setFeedback(null);
+              void loadImages(null);
+            }}
+          />
+        </FadeIn>
 
         {feedback && (
           <div
@@ -253,10 +257,7 @@ export default function ImagesPage() {
         )}
 
         {loading && items.length === 0 ? (
-          <div className="flex flex-col items-center justify-center gap-3 rounded-2xl border border-brand-border/50 bg-brand-surface p-12 text-center">
-            <span className="h-6 w-6 animate-spin rounded-full border-2 border-brand/40 border-t-brand-glow" />
-            <p className="text-xs text-brand-glow/75">Loading screenshots...</p>
-          </div>
+          <ImagesSkeleton />
         ) : items.length === 0 ? (
           <div className="flex flex-col items-center justify-center gap-2 rounded-2xl border border-dashed border-brand-border/50 bg-brand-surface p-12 text-center">
             <IconPhoto size={28} className="text-brand-glow/50" />
@@ -300,22 +301,19 @@ export default function ImagesPage() {
         )}
       </div>
 
-      {confirmIds && (
-        <ImagesDeleteModal
-          count={confirmIds.length}
-          deviceName={activeDevice?.deviceName}
-          deleting={deleting}
-          onCancel={() => setConfirmIds(null)}
-          onConfirm={() => void handleConfirmDelete()}
-        />
-      )}
+      <ImagesDeleteModal
+        open={Boolean(confirmIds && confirmIds.length > 0)}
+        count={confirmIds?.length ?? 0}
+        deviceName={activeDevice?.deviceName}
+        deleting={deleting}
+        onCancel={() => setConfirmIds(null)}
+        onConfirm={() => void handleConfirmDelete()}
+      />
 
-      {previewSrc && (
-        <ImagePreviewModal
-          src={previewSrc}
-          onClose={() => setPreviewSrc(null)}
-        />
-      )}
+      <ImagePreviewModal
+        src={previewSrc}
+        onClose={() => setPreviewSrc(null)}
+      />
     </div>
   );
 }
