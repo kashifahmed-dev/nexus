@@ -5,6 +5,7 @@ import { useRouter } from "next/navigation";
 import { useAuthStore } from "@/store/userData.store";
 import { wsService } from "@/services/websocket/ws.service";
 import { useChatStore } from "@/store/chatData.store";
+import ChatSkeleton from "@/components/chat/UI/ChatSkeleton";
 
 export default function ChatLayout({
   children,
@@ -134,14 +135,11 @@ export default function ChatLayout({
   return (
     <div className="flex-1 min-h-0 w-full flex overflow-hidden">
       {!_hasHydrated || !token || isLoading ? (
-        <div className="flex-1 flex flex-col items-center justify-center gap-3 bg-brand-base">
-          <span className="w-6 h-6 border-2 border-purple-400 border-t-transparent rounded-full animate-spin" />
-          <div className="text-sm text-brand-glow/75">
-            Loading chat please wait ...
-          </div>
+        <>
+          <ChatSkeleton />
           {/* Keeps child route mounted so ChatSessionContent can sync params.id -> activeSessionId */}
           <div className="hidden">{children}</div>
-        </div>
+        </>
       ) : (
         children
       )}
