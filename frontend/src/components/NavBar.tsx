@@ -2,6 +2,7 @@
 
 import React, { useState } from "react";
 import Image from "next/image";
+import { motion } from "motion/react";
 import {
   IconArrowUpRight,
   IconBrandGithub,
@@ -174,10 +175,21 @@ const NavBar = ({
                     "relative inline-flex h-9 items-center gap-2 rounded-lg px-3.5 text-xs font-medium transition-colors",
                     "focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand/40",
                     active
-                      ? "bg-brand-glow/[0.07] text-brand-glow"
+                      ? "text-brand-glow"
                       : "text-brand-glow/50 hover:bg-brand-glow/[0.045] hover:text-brand-glow/85",
                   ].join(" ")}
                 >
+                  {active && (
+                    <motion.span
+                      layoutId="nav-active-pill"
+                      transition={{
+                        type: "spring",
+                        stiffness: 420,
+                        damping: 34,
+                      }}
+                      className="absolute inset-0 -z-10 rounded-lg bg-brand-glow/[0.08]"
+                    />
+                  )}
                   <span
                     className={
                       active ? "text-brand-glow" : "text-brand-glow/55"
@@ -187,7 +199,15 @@ const NavBar = ({
                   </span>
                   {item.title}
                   {active && (
-                    <span className="absolute inset-x-3 -bottom-[9px] h-px bg-brand-glow/75" />
+                    <motion.span
+                      layoutId="nav-active-underline"
+                      transition={{
+                        type: "spring",
+                        stiffness: 420,
+                        damping: 34,
+                      }}
+                      className="absolute inset-x-3 -bottom-[9px] h-px bg-brand-glow/75"
+                    />
                   )}
                 </Link>
               );
