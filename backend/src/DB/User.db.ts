@@ -6,7 +6,14 @@ import { User } from "@prisma/client";
 import { ReturnPayload } from "../Types/Types.js";
 import { isDevMode } from "../../configs/env.config.js";
 import { logFail } from "../../Tests/helper.logs.js";
-
+import { AppError, AppErrorJSON } from "../utils/customErrorClass.js";
+type SafeUserType = {
+  id: string;
+  name: string;
+  email: string;
+  role: string;
+  devices?: any[];
+};
 /**
  * 1. Register a new user with hashed password
  * @param name
@@ -22,7 +29,10 @@ const CreateUser = async (
 ): Promise<ReturnPayload> => {
   try {
     if (!email || !password || !name) {
-      throw new Error("Name, email, and password are required!");
+      throw new AppError({
+        errorStatus: "BAD_REQUEST",
+        message: "Name, email, and password are required!",
+      });
     }
     const normalizedEmail = email.trim().toLowerCase();
     // Check if user already exists
@@ -30,7 +40,10 @@ const CreateUser = async (
       where: { email: { equals: normalizedEmail, mode: "insensitive" } },
     });
     if (existingUser) {
-      throw new Error("User with this email already exists!");
+      throw new AppError({
+        errorStatus: "CONFLICT",
+        message: "User with this email already exists!",
+      });
     }
 
     // Hash password with 12 salt rounds
@@ -65,11 +78,23 @@ const CreateUser = async (
       msg: "User created successfully!",
       data: { user, token },
     };
-  } catch (error: any) {
-    return { success: false, msg: error.message, data: null };
+  } catch (error: unknown) {
+    if (error instanceof AppError && error.isOperational) {
+      return { success: false, msg: error.message, data: null };
+    }
+    if (isDevMode) logFail(error instanceof Error ? error.message : String(error));
+    return {
+      success: false,
+      msg: "Something went wrong, please try again.",
+      data: null,
+    };
   }
 };
 
+type LoginUserReturnType = {
+  user: SafeUserType;
+  token: string | null;
+};
 /**
  * 2. Authenticate / Login user with email & password
  * @param email
@@ -78,22 +103,34 @@ const CreateUser = async (
 const LoginUser = async (
   email: string,
   password: string,
-): Promise<ReturnPayload> => {
+): Promise<ReturnPayload<AppErrorJSON | LoginUserReturnType | null>> => {
   try {
     if (!email || !password) {
-      throw new Error("Email and password are required!");
+      throw new AppError({
+        errorStatus: "BAD_REQUEST",
+        message: "Email and password are required!",
+        isOperational: true,
+      });
     }
     const normalizedEmail = email.trim().toLowerCase();
     const user = await prisma.user.findFirst({
       where: { email: { equals: normalizedEmail, mode: "insensitive" } },
     });
     if (!user) {
-      throw new Error("Invalid email or password!");
+      throw new AppError({
+        errorStatus: "UNAUTHORIZED",
+        message: "Invalid email or password!",
+        isOperational: true,
+      });
     }
 
     const isMatch = await bcrypt.compare(password, user.password);
     if (!isMatch) {
-      throw new Error("Invalid email or password!");
+      throw new AppError({
+        errorStatus: "UNAUTHORIZED",
+        message: "Invalid email or password!",
+        isOperational: true,
+      });
     }
 
     // Exclude password from returned user object
@@ -110,8 +147,16 @@ const LoginUser = async (
       msg: "Login successful!",
       data: { user: safeUser, token },
     };
-  } catch (error: any) {
-    if (isDevMode) logFail(error.message);
+  } catch (error: unknown) {
+    if (error instanceof AppError) {
+      return {
+        success: false,
+        data: error.isOperational ? error.toJSON() : null,
+        msg: error.isOperational
+          ? error.message
+          : "Something Went Wrong, Try Again",
+      };
+    }
     return {
       success: false,
       msg: "Something Went Wrong , Try Again",
@@ -120,13 +165,6 @@ const LoginUser = async (
   }
 };
 
-type SafeUserType = {
-  id: string;
-  name: string;
-  email: string;
-  role: string;
-  devices?: any[];
-};
 /**
  * 3. Fetch user details by ID (optionally includes their linked devices)
  * @param userId
@@ -137,7 +175,12 @@ const GetUserById = async (
   includeDevices: boolean = false,
 ): Promise<ReturnPayload<SafeUserType | null>> => {
   try {
-    if (!userId) throw new Error("User ID is required!");
+    if (!userId) {
+      throw new AppError({
+        errorStatus: "BAD_REQUEST",
+        message: "User ID is required!",
+      });
+    }
 
     const user = await prisma.user.findUnique({
       where: { id: userId },
@@ -153,7 +196,10 @@ const GetUserById = async (
     });
 
     if (!user) {
-      throw new Error("User not found!");
+      throw new AppError({
+        errorStatus: "NOT_FOUND",
+        message: "User not found!",
+      });
     }
 
     return {
@@ -161,8 +207,16 @@ const GetUserById = async (
       msg: "User fetched successfully!",
       data: user,
     };
-  } catch (error: any) {
-    return { success: false, msg: error.message, data: null };
+  } catch (error: unknown) {
+    if (error instanceof AppError && error.isOperational) {
+      return { success: false, msg: error.message, data: null };
+    }
+    if (isDevMode) logFail(error instanceof Error ? error.message : String(error));
+    return {
+      success: false,
+      msg: "Something went wrong, please try again.",
+      data: null,
+    };
   }
 };
 
@@ -176,12 +230,22 @@ const UpdateUser = async (
   updateData: { name?: string; password?: string },
 ): Promise<ReturnPayload> => {
   try {
-    if (!userId) throw new Error("User ID is required!");
+    if (!userId) {
+      throw new AppError({
+        errorStatus: "BAD_REQUEST",
+        message: "User ID is required!",
+      });
+    }
 
     const user = await prisma.user.findUnique({
       where: { id: userId },
     });
-    if (!user) throw new Error("User not found!");
+    if (!user) {
+      throw new AppError({
+        errorStatus: "NOT_FOUND",
+        message: "User not found!",
+      });
+    }
 
     const dataToUpdate: { name?: string; password?: string } = {};
 
@@ -211,8 +275,16 @@ const UpdateUser = async (
       msg: "User updated successfully!",
       data: updatedUser,
     };
-  } catch (error: any) {
-    return { success: false, msg: error.message, data: null };
+  } catch (error: unknown) {
+    if (error instanceof AppError && error.isOperational) {
+      return { success: false, msg: error.message, data: null };
+    }
+    if (isDevMode) logFail(error instanceof Error ? error.message : String(error));
+    return {
+      success: false,
+      msg: "Something went wrong, please try again.",
+      data: null,
+    };
   }
 };
 
@@ -228,17 +300,28 @@ const DeleteUser = async (
 ): Promise<ReturnPayload> => {
   try {
     if (!userId || !password) {
-      throw new Error("User ID and password are required!");
+      throw new AppError({
+        errorStatus: "BAD_REQUEST",
+        message: "User ID and password are required!",
+      });
     }
 
     const user = await prisma.user.findUnique({
       where: { id: userId },
     });
-    if (!user) throw new Error("User not found!");
+    if (!user) {
+      throw new AppError({
+        errorStatus: "NOT_FOUND",
+        message: "User not found!",
+      });
+    }
 
     const isMatch = await bcrypt.compare(password, user.password);
     if (!isMatch) {
-      throw new Error("Incorrect password! Deletion aborted.");
+      throw new AppError({
+        errorStatus: "UNAUTHORIZED",
+        message: "Incorrect password! Deletion aborted.",
+      });
     }
 
     const deletedUser = await prisma.user.delete({
@@ -254,8 +337,16 @@ const DeleteUser = async (
       msg: "User account and all linked devices deleted successfully!",
       data: deletedUser,
     };
-  } catch (error: any) {
-    return { success: false, msg: error.message, data: null };
+  } catch (error: unknown) {
+    if (error instanceof AppError && error.isOperational) {
+      return { success: false, msg: error.message, data: null };
+    }
+    if (isDevMode) logFail(error instanceof Error ? error.message : String(error));
+    return {
+      success: false,
+      msg: "Something went wrong, please try again.",
+      data: null,
+    };
   }
 };
 

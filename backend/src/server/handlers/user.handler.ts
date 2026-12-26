@@ -11,9 +11,16 @@ export const loginHandler = async (req: Request, res: Response) => {
   const { email, password } = req.body;
   const userLogin = await LoginUser(email, password);
   if (!userLogin.success) {
-    return normalResponse(res, 401, {
+    const status =
+      userLogin.data && "code" in userLogin.data ? userLogin.data.code : 500;
+    const errorCode =
+      userLogin.data && "errorStatus" in userLogin.data
+        ? userLogin.data.errorStatus
+        : undefined;
+    return normalResponse(res, status, {
       success: false,
       msg: userLogin.msg,
+      ...(errorCode ? { error: errorCode } : {}),
       data: null,
     });
   }
@@ -39,32 +46,45 @@ export const registerUserHandler = async (req: Request, res: Response) => {
     const passStr = typeof password === "string" ? password : "";
 
     if (!/^\d+$/.test(otpStr) || !nameStr || !emailStr || passStr.length < 6) {
-      throw new AppError(
-        400,
-        "Valid Name, Email, OTP, and password (min 6 chars) are required!",
-      );
+      throw new AppError({
+        errorStatus: "BAD_REQUEST",
+        message:
+          "Valid Name, Email, OTP, and password (min 6 chars) are required!",
+      });
     }
 
     if (!isValidGmail(emailStr)) {
-      throw new AppError(
-        400,
-        "Invalid Gmail address! Only letters, numbers, and periods (6–30 characters) are allowed.",
-      );
+      throw new AppError({
+        errorStatus: "BAD_REQUEST",
+        message:
+          "Invalid Gmail address! Only letters, numbers, and periods (6–30 characters) are allowed.",
+      });
     }
 
     const passCheck = hasIllegalChars(passStr);
-    if (!passCheck.success) throw new AppError(400, passCheck.msg);
+    if (!passCheck.success) {
+      throw new AppError({
+        errorStatus: "BAD_REQUEST",
+        message: passCheck.msg,
+      });
+    }
 
     const otpCheck = await ValidateOTP(emailStr, otpStr);
-    if (!otpCheck.success) throw new AppError(400, otpCheck.msg);
+    if (!otpCheck.success) {
+      throw new AppError({
+        errorStatus: "BAD_REQUEST",
+        message: otpCheck.msg,
+      });
+    }
 
     const registered = await CreateUser(nameStr, emailStr, passStr);
     return normalResponse(res, registered.success ? 201 : 400, registered);
   } catch (err) {
-    if (err instanceof AppError) {
-      return normalResponse(res, err.statusCode, {
+    if (err instanceof AppError && err.isOperational) {
+      return normalResponse(res, err.code, {
         success: false,
         msg: err.message,
+        error: err.errorStatus,
         data: null,
       });
     }
@@ -87,23 +107,42 @@ export const resetPasswordHandler = async (req: Request, res: Response) => {
     const passStr = typeof newPassword === "string" ? newPassword : "";
 
     if (!emailStr || !/^\d+$/.test(otpStr) || passStr.length < 6) {
-      throw new AppError(
-        400,
-        "Valid Email, OTP, and new Password (min 6 Characters) are required!",
-      );
+      throw new AppError({
+        errorStatus: "BAD_REQUEST",
+        message:
+          "Valid Email, OTP, and new Password (min 6 Characters) are required!",
+      });
     }
     if (!isValidGmail(emailStr)) {
-      throw new AppError(400, "Invalid Gmail address!");
+      throw new AppError({
+        errorStatus: "BAD_REQUEST",
+        message: "Invalid Gmail address!",
+      });
     }
 
     const passCheck = hasIllegalChars(passStr);
-    if (!passCheck.success) throw new AppError(400, passCheck.msg);
+    if (!passCheck.success) {
+      throw new AppError({
+        errorStatus: "BAD_REQUEST",
+        message: passCheck.msg,
+      });
+    }
 
     const user = await prisma.user.findUnique({ where: { email: emailStr } });
-    if (!user) throw new AppError(404, "No user found with this email!");
+    if (!user) {
+      throw new AppError({
+        errorStatus: "NOT_FOUND",
+        message: "No user found with this email!",
+      });
+    }
 
     const otpCheck = await ValidateOTP(emailStr, otpStr);
-    if (!otpCheck.success) throw new AppError(400, otpCheck.msg);
+    if (!otpCheck.success) {
+      throw new AppError({
+        errorStatus: "BAD_REQUEST",
+        message: otpCheck.msg,
+      });
+    }
 
     const hashedPassword = await bcrypt.hash(passStr, 12);
     await prisma.user.update({
@@ -117,10 +156,11 @@ export const resetPasswordHandler = async (req: Request, res: Response) => {
       data: null,
     });
   } catch (err) {
-    if (err instanceof AppError) {
-      return normalResponse(res, err.statusCode, {
+    if (err instanceof AppError && err.isOperational) {
+      return normalResponse(res, err.code, {
         success: false,
         msg: err.message,
+        error: err.errorStatus,
         data: null,
       });
     }
