@@ -89,7 +89,7 @@ export const VerifyOtpForm = ({
       useAuthStore.getState().setAuth(res.data.token, res.data.user);
     }
     setTimeout(() => {
-      router.push("/device-setup");
+      router.push("/auth/device-setup");
     }, 1500);
     setLoading(false);
   };
