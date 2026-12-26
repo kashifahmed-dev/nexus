@@ -1,6 +1,7 @@
 "use client";
 
 import DeviceCard from "@/components/DeviceCard";
+import DevicesSkeleton from "@/components/devices/DevicesSkeleton";
 import FadeIn from "@/components/ui/FadeIn";
 import { useDeviceStore } from "@/store/device.store";
 
@@ -33,12 +34,7 @@ export default function DevicesPage() {
         {/* Device Grid */}
         {isDeviceLoading && devices.length === 0 ? (
           <FadeIn delay={0.05} y={8}>
-            <div className="flex flex-col items-center justify-center gap-3 rounded-xl border border-brand-border bg-brand-surface p-12 text-center">
-              <span className="h-6 w-6 animate-spin rounded-full border-2 border-brand/40 border-t-brand-glow" />
-              <p className="text-sm font-medium text-brand-glow/75">
-                Loading devices...
-              </p>
-            </div>
+            <DevicesSkeleton />
           </FadeIn>
         ) : devices.length > 0 ? (
           <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-3">
