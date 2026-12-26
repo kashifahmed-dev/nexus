@@ -52,7 +52,17 @@ router.get("/:sessionId", userAuth, async (req: AuthRequest, res: Response) => {
       data: null,
     });
   try {
-    const userChat = await getChatSession(req.userId!, sessionId);
+    const limitParam = Number(req.query.limit);
+    const limit = Number.isFinite(limitParam) ? limitParam : 10;
+    const cursor =
+      typeof req.query.cursor === "string" && req.query.cursor.trim()
+        ? req.query.cursor.trim()
+        : undefined;
+
+    const userChat = await getChatSession(req.userId!, sessionId, {
+      limit,
+      cursor,
+    });
     if (!userChat)
       return normalResponse(res, 404, {
         success: false,

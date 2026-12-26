@@ -1,4 +1,24 @@
+import { Prisma } from "@prisma/client";
 import { prisma } from "./connect.db.js";
+
+export type ChatMessageWithExecutions = Prisma.MessageGetPayload<{
+  include: { executions: true };
+}>;
+
+export interface PaginatedChatSession {
+  id: string;
+  title: string;
+  createdAt: Date;
+  updatedAt: Date;
+  messages: ChatMessageWithExecutions[];
+  hasMore: boolean;
+  nextCursor: string | null;
+}
+
+export interface GetChatSessionOptions {
+  limit?: number;
+  cursor?: string;
+}
 
 export interface CreateMessageParams {
   chatSessionId: string;
@@ -66,20 +86,52 @@ export const getRecentChatMessages = async (
 /**
  * Fetch a chat session with all messages and execution steps.
  */
-export const getChatSession = async (userId: string, sessionId: string) => {
-  return await prisma.chatSession.findUnique({
+export const getChatSession = async (
+  userId: string,
+  sessionId: string,
+  options: GetChatSessionOptions = {},
+): Promise<PaginatedChatSession | null> => {
+  const limit = Math.min(Math.max(options.limit ?? 10, 1), 50);
+
+  const session = await prisma.chatSession.findUnique({
     where: { id: sessionId, userId },
+    select: {
+      id: true,
+      title: true,
+      createdAt: true,
+      updatedAt: true,
+    },
+  });
+
+  if (!session) return null;
+
+  const rawMessages = await prisma.message.findMany({
+    where: { chatSessionId: sessionId },
+    orderBy: [{ createdAt: "desc" }, { id: "desc" }],
+    take: limit + 1,
+    ...(options.cursor
+      ? {
+          cursor: { id: options.cursor },
+          skip: 1, // don't repeat the cursor message itself
+        }
+      : {}),
     include: {
-      messages: {
-        orderBy: { createdAt: "asc" },
-        include: {
-          executions: {
-            orderBy: { steps: "asc" },
-          },
-        },
+      executions: {
+        orderBy: { steps: "asc" },
       },
     },
   });
+
+  const hasMore = rawMessages.length > limit;
+  const pageDesc = hasMore ? rawMessages.slice(0, limit) : rawMessages;
+  const messages = pageDesc.reverse();
+
+  return {
+    ...session,
+    messages,
+    hasMore,
+    nextCursor: hasMore ? (messages[0]?.id ?? null) : null,
+  };
 };
 
 /**
