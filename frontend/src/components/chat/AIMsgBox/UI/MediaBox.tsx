@@ -9,9 +9,15 @@ import {
   IconEye,
   IconLock,
 } from "@tabler/icons-react";
+import dynamic from "next/dynamic";
 import { ImageIcon } from "lucide-react";
 import Image from "next/image";
 import { useState } from "react";
+
+const ImagePreviewModal = dynamic(
+  () => import("@/components/images/ImagePreviewModal"),
+  { ssr: false },
+);
 
 const MediaBox = ({ data }: { data: MediaType }) => {
   const [expanded, setExpanded] = useState(false);
@@ -166,22 +172,10 @@ const MediaBox = ({ data }: { data: MediaType }) => {
       )}
 
       {/* Fullscreen Image */}
-      {showFullImage && imageSrc && (
-        <div
-          className="fixed inset-0 z-50 flex items-center justify-center bg-brand-base/85 p-4 backdrop-blur-sm sm:p-8"
-          onClick={() => setShowFullImage(false)}
-        >
-          <Image
-            src={imageSrc}
-            alt={data.caption || "Expanded preview"}
-            width={1600}
-            height={1200}
-            unoptimized
-            className="h-auto w-auto max-h-[90vh] max-w-[95vw] rounded-lg object-contain shadow-2xl"
-            onClick={(e) => e.stopPropagation()}
-          />
-        </div>
-      )}
+      <ImagePreviewModal
+        src={showFullImage ? imageSrc : null}
+        onClose={() => setShowFullImage(false)}
+      />
     </div>
   );
 };
