@@ -1,6 +1,7 @@
 "use client";
 
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
+import { useRouter } from "next/navigation";
 import {
   Activity,
   ArrowUpRight,
@@ -13,6 +14,13 @@ import AIMsgBox from "@/components/chat/AIMsgBox/AIMsgBox";
 import InputSendBox, {
   type TokenUsageSummary,
 } from "@/components/chat/UI/InputSendBox";
+import ChatLimitBanner, {
+  CHAT_MESSAGE_LIMIT,
+  CHAT_WARNING_THRESHOLD,
+} from "@/components/chat/UI/ChatLimitBanner";
+import LivePhaseStatus, {
+  type LivePhase,
+} from "@/components/chat/UI/LivePhaseStatus";
 import { apiRequest } from "@/lib/api";
 import { wsService } from "@/services/websocket/ws.service";
 import { useAuthStore } from "@/store/userData.store";
@@ -60,6 +68,7 @@ export default function ChatView({
   sessionId?: string | null;
   preview?: boolean;
 }) {
+  const router = useRouter();
   const {
     messagesBySession,
     activeSessionId,
@@ -93,7 +102,45 @@ export default function ChatView({
   }, [activeSessionId, messagesBySession, preview]); // Prevent Reassignment on each Render ---> useMemo (memory)
   const [input, setInput] = useState("");
   const [tokenUsage, setTokenUsage] = useState<TokenUsageSummary | null>(null);
+  const [compacting, setCompacting] = useState(false);
+  const [compactError, setCompactError] = useState<string | null>(null);
   const prevWorkingRef = useRef(isWorking);
+
+  const isAtLimit = !preview && messages.length >= CHAT_MESSAGE_LIMIT;
+  const showLimitBanner =
+    !preview && messages.length >= CHAT_WARNING_THRESHOLD;
+
+  const lastMessage = messages[messages.length - 1];
+  const hasActiveAssistantBubble =
+    lastMessage?.role === "assistant" && lastMessage.stage === "executing";
+  const hasRunningTool =
+    hasActiveAssistantBubble &&
+    Boolean(lastMessage.executions?.some((step) => step.status === "running"));
+
+  const livePhase: LivePhase = preview
+    ? null
+    : pendingMessage?.sessionId === activeSessionId &&
+        pendingMessage?.status === "sending"
+      ? "sending"
+      : isWorking && activeSessionId === sessionId && !hasRunningTool
+        ? "thinking"
+        : null;
+
+  const handleCompact = async () => {
+    if (!activeSessionId || compacting) return;
+    setCompacting(true);
+    setCompactError(null);
+    const res = await apiRequest<{ summary?: string }>(
+      `/chat/${activeSessionId}/compact`,
+      { method: "POST" },
+    );
+    setCompacting(false);
+    if (!res.success) {
+      setCompactError(
+        res.msg || "Compact endpoint is not available yet. Start a new chat or try again.",
+      );
+    }
+  };
 
   const refreshTokenUsage = useCallback(async () => {
     if (preview || !token || !_hasHydrated) return;
@@ -140,7 +187,7 @@ export default function ChatView({
   const handleSend = () => {
     const content = input.trim();
     const device = devices.find((d) => d.id === activeDeviceId);
-    if (!content || isWorking) return;
+    if (!content || isWorking || isAtLimit) return;
     const locked = Boolean(device?.hasPin && !device.isUnlocked);
     if (!device || !device.online || !device.service || locked) {
       if (device?.online && device.service && locked) {
@@ -312,36 +359,37 @@ export default function ChatView({
                 )}
               </div>
             )}
-          {!preview &&
-            isWorking &&
-            activeSessionId === sessionId &&
-            messages[messages.length - 1]?.role !== "assistant" && (
-              <AIMsgBox
-                textMsg=""
-                isWorking
-                steps={[
-                  {
-                    stepId: "think",
-                    toolName: "think",
-                    label: "Thinking...",
-                    status: "running",
-                  },
-                ]}
-              />
-            )}
+          {!preview && livePhase && (
+            <LivePhaseStatus phase={livePhase} />
+          )}
           <div ref={bottomRef} />
         </div>
       </div>
 
       <div className="px-4 sm:px-6 pb-5 pt-2">
         <div className="max-w-3xl mx-auto">
+          {showLimitBanner && (
+            <ChatLimitBanner
+              messageCount={messages.length}
+              limit={CHAT_MESSAGE_LIMIT}
+              compacting={compacting}
+              error={compactError}
+              onCompact={() => void handleCompact()}
+              onNewChat={() => router.push("/chat")}
+            />
+          )}
           <InputSendBox
             value={input}
             onChange={setInput}
             onSend={handleSend}
             onStop={handleStop}
             isRunning={isWorking}
-            disabled={preview}
+            disabled={preview || isAtLimit}
+            placeholder={
+              isAtLimit
+                ? "Message limit reached — compact or start a new chat..."
+                : "Message Nexus..."
+            }
             tokenUsage={tokenUsage}
           />
         </div>
