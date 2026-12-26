@@ -28,6 +28,7 @@ export interface AIChatMessage {
   stage: "executing" | "completed" | "failed" | "aborted";
   workSeconds: number;
   executions?: WorkingOnStep[]; // WOrking on step Typelater after normal text message connection setup
+  isLiveFinal?: boolean;
 }
 
 interface DbExecution {

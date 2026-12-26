@@ -133,6 +133,7 @@ export const useChatStore = create<ChatState>((set, get) => ({
           workSeconds,
           stage,
           executions: executions ?? last.executions,
+          isLiveFinal: true,
         };
         return {
           messagesBySession: {
@@ -156,6 +157,7 @@ export const useChatStore = create<ChatState>((set, get) => ({
               stage,
               workSeconds,
               executions: executions ?? [],
+              isLiveFinal: true,
             },
           ],
         },
