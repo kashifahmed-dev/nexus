@@ -71,7 +71,15 @@ export default function ChatView({
   //Device Store States
   const selectedDeviceId = useDeviceStore((s) => s.selectedDeviceId);
   const devices = useDeviceStore((s) => s.devices);
+  const setUnlockingDevice = useDeviceStore((s) => s.setUnlockingDevice);
   const activeDeviceId = selectedDeviceId ?? devices[0]?.id;
+  const activeDevice = devices.find((d) => d.id === activeDeviceId) ?? null;
+  const isDeviceLocked = Boolean(
+    activeDevice?.hasPin && !activeDevice.isUnlocked,
+  );
+  const isDeviceReady = Boolean(
+    activeDevice?.online && activeDevice.service && !isDeviceLocked,
+  );
   const pendingMessage = useChatStore((state) => state.pendingMessage);
   const setPendingMessage = useChatStore((state) => state.setPendingMessage);
   // Bottom Reference for auto scroll
@@ -140,18 +148,24 @@ export default function ChatView({
     const content = input.trim();
     const device = devices.find((d) => d.id === activeDeviceId);
     if (!content || isWorking) return;
-    if (!device || !device.online || !device.service || !device.isUnlocked) {
+    const locked = Boolean(device?.hasPin && !device.isUnlocked);
+    if (!device || !device.online || !device.service || locked) {
+      if (device?.online && device.service && locked) {
+        setUnlockingDevice(device);
+      }
       setPendingMessage({
         id: `u-${Date.now()}`,
         role: "user",
         content,
         sessionId: activeSessionId,
         status: "error",
-        error: !device?.online
-          ? "Device is offline"
-          : !device.service
-            ? "Service is disabled on this device"
-            : "Device is currently locked",
+        error: !device
+          ? "No device paired. Pair a device first."
+          : !device.online
+            ? "Device is offline"
+            : !device.service
+              ? "Service is disabled on this device"
+              : "Device is locked — enter your PIN to continue",
       });
       return;
     }
@@ -245,8 +259,33 @@ export default function ChatView({
                   ))}
                 </div>
                 <div className="mt-[25px] flex items-center gap-2 text-[10px] text-brand-glow/50">
-                  <span className="h-1.5 w-1.5 rounded-full bg-status-online shadow-[0_0_10px_color-mix(in_srgb,var(--color-status-online)_35%,transparent)]" />
-                  Your connected device is ready when you are
+                  <span
+                    className={`h-1.5 w-1.5 rounded-full ${
+                      isDeviceReady
+                        ? "bg-status-online shadow-[0_0_10px_color-mix(in_srgb,var(--color-status-online)_35%,transparent)]"
+                        : isDeviceLocked
+                          ? "bg-status-offline"
+                          : "bg-status-sudo"
+                    }`}
+                  />
+                  {!activeDevice
+                    ? "Pair a Windows device to start"
+                    : !activeDevice.online
+                      ? `${activeDevice.deviceName || "Your device"} is offline`
+                      : !activeDevice.service
+                        ? `Companion service is paused on ${activeDevice.deviceName || "your device"}`
+                        : isDeviceLocked
+                          ? `${activeDevice.deviceName || "Your device"} is locked — click to unlock`
+                          : `${activeDevice.deviceName || "Your connected device"} is ready when you are`}
+                  {activeDevice?.online && isDeviceLocked && (
+                    <button
+                      type="button"
+                      onClick={() => setUnlockingDevice(activeDevice)}
+                      className="ml-1 rounded-md border border-status-offline/35 bg-status-offline/10 px-2 py-0.5 text-[10px] font-medium text-status-offline transition hover:bg-status-offline/20 cursor-pointer"
+                    >
+                      Unlock
+                    </button>
+                  )}
                 </div>
               </section>
             )}
