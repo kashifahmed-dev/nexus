@@ -64,4 +64,5 @@ export type AIMsgBoxProps = {
   workSeconds?: number;
   isWorking?: boolean;
   isAborted?: boolean;
+  animateTyping?: boolean;
 };
