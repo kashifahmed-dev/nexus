@@ -1,6 +1,7 @@
 "use client";
 
 import DeviceCard from "@/components/DeviceCard";
+import FadeIn from "@/components/ui/FadeIn";
 import { useDeviceStore } from "@/store/device.store";
 
 export default function DevicesPage() {
@@ -11,34 +12,40 @@ export default function DevicesPage() {
     <div className="min-h-screen bg-brand-base px-4 py-8 text-brand-glow sm:px-6 lg:px-8">
       <div className="mx-auto max-w-7xl">
         {/* Page Header */}
-        <div className="mb-8 flex items-center justify-between gap-4">
-          <div>
-            <h1 className="text-2xl font-semibold tracking-tight text-brand-glow">
-              Connected Devices
-            </h1>
+        <FadeIn y={8}>
+          <div className="mb-8 flex items-center justify-between gap-4">
+            <div>
+              <h1 className="text-2xl font-semibold tracking-tight text-brand-glow">
+                Connected Devices
+              </h1>
 
-            <p className="mt-1 text-sm text-brand-glow/50">
-              Manage and monitor active workstations on your network.
-            </p>
+              <p className="mt-1 text-sm text-brand-glow/50">
+                Manage and monitor active workstations on your network.
+              </p>
+            </div>
+
+            <span className="shrink-0 rounded-md border border-brand-border bg-brand-surface px-3 py-1.5 text-sm font-medium text-brand-glow/75">
+              {devices.length} {devices.length === 1 ? "Device" : "Devices"}
+            </span>
           </div>
-
-          <span className="shrink-0 rounded-md border border-brand-border bg-brand-surface px-3 py-1.5 text-sm font-medium text-brand-glow/75">
-            {devices.length} {devices.length === 1 ? "Device" : "Devices"}
-          </span>
-        </div>
+        </FadeIn>
 
         {/* Device Grid */}
         {isDeviceLoading && devices.length === 0 ? (
-          <div className="flex flex-col items-center justify-center gap-3 rounded-xl border border-brand-border bg-brand-surface p-12 text-center">
-            <span className="h-6 w-6 animate-spin rounded-full border-2 border-brand/40 border-t-brand-glow" />
-            <p className="text-sm font-medium text-brand-glow/75">
-              Loading devices...
-            </p>
-          </div>
+          <FadeIn delay={0.05} y={8}>
+            <div className="flex flex-col items-center justify-center gap-3 rounded-xl border border-brand-border bg-brand-surface p-12 text-center">
+              <span className="h-6 w-6 animate-spin rounded-full border-2 border-brand/40 border-t-brand-glow" />
+              <p className="text-sm font-medium text-brand-glow/75">
+                Loading devices...
+              </p>
+            </div>
+          </FadeIn>
         ) : devices.length > 0 ? (
           <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-3">
-            {devices.map((device) => (
-              <DeviceCard key={device.id} device={device} />
+            {devices.map((device, index) => (
+              <FadeIn key={device.id} delay={Math.min(index * 0.04, 0.24)} y={10}>
+                <DeviceCard device={device} />
+              </FadeIn>
             ))}
           </div>
         ) : (
