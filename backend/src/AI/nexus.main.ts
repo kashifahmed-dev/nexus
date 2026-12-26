@@ -6,10 +6,14 @@ import {
 } from "../stores/workingonStore.store.js";
 import { saveExecutions } from "../DB/executions.db.js";
 import {
+  countSessionMessages,
   createChatSession,
   createChatMessage,
+  getChatSessionSummary,
   getRecentChatMessages,
 } from "../DB/chatSession.db.js";
+
+const MAX_SESSION_MESSAGES = 15;
 
 export interface NexusLoopInput {
   userId: string;
@@ -48,11 +52,29 @@ export const CallNexus = async (
 
   // 1. Resolve or create chat session
   let sessionId = input.sessionId;
+  let sessionSummary: string | null = null;
   if (!sessionId) {
     const title =
       content.length > 35 ? content.slice(0, 32).trim() + "..." : content;
     const session = await createChatSession(userId, title);
     sessionId = session.id;
+  } else {
+    const [msgCount, sessionMeta] = await Promise.all([
+      countSessionMessages(sessionId),
+      getChatSessionSummary(userId, sessionId),
+    ]);
+    sessionSummary = sessionMeta?.summary ?? null;
+    if (msgCount >= MAX_SESSION_MESSAGES && !sessionSummary) {
+      return {
+        sessionId,
+        userMessageId: "",
+        assistantMessageId: "",
+        reply:
+          "Message limit reached (15). Compact this chat or start a new chat to continue.",
+        workSeconds: 0,
+        isComplete: false,
+      };
+    }
   }
 
   // 2. Persist User Message
@@ -74,23 +96,23 @@ export const CallNexus = async (
   const startTime = Date.now();
 
   try {
-    const recentMessages = await getRecentChatMessages(sessionId, 10);
+    const userContext = sessionSummary
+      ? `[CONVERSATION SUMMARY]\n${sessionSummary}`
+      : (await getRecentChatMessages(sessionId, 10))
+          .filter((msg) => msg.id !== userMessage.id)
+          .map((msg) => {
+            const execSummary = msg.executions?.length
+              ? `\n  [Tools used: ${msg.executions
+                  .map(
+                    (e) =>
+                      `${e.toolName} (${e.status})${e.summary ? `: ${e.summary}` : ""}`,
+                  )
+                  .join("; ")}]`
+              : "";
 
-    const userContext = recentMessages
-      .filter((msg) => msg.id !== userMessage.id)
-      .map((msg) => {
-        const execSummary = msg.executions?.length
-          ? `\n  [Tools used: ${msg.executions
-              .map(
-                (e) =>
-                  `${e.toolName} (${e.status})${e.summary ? `: ${e.summary}` : ""}`,
-              )
-              .join("; ")}]`
-          : "";
-
-        return `${msg.role.toUpperCase()}: ${msg.content}${execSummary}`;
-      })
-      .join("\n\n");
+            return `${msg.role.toUpperCase()}: ${msg.content}${execSummary}`;
+          })
+          .join("\n\n");
 
     // Run Executor Agent
     const result = await getAgents().executor.workLoop({

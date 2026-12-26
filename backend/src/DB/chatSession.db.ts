@@ -8,6 +8,7 @@ export type ChatMessageWithExecutions = Prisma.MessageGetPayload<{
 export interface PaginatedChatSession {
   id: string;
   title: string;
+  summary: string | null;
   createdAt: Date;
   updatedAt: Date;
   messages: ChatMessageWithExecutions[];
@@ -98,6 +99,7 @@ export const getChatSession = async (
     select: {
       id: true,
       title: true,
+      summary: true,
       createdAt: true,
       updatedAt: true,
     },
