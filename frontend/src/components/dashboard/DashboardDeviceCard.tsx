@@ -1,89 +1,87 @@
 "use client";
 
 import Link from "next/link";
-import { ArrowRight, ArrowUpRight, Laptop, ShieldCheck } from "lucide-react";
+import { ArrowUpRight, Laptop, Lock, ShieldCheck } from "lucide-react";
 import type { Device } from "@/store/types/deviceStore.types";
 
 export default function DashboardDeviceCard({ device }: { device: Device }) {
-  const ready = device.online && device.service && device.isUnlocked;
+  const locked = Boolean(device.hasPin && !device.isUnlocked);
+  const ready = Boolean(device.online && device.service && !locked);
   const isReconnecting = !device.online && device.status === "reconnecting";
 
   return (
-    <article className="group rounded-2xl border border-brand-glow/[0.08] bg-brand-glow/[0.025] p-4 transition hover:border-brand-glow/[0.16] hover:bg-brand-glow/[0.04]">
-      <div className="flex items-start justify-between gap-3">
-        <div className="flex min-w-0 items-center gap-3">
-          <div className="flex size-10 shrink-0 items-center justify-center rounded-xl border border-brand-glow/10 bg-brand-glow/[0.045] text-brand-glow/75">
-            <Laptop size={18} strokeWidth={1.7} />
-          </div>
-          <div className="min-w-0">
-            <h3 className="truncate text-sm font-semibold text-brand-glow">
-              {device.deviceName || device.name || "Nexus device"}
-            </h3>
-            <p className="mt-1 truncate text-xs text-brand-glow/40">
-              {device.ipAddress || `Device ${device.id.slice(0, 8)}`}
-            </p>
-          </div>
-        </div>
-        <span
-          className={`inline-flex shrink-0 items-center gap-1.5 rounded-full border px-2 py-1 text-[10px] font-medium ${
-            device.online
-              ? "border-status-online/20 bg-status-online/[0.08] text-status-online"
-              : isReconnecting
-                ? "border-status-sudo/20 bg-status-sudo/[0.08] text-status-sudo"
-                : "border-brand-glow/10 bg-brand-glow/[0.04] text-brand-glow/45"
-          }`}
-        >
+    <article className="group flex flex-col gap-3 rounded-xl px-3 py-3.5 transition-colors hover:bg-brand-glow/[0.035] sm:flex-row sm:items-center sm:justify-between">
+      <div className="flex min-w-0 items-center gap-3.5">
+        <div className="relative flex h-9 w-9 shrink-0 items-center justify-center rounded-lg border border-brand-glow/[0.1] text-brand-glow/70">
+          <Laptop size={16} strokeWidth={1.7} />
           <span
-            className={`size-1.5 rounded-full ${
+            className={`absolute -right-0.5 -bottom-0.5 h-2 w-2 rounded-full ring-2 ring-brand-base ${
               device.online
                 ? "bg-status-online"
                 : isReconnecting
                   ? "animate-pulse bg-status-sudo"
-                  : "bg-brand-glow/30"
+                  : "bg-brand-glow/25"
             }`}
           />
-          {device.online
-            ? "Online"
-            : isReconnecting
-              ? "Reconnecting"
-              : "Offline"}
-        </span>
+        </div>
+
+        <div className="min-w-0">
+          <div className="flex items-center gap-2">
+            <h3 className="truncate text-sm font-medium text-brand-glow">
+              {device.deviceName || device.name || "Nexus device"}
+            </h3>
+            <span className="hidden text-[10px] font-medium text-brand-glow/38 sm:inline">
+              {device.online
+                ? "Online"
+                : isReconnecting
+                  ? "Reconnecting"
+                  : "Offline"}
+            </span>
+          </div>
+          <p className="mt-0.5 truncate font-mono text-[11px] text-brand-glow/38">
+            {device.ipAddress || device.id.slice(0, 12)}
+          </p>
+        </div>
       </div>
 
-      <div className="mt-4 flex items-center justify-between border-t border-brand-glow/[0.07] pt-3">
-        <div className="flex flex-wrap items-center gap-x-3 gap-y-1 text-[11px] text-brand-glow/45">
-          <span className="inline-flex items-center gap-1.5">
-            <span
-              className={`size-1.5 rounded-full ${device.service ? "bg-status-online" : "bg-status-sudo"}`}
-            />
-            {device.service ? "Service ready" : "Service off"}
-          </span>
-          <span className="inline-flex items-center gap-1.5">
-            <ShieldCheck
-              size={12}
-              className={
-                device.isUnlocked ? "text-status-online" : "text-brand-glow/30"
-              }
-            />
-            {device.isUnlocked ? "Unlocked" : "Locked"}
-          </span>
+      <div className="flex items-center gap-3 pl-12 sm:pl-0">
+        <span className="inline-flex items-center gap-1.5 text-[11px] text-brand-glow/45">
+          {locked ? (
+            <>
+              <Lock size={12} className="text-status-offline/80" />
+              <span>Locked</span>
+            </>
+          ) : (
+            <>
+              <ShieldCheck
+                size={12}
+                className={
+                  device.online ? "text-status-online" : "text-brand-glow/30"
+                }
+              />
+              <span>{device.service ? "Ready" : "Paused"}</span>
+            </>
+          )}
+        </span>
+
+        <div className="flex items-center gap-1">
+          {ready && (
+            <Link
+              href="/chat"
+              className="rounded-md px-2.5 py-1 text-[11px] font-medium text-brand-glow/70 transition hover:bg-brand-glow/[0.08] hover:text-brand-glow"
+            >
+              Chat
+            </Link>
+          )}
+          <Link
+            href={`/devices/${device.id}`}
+            aria-label={`Settings for ${device.deviceName || device.name || "device"}`}
+            className="flex h-7 w-7 items-center justify-center rounded-md text-brand-glow/40 transition hover:bg-brand-glow/[0.08] hover:text-brand-glow"
+          >
+            <ArrowUpRight size={14} />
+          </Link>
         </div>
-        <Link
-          href={`/devices/${device.id}`}
-          aria-label={`Open settings for ${device.deviceName || device.name || "device"}`}
-          className="rounded-lg p-1.5 text-brand-glow/40 transition hover:bg-brand-glow/[0.07] hover:text-brand-glow"
-        >
-          <ArrowUpRight size={15} />
-        </Link>
       </div>
-      {ready && (
-        <Link
-          href="/chat"
-          className="mt-3 flex items-center justify-between rounded-xl border border-brand-glow/[0.08] bg-brand-glow/[0.04] px-3 py-2 text-xs text-brand-glow/70 transition hover:bg-brand-glow/[0.08] hover:text-brand-glow"
-        >
-          Ready to run commands <ArrowRight size={13} />
-        </Link>
-      )}
     </article>
   );
 }

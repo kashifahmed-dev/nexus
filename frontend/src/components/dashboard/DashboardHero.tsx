@@ -1,61 +1,86 @@
 "use client";
 
 import Link from "next/link";
-import { MessageSquare, Plus, Sparkles } from "lucide-react";
-import ShinyText from "@/components/ShinyText";
+import { ArrowUpRight, Plus, RefreshCw } from "lucide-react";
 
 interface DashboardHeroProps {
   greetingName: string;
+  totalDevices: number;
+  onlineDevices: number;
+  refreshing: boolean;
+  onRefresh: () => void;
   onPairDevice: () => void;
 }
 
 export default function DashboardHero({
   greetingName,
+  totalDevices,
+  onlineDevices,
+  refreshing,
+  onRefresh,
   onPairDevice,
 }: DashboardHeroProps) {
+  const hasOnline = onlineDevices > 0;
+
   return (
-    <section className="relative overflow-hidden rounded-3xl border border-brand-glow/[0.09] bg-brand-card p-6 sm:p-8 lg:p-10">
-      <div className="pointer-events-none absolute -right-16 -top-28 size-72 rounded-full border border-brand-glow/[0.05]" />
-      <div className="pointer-events-none absolute -right-2 -top-16 size-44 rounded-full border border-brand-glow/[0.06]" />
-      <div className="relative flex flex-col justify-between gap-7 md:flex-row md:items-end">
-        <div className="max-w-2xl">
-          <div className="mb-4 inline-flex items-center gap-2 rounded-full border border-brand-glow/10 bg-brand-base/20 px-3 py-1.5 text-[10px] font-medium uppercase tracking-[0.18em] text-brand-glow/55">
-            <Sparkles size={12} />
-            <ShinyText
-              text="Nexus control center"
-              color="rgba(255,255,255,0.55)"
-              shineColor="#ffffff"
-              speed={3.6}
-              delay={2.4}
+    <header className="flex flex-col justify-between gap-6 border-b border-brand-glow/[0.08] pb-7 sm:flex-row sm:items-end">
+      <div className="min-w-0">
+        <div className="mb-3 flex items-center gap-2.5 text-[11px] font-medium tracking-[0.16em] text-brand-glow/45 uppercase">
+          <span className="relative flex h-2 w-2">
+            {hasOnline && (
+              <span className="absolute inline-flex h-full w-full animate-ping rounded-full bg-status-online opacity-60" />
+            )}
+            <span
+              className={`relative inline-flex h-2 w-2 rounded-full ${
+                hasOnline ? "bg-status-online" : "bg-brand-glow/25"
+              }`}
             />
-          </div>
-          <p className="text-sm text-brand-glow/45">
-            Your workspace, at a glance
-          </p>
-          <h1 className="mt-2 text-3xl font-semibold tracking-[-0.045em] text-brand-glow sm:text-4xl">
-            Welcome back, {greetingName}
-          </h1>
-          <p className="mt-3 max-w-xl text-sm leading-6 text-brand-glow/50">
-            Your devices and AI sessions are all in one place. Pick up where you
-            left off or start something new.
-          </p>
+          </span>
+          <span className="tabular-nums">
+            {totalDevices === 0
+              ? "No devices paired"
+              : `${onlineDevices} of ${totalDevices} online`}
+          </span>
         </div>
-        <div className="flex flex-wrap items-center gap-2.5">
-          <button
-            type="button"
-            onClick={onPairDevice}
-            className="inline-flex h-10 items-center gap-2 rounded-xl bg-brand-glow px-4 text-xs font-semibold text-brand-base transition hover:bg-brand-glow/85"
-          >
-            <Plus size={15} /> Pair a device
-          </button>
-          <Link
-            href="/chat"
-            className="inline-flex h-10 items-center gap-2 rounded-xl border border-brand-glow/10 bg-brand-glow/[0.04] px-4 text-xs font-medium text-brand-glow/75 transition hover:bg-brand-glow/[0.08] hover:text-brand-glow"
-          >
-            <MessageSquare size={14} /> New chat
-          </Link>
-        </div>
+
+        <h1 className="text-[clamp(1.9rem,3.4vw,2.65rem)] leading-[1.06] font-semibold tracking-[-0.045em] text-brand-glow">
+          {greetingName}
+        </h1>
+        <p className="mt-2 max-w-md text-[13px] leading-relaxed text-brand-glow/48">
+          Command deck for your paired workstations, tool runs, and recent AI
+          sessions.
+        </p>
       </div>
-    </section>
+
+      <div className="flex flex-wrap items-center gap-2">
+        <button
+          type="button"
+          onClick={onRefresh}
+          disabled={refreshing}
+          aria-label="Refresh dashboard"
+          title="Refresh data"
+          className="inline-flex h-9 w-9 items-center justify-center rounded-lg border border-brand-glow/[0.1] text-brand-glow/55 transition hover:border-brand-glow/25 hover:text-brand-glow disabled:opacity-40 cursor-pointer"
+        >
+          <RefreshCw size={14} className={refreshing ? "animate-spin" : ""} />
+        </button>
+
+        <Link
+          href="/chat"
+          className="inline-flex h-9 items-center gap-1.5 rounded-lg border border-brand-glow/[0.12] px-3.5 text-xs font-medium text-brand-glow/80 transition hover:border-brand-glow/30 hover:bg-brand-glow/[0.04] hover:text-brand-glow"
+        >
+          <span>Open Chat</span>
+          <ArrowUpRight size={13} className="text-brand-glow/45" />
+        </Link>
+
+        <button
+          type="button"
+          onClick={onPairDevice}
+          className="inline-flex h-9 items-center gap-1.5 rounded-lg bg-brand-glow px-3.5 text-xs font-semibold text-brand-base transition hover:bg-brand-glow/85 cursor-pointer"
+        >
+          <Plus size={14} strokeWidth={2.2} />
+          <span>Add Device</span>
+        </button>
+      </div>
+    </header>
   );
 }
