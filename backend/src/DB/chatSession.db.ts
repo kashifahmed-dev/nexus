@@ -165,3 +165,44 @@ export const deleteChatSession = async (sessionId: string, userId: string) => {
     },
   });
 };
+
+/**
+ * Count total messages in a chat session (used to enforce the 15-message cap).
+ */
+export const countSessionMessages = async (sessionId: string) => {
+  return await prisma.message.count({
+    where: { chatSessionId: sessionId },
+  });
+};
+
+export const getChatSessionSummary = async (
+  userId: string,
+  sessionId: string,
+  options: { limit: 10 }, // Extra user for Future Porpose if needed
+) => {
+  return await prisma.chatSession.findUnique({
+    where: { id: sessionId, userId },
+    select: {
+      id: true,
+      summary: true,
+    },
+  });
+};
+
+/**
+ * Save a newly generated compact summary for a session.
+ */
+export const saveChatSessionSummary = async (
+  userId: string,
+  sessionId: string,
+  summary: string,
+) => {
+  return await prisma.chatSession.update({
+    where: { id: sessionId, userId },
+    data: { summary },
+    select: {
+      id: true,
+      summary: true,
+    },
+  });
+};

@@ -45,6 +45,7 @@ model ChatSession {
   id        String    @id @default(uuid())
   title     String    @default("New Chat")
   userId    String
+  summary   String?   @db.Text
   messages  Message[]
   user      User      @relation(fields: [userId], references: [id], onDelete: Cascade)
   createdAt DateTime  @default(now())
