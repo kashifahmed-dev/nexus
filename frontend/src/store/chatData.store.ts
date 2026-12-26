@@ -9,57 +9,134 @@ import {
 import { apiRequest } from "@/lib/api";
 
 const NEW_SESSION_KEY = "__new__";
+const CHAT_PAGE_LIMIT = 10;
+
+const mapDbMessage = (
+  m: DbChatSessionResponse["messages"][number],
+  sessionId: string,
+): ChatMessage =>
+  m.role === "user"
+    ? {
+        id: m.id,
+        role: "user",
+        content: m.content,
+        sessionId,
+        status: "success",
+      }
+    : {
+        id: m.id,
+        role: "assistant",
+        content: m.content,
+        sessionId,
+        stage: m.isAborted ? "aborted" : "completed",
+        workSeconds: m.workSeconds ?? 0,
+        executions: (m.executions ?? []).map((e) => {
+          const status: WorkingOnStepStatus =
+            e.status === "completed"
+              ? "success"
+              : e.status === "failed"
+                ? "error"
+                : "running";
+          return {
+            stepId: e.id,
+            toolName: e.toolName,
+            status,
+            label: e.summary,
+            durationMs: e.durationMs ?? undefined,
+            display: e.display ?? undefined,
+          };
+        }),
+      };
 
 export const useChatStore = create<ChatState>((set, get) => ({
   activeSessionId: null,
   messagesBySession: {},
   workingBySession: {},
+  hasMoreBySession: {},
+  nextCursorBySession: {},
+  loadingMoreBySession: {},
   pendingMessage: null,
   sessions: [],
   loadChatSession: async () => {
     const currentActiveSessionId = get().activeSessionId;
     if (!currentActiveSessionId) return;
     const res = await apiRequest<DbChatSessionResponse>(
-      `/chat/${currentActiveSessionId}`,
+      `/chat/${currentActiveSessionId}?limit=${CHAT_PAGE_LIMIT}`,
       { method: "GET" },
     );
     if (!res.success || !res.data?.messages) return;
-    const mapped: ChatMessage[] = res.data.messages.map((m) =>
-      m.role === "user"
-        ? {
-            id: m.id,
-            role: "user",
-            content: m.content,
-            sessionId: currentActiveSessionId,
-            status: "success",
-          }
-        : {
-            id: m.id,
-            role: "assistant",
-            content: m.content,
-            sessionId: currentActiveSessionId,
-            stage: m.isAborted ? "aborted" : "completed",
-            workSeconds: m.workSeconds ?? 0,
-            executions: (m.executions ?? []).map((e) => {
-              const status: WorkingOnStepStatus =
-                e.status === "completed"
-                  ? "success"
-                  : e.status === "failed"
-                    ? "error"
-                    : "running";
-              return {
-                stepId: e.id,
-                toolName: e.toolName,
-                status,
-                label: e.summary,
-                durationMs: e.durationMs ?? undefined,
-                display: e.display ?? undefined,
-              };
-            }),
-          },
+    const mapped = res.data.messages.map((m) =>
+      mapDbMessage(m, currentActiveSessionId),
     );
-    get().setMessages(currentActiveSessionId, mapped);
-    return;
+    const hasMore = Boolean(res.data.hasMore);
+    const nextCursor =
+      res.data.nextCursor ?? (hasMore ? (mapped[0]?.id ?? null) : null);
+
+    set((state) => ({
+      messagesBySession: {
+        ...state.messagesBySession,
+        [currentActiveSessionId]: mapped,
+      },
+      hasMoreBySession: {
+        ...state.hasMoreBySession,
+        [currentActiveSessionId]: hasMore,
+      },
+      nextCursorBySession: {
+        ...state.nextCursorBySession,
+        [currentActiveSessionId]: nextCursor,
+      },
+    }));
+  },
+  loadMoreMessages: async (sessionId) => {
+    const state = get();
+    if (state.loadingMoreBySession[sessionId]) return 0;
+    const cursor = state.nextCursorBySession[sessionId];
+    if (!cursor) return 0;
+
+    set((s) => ({
+      loadingMoreBySession: { ...s.loadingMoreBySession, [sessionId]: true },
+    }));
+
+    try {
+      const res = await apiRequest<DbChatSessionResponse>(
+        `/chat/${sessionId}?limit=${CHAT_PAGE_LIMIT}&cursor=${encodeURIComponent(cursor)}`,
+        { method: "GET" },
+      );
+
+      if (!res.success || !res.data?.messages) {
+        return 0;
+      }
+
+      const incoming = res.data.messages.map((m) => mapDbMessage(m, sessionId));
+      const existing = get().messagesBySession[sessionId] ?? [];
+      const existingIds = new Set(existing.map((m) => m.id));
+      const uniqueOlder = incoming.filter((m) => !existingIds.has(m.id));
+      const hasMore = Boolean(res.data.hasMore);
+      const nextCursor =
+        res.data.nextCursor ??
+        (hasMore ? (uniqueOlder[0]?.id ?? incoming[0]?.id ?? null) : null);
+
+      set((s) => ({
+        messagesBySession: {
+          ...s.messagesBySession,
+          [sessionId]: [...uniqueOlder, ...existing],
+        },
+        hasMoreBySession: {
+          ...s.hasMoreBySession,
+          [sessionId]: hasMore,
+        },
+        nextCursorBySession: {
+          ...s.nextCursorBySession,
+          [sessionId]: nextCursor,
+        },
+      }));
+
+      return uniqueOlder.length;
+    } finally {
+      set((s) => ({
+        loadingMoreBySession: { ...s.loadingMoreBySession, [sessionId]: false },
+      }));
+    }
   },
   fetchChatSessions: async () => {
     try {

@@ -5,7 +5,9 @@ import { useRouter } from "next/navigation";
 import {
   Activity,
   ArrowUpRight,
+  ChevronUp,
   FolderSearch,
+  LoaderCircle,
   Monitor,
   Sparkles,
 } from "lucide-react";
@@ -73,10 +75,17 @@ export default function ChatView({
     messagesBySession,
     activeSessionId,
     workingBySession,
+    hasMoreBySession,
+    loadingMoreBySession,
+    loadMoreMessages,
     setWorking,
     setActiveSession,
   } = useChatStore();
   const isWorking = Boolean(workingBySession[sessionId ?? "__new__"]);
+  const hasMore = Boolean(activeSessionId && hasMoreBySession[activeSessionId]);
+  const loadingMore = Boolean(
+    activeSessionId && loadingMoreBySession[activeSessionId],
+  );
   //Device Store States
   const selectedDeviceId = useDeviceStore((s) => s.selectedDeviceId);
   const devices = useDeviceStore((s) => s.devices);
@@ -91,8 +100,10 @@ export default function ChatView({
   );
   const pendingMessage = useChatStore((state) => state.pendingMessage);
   const setPendingMessage = useChatStore((state) => state.setPendingMessage);
-  // Bottom Reference for auto scroll
+  // Scroll references for auto scroll & pagination position preservation
+  const scrollContainerRef = useRef<HTMLDivElement | null>(null);
   const bottomRef = useRef<HTMLDivElement | null>(null);
+  const skipNextAutoScrollRef = useRef(false);
 
   const { token, _hasHydrated } = useAuthStore();
   // Use States
@@ -171,8 +182,32 @@ export default function ChatView({
     }
   }, [isWorking, refreshTokenUsage]);
 
+  const handleLoadEarlier = async () => {
+    if (!activeSessionId || loadingMore || !hasMore) return;
+    const container = scrollContainerRef.current;
+    const prevScrollHeight = container?.scrollHeight ?? 0;
+    const prevScrollTop = container?.scrollTop ?? 0;
+
+    skipNextAutoScrollRef.current = true;
+    const added = await loadMoreMessages(activeSessionId);
+
+    if (added > 0 && container) {
+      requestAnimationFrame(() => {
+        const nextScrollHeight = container.scrollHeight;
+        container.scrollTop =
+          prevScrollTop + (nextScrollHeight - prevScrollHeight);
+      });
+    } else {
+      skipNextAutoScrollRef.current = false;
+    }
+  };
+
   useEffect(() => {
     if (preview) return;
+    if (skipNextAutoScrollRef.current) {
+      skipNextAutoScrollRef.current = false;
+      return;
+    }
     bottomRef.current?.scrollIntoView({ behavior: "smooth" });
   }, [messages, preview]);
   useEffect(() => {
@@ -231,8 +266,33 @@ export default function ChatView({
 
   return (
     <main className="flex-1 min-w-0 h-full flex flex-col overflow-hidden">
-      <div className="flex-1 overflow-y-auto px-4 sm:px-6 py-6">
+      <div
+        ref={scrollContainerRef}
+        className="flex-1 overflow-y-auto px-4 sm:px-6 py-6"
+      >
         <div className="max-w-3xl mx-auto flex flex-col gap-6">
+          {!preview && hasMore && (
+            <div className="flex justify-center pb-1">
+              <button
+                type="button"
+                onClick={() => void handleLoadEarlier()}
+                disabled={loadingMore}
+                className="inline-flex items-center gap-1.5 rounded-full border border-brand-border/60 bg-brand-surface/80 px-3.5 py-1.5 text-[11px] font-medium text-brand-glow/75 transition hover:border-brand/50 hover:bg-brand-card hover:text-brand-glow focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand/40 disabled:opacity-50 cursor-pointer"
+              >
+                {loadingMore ? (
+                  <>
+                    <LoaderCircle size={13} className="animate-spin" />
+                    <span>Loading earlier messages...</span>
+                  </>
+                ) : (
+                  <>
+                    <ChevronUp size={13} />
+                    <span>Load earlier messages</span>
+                  </>
+                )}
+              </button>
+            </div>
+          )}
           {!preview &&
             messages.length === 0 &&
             !isWorking &&

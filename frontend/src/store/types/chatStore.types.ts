@@ -52,6 +52,8 @@ interface DbMessage {
 export interface DbChatSessionResponse {
   id: string;
   messages: DbMessage[];
+  hasMore?: boolean;
+  nextCursor?: string | null;
 }
 export type ChatMessage = UserMessage | AIChatMessage;
 export type ChatSession = { id: string; title: string };
@@ -59,9 +61,13 @@ export interface ChatState {
   activeSessionId: string | null;
   messagesBySession: Record<string, ChatMessage[]>;
   workingBySession: Record<string, boolean>;
+  hasMoreBySession: Record<string, boolean>;
+  nextCursorBySession: Record<string, string | null>;
+  loadingMoreBySession: Record<string, boolean>;
   pendingMessage: UserMessage | null;
   sessions: ChatSession[];
   loadChatSession: () => Promise<void>;
+  loadMoreMessages: (sessionId: string) => Promise<number>;
   fetchChatSessions: () => Promise<void>;
   upsertLiveStep: (sessionId: string, step: WorkingOnStep) => void;
   finalizeAIMessage: (
