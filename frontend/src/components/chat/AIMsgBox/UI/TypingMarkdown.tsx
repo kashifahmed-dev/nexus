@@ -5,7 +5,7 @@ import ReactMarkdown from "react-markdown";
 import remarkGfm from "remark-gfm";
 import rehypeHighlight from "rehype-highlight";
 import type { Components } from "react-markdown";
-import { motion, useReducedMotion } from "motion/react";
+import { useReducedMotion } from "motion/react";
 
 interface TypingMarkdownProps {
   text: string;
@@ -36,7 +36,7 @@ export default function TypingMarkdown({
   animate = false,
   components,
   className,
-  typingSpeed = 16,
+  typingSpeed = 10,
 }: TypingMarkdownProps) {
   const prefersReducedMotion = useReducedMotion();
   const shouldAnimate = Boolean(
@@ -60,8 +60,8 @@ export default function TypingMarkdown({
     if (visibleCount >= chars.length) return;
 
     // Keep short answers crisp and long answers brisk (never sluggish)
-    const step = Math.max(1, Math.ceil(chars.length / 160));
-    const jitter = Math.floor(Math.random() * 8);
+    const step = Math.max(2, Math.ceil(chars.length / 95));
+    const jitter = Math.floor(Math.random() * 4);
     const timer = window.setTimeout(() => {
       setVisibleCount((prev) => Math.min(chars.length, prev + step));
     }, typingSpeed + jitter);
@@ -81,14 +81,6 @@ export default function TypingMarkdown({
       >
         {displayed}
       </ReactMarkdown>
-      {isTyping && (
-        <motion.span
-          aria-hidden="true"
-          animate={{ opacity: [1, 0, 1] }}
-          transition={{ duration: 0.7, repeat: Infinity, ease: "linear" }}
-          className="ml-[0.08em] inline-block h-[1.05em] w-[2px] rounded-[1px] bg-brand-glow align-[-0.18em]"
-        />
-      )}
     </div>
   );
 }
