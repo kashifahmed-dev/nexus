@@ -16,6 +16,7 @@ import {
 import { apiRequest } from "@/lib/api";
 import { useAuthStore } from "@/store/userData.store";
 import { useDeviceStore } from "@/store/device.store";
+import FadeIn from "@/components/ui/FadeIn";
 import type { TokenUsageSummary } from "@/components/chat/UI/InputSendBox";
 
 export default function SettingsPage() {
@@ -77,45 +78,49 @@ export default function SettingsPage() {
     <div className="flex-1 overflow-y-auto bg-brand-base px-4 py-6 text-brand-glow sm:px-6 lg:px-8">
       <div className="mx-auto flex max-w-3xl flex-col gap-6 pb-10">
         {/* Header */}
-        <div>
-          <h1 className="text-xl font-semibold tracking-tight text-brand-glow">
-            Account Settings
-          </h1>
-          <p className="mt-1 text-xs text-brand-glow/65">
-            Manage your profile, daily AI token quota, and workspace shortcuts.
-          </p>
-        </div>
+        <FadeIn y={8}>
+          <div>
+            <h1 className="text-xl font-semibold tracking-tight text-brand-glow">
+              Account Settings
+            </h1>
+            <p className="mt-1 text-xs text-brand-glow/65">
+              Manage your profile, daily AI token quota, and workspace shortcuts.
+            </p>
+          </div>
+        </FadeIn>
 
         {/* Profile Card */}
-        <section className="rounded-2xl border border-brand-border/50 bg-brand-surface p-5">
-          <div className="flex flex-wrap items-center justify-between gap-4">
-            <div className="flex items-center gap-3.5 min-w-0">
-              <div className="flex h-12 w-12 shrink-0 items-center justify-center rounded-full border border-brand-glow/15 bg-brand-glow text-sm font-bold text-brand-base">
-                {initials}
-              </div>
-              <div className="min-w-0">
-                <div className="flex items-center gap-2">
-                  <h2 className="truncate text-sm font-semibold text-brand-glow">
-                    {user?.name || "Nexus User"}
-                  </h2>
-                  {user?.role && (
-                    <span className="rounded-full border border-brand-border/60 bg-brand-card px-2 py-0.5 text-[10px] font-medium uppercase tracking-wider text-brand-glow/70">
-                      {user.role}
-                    </span>
-                  )}
+        <FadeIn delay={0.05} y={10}>
+          <section className="rounded-2xl border border-brand-border/50 bg-brand-surface p-5">
+            <div className="flex flex-wrap items-center justify-between gap-4">
+              <div className="flex items-center gap-3.5 min-w-0">
+                <div className="flex h-12 w-12 shrink-0 items-center justify-center rounded-full border border-brand-glow/15 bg-brand-glow text-sm font-bold text-brand-base">
+                  {initials}
                 </div>
-                <p className="mt-0.5 truncate text-xs text-brand-glow/60">
-                  {user?.email || "Signed in"}
-                </p>
+                <div className="min-w-0">
+                  <div className="flex items-center gap-2">
+                    <h2 className="truncate text-sm font-semibold text-brand-glow">
+                      {user?.name || "Nexus User"}
+                    </h2>
+                    {user?.role && (
+                      <span className="rounded-full border border-brand-border/60 bg-brand-card px-2 py-0.5 text-[10px] font-medium uppercase tracking-wider text-brand-glow/70">
+                        {user.role}
+                      </span>
+                    )}
+                  </div>
+                  <p className="mt-0.5 truncate text-xs text-brand-glow/60">
+                    {user?.email || "Signed in"}
+                  </p>
+                </div>
+              </div>
+
+              <div className="inline-flex items-center gap-1.5 rounded-xl border border-brand-border/50 bg-brand-card px-3 py-1.5 text-xs text-brand-glow/75">
+                <IconUser size={14} />
+                <span>Active session</span>
               </div>
             </div>
-
-            <div className="inline-flex items-center gap-1.5 rounded-xl border border-brand-border/50 bg-brand-card px-3 py-1.5 text-xs text-brand-glow/75">
-              <IconUser size={14} />
-              <span>Active session</span>
-            </div>
-          </div>
-        </section>
+          </section>
+        </FadeIn>
 
         {/* Daily AI Token Quota */}
         <section className="rounded-2xl border border-brand-border/50 bg-brand-surface p-5 space-y-4">
