@@ -113,14 +113,13 @@ export default function ChatView({
     prevWorkingRef.current = isWorking;
     if (wasWorking && !isWorking) {
       const lastMsg = messages[messages.length - 1];
-      if (lastMsg?.role === "assistant" && lastMsg.content) {
-        const raf = requestAnimationFrame(() =>
-          setLiveAssistantMsgId(lastMsg.id),
-        );
+      const raf = requestAnimationFrame(() => {
+        if (lastMsg?.role === "assistant" && lastMsg.content) {
+          setLiveAssistantMsgId(lastMsg.id);
+        }
         void refreshTokenUsage();
-        return () => cancelAnimationFrame(raf);
-      }
-      void refreshTokenUsage();
+      });
+      return () => cancelAnimationFrame(raf);
     }
   }, [isWorking, messages, refreshTokenUsage]);
 
