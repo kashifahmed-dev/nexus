@@ -1,5 +1,6 @@
 "use client";
 import { useEffect, useState } from "react";
+import { AnimatePresence, motion } from "motion/react";
 import {
   IconDeviceDesktop,
   IconEdit,
@@ -189,30 +190,40 @@ export default function Sidebar({
       />
     );
   return (
-    <aside className="flex h-full w-[272px] shrink-0 flex-col overflow-hidden border-r border-brand-glow/[0.08] bg-brand-surface px-3 py-3">
+    <aside className="flex h-full w-[268px] max-w-[85vw] shrink-0 flex-col overflow-hidden border-r border-brand-glow/[0.08] bg-brand-surface px-3 py-3">
       <SidebarHeader onSearch={search} onCollapse={onToggleCollapse} />
       <SidebarNavigation
         devicesOpen={devicesOpen}
         onDevicesToggle={() => setDevicesOpen((v) => !v)}
         onlineDeviceCount={onlineCount}
-        onNewChat={onNewChat}
         onNavigate={navigate}
       />
-      {devicesOpen && (
-        <SidebarDevices
-          devices={devices}
-          loading={isDeviceLoading}
-          selectedDeviceId={activeDeviceId}
-          onSelect={selectDevice}
-          onLockToggle={onDeviceLockToggle}
-          onSettings={onDeviceSettings}
-          onAdd={() => navigate("add-device")}
-        />
-      )}
+      <AnimatePresence initial={false}>
+        {devicesOpen && (
+          <motion.div
+            initial={{ opacity: 0, height: 0 }}
+            animate={{ opacity: 1, height: "auto" }}
+            exit={{ opacity: 0, height: 0 }}
+            transition={{ duration: 0.2, ease: [0.16, 1, 0.3, 1] }}
+            className="overflow-hidden"
+          >
+            <SidebarDevices
+              devices={devices}
+              loading={isDeviceLoading}
+              selectedDeviceId={activeDeviceId}
+              onSelect={selectDevice}
+              onLockToggle={onDeviceLockToggle}
+              onSettings={onDeviceSettings}
+              onAdd={() => navigate("add-device")}
+            />
+          </motion.div>
+        )}
+      </AnimatePresence>
       <SidebarRecentChats
         chats={chats}
         activeChatId={activeChatId}
         onOpenChat={onOpenChat}
+        onNewChat={onNewChat}
       />
       <SidebarProfile
         name={user?.name}
