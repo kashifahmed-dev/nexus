@@ -11,6 +11,7 @@ import DashboardStats from "@/components/dashboard/DashboardStats";
 import DashboardDevicesSection from "@/components/dashboard/DashboardDevicesSection";
 import DashboardSessionsSection from "@/components/dashboard/DashboardSessionsSection";
 import DashboardShortcuts from "@/components/dashboard/DashboardShortcuts";
+import FadeIn from "@/components/ui/FadeIn";
 import type { DashboardSession } from "@/components/dashboard/types";
 
 export default function DashboardPage() {
@@ -83,38 +84,46 @@ export default function DashboardPage() {
   return (
     <main className="flex-1 min-h-0 overflow-y-auto">
       <div className="mx-auto w-full max-w-7xl px-4 py-7 sm:px-6 lg:px-8 lg:py-9">
-        <DashboardHero
-          greetingName={greetingName}
-          onPairDevice={() => router.push("/auth/device-setup")}
-        />
-
-        <DashboardStats
-          totalDevices={devices.length}
-          onlineDevices={onlineDevices}
-          readyDevices={readyDevices}
-          sessionsCount={sessions.length}
-          sessionsLoading={sessionsLoading}
-        />
-
-        <div className="mt-8 grid grid-cols-1 gap-8 xl:grid-cols-[1.15fr_0.85fr]">
-          <DashboardDevicesSection
-            devices={devices}
-            isDeviceLoading={isDeviceLoading}
-            refreshing={refreshing}
-            onRefresh={handleRefresh}
+        <FadeIn y={10}>
+          <DashboardHero
+            greetingName={greetingName}
             onPairDevice={() => router.push("/auth/device-setup")}
           />
+        </FadeIn>
 
-          <DashboardSessionsSection
-            sessions={sessions}
+        <FadeIn delay={0.05} y={10}>
+          <DashboardStats
+            totalDevices={devices.length}
+            onlineDevices={onlineDevices}
+            readyDevices={readyDevices}
+            sessionsCount={sessions.length}
             sessionsLoading={sessionsLoading}
-            sessionsError={sessionsError}
-            onRetry={() => void loadSessions()}
-            onOpenSession={openSession}
           />
-        </div>
+        </FadeIn>
 
-        <DashboardShortcuts onlineDevices={onlineDevices} />
+        <FadeIn delay={0.1} y={12}>
+          <div className="mt-8 grid grid-cols-1 gap-8 xl:grid-cols-[1.15fr_0.85fr]">
+            <DashboardDevicesSection
+              devices={devices}
+              isDeviceLoading={isDeviceLoading}
+              refreshing={refreshing}
+              onRefresh={handleRefresh}
+              onPairDevice={() => router.push("/auth/device-setup")}
+            />
+
+            <DashboardSessionsSection
+              sessions={sessions}
+              sessionsLoading={sessionsLoading}
+              sessionsError={sessionsError}
+              onRetry={() => void loadSessions()}
+              onOpenSession={openSession}
+            />
+          </div>
+        </FadeIn>
+
+        <FadeIn delay={0.14} y={12}>
+          <DashboardShortcuts onlineDevices={onlineDevices} />
+        </FadeIn>
       </div>
     </main>
   );

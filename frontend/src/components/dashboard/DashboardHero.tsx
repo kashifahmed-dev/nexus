@@ -2,6 +2,7 @@
 
 import Link from "next/link";
 import { MessageSquare, Plus, Sparkles } from "lucide-react";
+import ShinyText from "@/components/ShinyText";
 
 interface DashboardHeroProps {
   greetingName: string;
@@ -19,7 +20,14 @@ export default function DashboardHero({
       <div className="relative flex flex-col justify-between gap-7 md:flex-row md:items-end">
         <div className="max-w-2xl">
           <div className="mb-4 inline-flex items-center gap-2 rounded-full border border-brand-glow/10 bg-brand-base/20 px-3 py-1.5 text-[10px] font-medium uppercase tracking-[0.18em] text-brand-glow/55">
-            <Sparkles size={12} /> Nexus control center
+            <Sparkles size={12} />
+            <ShinyText
+              text="Nexus control center"
+              color="rgba(255,255,255,0.55)"
+              shineColor="#ffffff"
+              speed={3.6}
+              delay={2.4}
+            />
           </div>
           <p className="text-sm text-brand-glow/45">
             Your workspace, at a glance
