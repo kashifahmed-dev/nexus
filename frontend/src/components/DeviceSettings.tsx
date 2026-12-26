@@ -119,16 +119,20 @@ export default function DeviceSettings({ deviceId }: DeviceSettingsProps) {
   >("");
 
   useEffect(() => {
-    if (device) {
+    if (!device) return;
+    const raf = requestAnimationFrame(() => {
       setDeviceName(device.deviceName || device.name || "Nexus Device");
-    }
-  }, [device?.id, device?.deviceName, device?.name]);
+    });
+    return () => cancelAnimationFrame(raf);
+  }, [device]);
 
   useEffect(() => {
-    if (device) {
+    if (!device) return;
+    const raf = requestAnimationFrame(() => {
       setAllowedTools(buildAllowedToolsMap(device.disabledTools));
-    }
-  }, [device?.id, device?.disabledTools]);
+    });
+    return () => cancelAnimationFrame(raf);
+  }, [device]);
 
   const handleCopyId = () => {
     if (!device) return;
@@ -255,9 +259,13 @@ export default function DeviceSettings({ deviceId }: DeviceSettingsProps) {
         setChangePinMsg(res.msg || "Pin Changed Sucessfully");
         setIsChangePinError("success");
       }
-    } catch (error: any) {
+    } catch (error: unknown) {
       setChangePinAlert("Error");
-      setChangePinMsg(error.message || "Pin doesn't change please try again");
+      setChangePinMsg(
+        error instanceof Error
+          ? error.message || "Pin doesn't change please try again"
+          : "Pin doesn't change please try again",
+      );
       setIsChangePinError("error");
     } finally {
       setTimeout(() => {

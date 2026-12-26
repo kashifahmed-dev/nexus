@@ -19,7 +19,8 @@ const CreatePinForm = ({
 
   useEffect(() => {
     if (!hasEditedName && defaultDeviceName) {
-      setDeviceName(defaultDeviceName);
+      const raf = requestAnimationFrame(() => setDeviceName(defaultDeviceName));
+      return () => cancelAnimationFrame(raf);
     }
   }, [defaultDeviceName, hasEditedName]);
   const handlePinChange = (index: number, val: string) => {

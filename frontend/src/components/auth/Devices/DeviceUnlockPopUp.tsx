@@ -59,11 +59,11 @@ const DeviceUnlockPopUp = ({
   const isLockMode = Boolean(device?.isUnlocked && onLock && !successMsg && mode === "unlock");
 
   useEffect(() => {
-    if (blockedData?.blocked) {
-      setSecondsLeft(blockedData.retryAfterSeconds ?? 0);
-    } else {
-      setSecondsLeft(0);
-    }
+    const nextSeconds = blockedData?.blocked
+      ? (blockedData.retryAfterSeconds ?? 0)
+      : 0;
+    const raf = requestAnimationFrame(() => setSecondsLeft(nextSeconds));
+    return () => cancelAnimationFrame(raf);
   }, [blockedData]);
 
   useEffect(() => {
@@ -83,18 +83,21 @@ const DeviceUnlockPopUp = ({
   // Clear PIN and focus first box on open or after an error
   useEffect(() => {
     if (!open) {
-      setPin(["", "", "", ""]);
-      setMode("unlock");
-      setOtp("");
-      setNewPin("");
-      setForgotError(null);
-      setForgotSuccess(null);
-      setOtpCooldown(0);
-      return;
+      const raf = requestAnimationFrame(() => {
+        setPin(["", "", "", ""]);
+        setMode("unlock");
+        setOtp("");
+        setNewPin("");
+        setForgotError(null);
+        setForgotSuccess(null);
+        setOtpCooldown(0);
+      });
+      return () => cancelAnimationFrame(raf);
     }
 
     if (error) {
-      setPin(["", "", "", ""]);
+      const raf = requestAnimationFrame(() => setPin(["", "", "", ""]));
+      return () => cancelAnimationFrame(raf);
     }
 
     if (mode === "unlock" && !isBlocked && !isLockMode && !successMsg) {
