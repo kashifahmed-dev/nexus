@@ -16,7 +16,6 @@ const ParingCodeForm = ({
   rateLimitMsg?: string;
   variant?: "onboarding" | "add";
 }) => {
-  const [deviceName, setDeviceName] = useState("");
   const [copied, setCopied] = useState(false);
   const hasCode =
     typeof pairingCode === "string" &&
@@ -83,48 +82,35 @@ const ParingCodeForm = ({
           ))}
       </div>
 
-      {/* Device Name + Actions */}
-      <div className="flex flex-col gap-3 sm:flex-row sm:items-center">
-        <input
-          type="text"
-          placeholder="Device name (optional)"
-          value={deviceName}
-          onChange={(e) => setDeviceName(e.target.value)}
-          className="h-11 min-w-0 flex-1 rounded-xl border border-brand-glow/12 bg-transparent px-3.5 text-sm text-brand-glow placeholder:text-brand-glow/35 outline-none transition focus:border-brand-glow/40 focus:bg-brand-glow/[0.03]"
-        />
-        <div className="flex items-center gap-2">
-          <button
-            type="button"
-            onClick={handleCopy}
-            disabled={!hasCode}
-            className="flex h-11 flex-1 shrink-0 cursor-pointer items-center justify-center gap-1.5 rounded-xl bg-brand-glow px-4 text-xs font-semibold text-brand-base transition hover:bg-brand-glow/85 disabled:cursor-not-allowed disabled:opacity-40 sm:flex-none"
-          >
-            {copied ? (
-              <IconCheck size={15} />
-            ) : (
-              <IconCopy size={15} />
-            )}
-            <span>{copied ? "Copied" : "Copy code"}</span>
-          </button>
-          <button
-            type="button"
-            disabled={generating || isWaitingInitial || retryCooldown > 0}
-            onClick={handleRetry}
-            className="flex h-11 flex-1 shrink-0 cursor-pointer items-center justify-center gap-1.5 rounded-xl border border-brand-glow/15 px-3.5 text-xs font-medium text-brand-glow/80 transition hover:border-brand-glow/35 hover:text-brand-glow disabled:cursor-not-allowed disabled:opacity-40 sm:flex-none"
-          >
-            <IconReload
-              size={15}
-              className={generating || isWaitingInitial ? "animate-spin" : ""}
-            />
-            <span className="whitespace-nowrap">
-              {generating || isWaitingInitial
-                ? "Generating..."
-                : retryCooldown > 0
-                  ? `Wait ${retryCooldown}s`
-                  : "Refresh"}
-            </span>
-          </button>
-        </div>
+      {/* Actions */}
+      <div className="flex items-center gap-2.5">
+        <button
+          type="button"
+          onClick={handleCopy}
+          disabled={!hasCode}
+          className="flex h-11 flex-1 shrink-0 cursor-pointer items-center justify-center gap-1.5 rounded-xl bg-brand-glow px-4 text-xs font-semibold text-brand-base transition hover:bg-brand-glow/85 disabled:cursor-not-allowed disabled:opacity-40 sm:flex-none"
+        >
+          {copied ? <IconCheck size={15} /> : <IconCopy size={15} />}
+          <span>{copied ? "Copied" : "Copy code"}</span>
+        </button>
+        <button
+          type="button"
+          disabled={generating || isWaitingInitial || retryCooldown > 0}
+          onClick={handleRetry}
+          className="flex h-11 flex-1 shrink-0 cursor-pointer items-center justify-center gap-1.5 rounded-xl border border-brand-glow/15 px-3.5 text-xs font-medium text-brand-glow/80 transition hover:border-brand-glow/35 hover:text-brand-glow disabled:cursor-not-allowed disabled:opacity-40 sm:flex-none"
+        >
+          <IconReload
+            size={15}
+            className={generating || isWaitingInitial ? "animate-spin" : ""}
+          />
+          <span className="whitespace-nowrap">
+            {generating || isWaitingInitial
+              ? "Generating..."
+              : retryCooldown > 0
+                ? `Wait ${retryCooldown}s`
+                : "Refresh"}
+          </span>
+        </button>
       </div>
 
       {/* Live Waiting Indicator */}
