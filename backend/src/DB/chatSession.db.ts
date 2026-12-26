@@ -178,7 +178,7 @@ export const countSessionMessages = async (sessionId: string) => {
 export const getChatSessionSummary = async (
   userId: string,
   sessionId: string,
-  options: { limit: 10 }, // Extra user for Future Porpose if needed
+  options?: { limit: 10 }, // Extra user for Future Porpose if needed
 ) => {
   return await prisma.chatSession.findUnique({
     where: { id: sessionId, userId },
