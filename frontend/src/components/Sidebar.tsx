@@ -1,6 +1,6 @@
 "use client";
 import { useEffect, useState } from "react";
-import { AnimatePresence, motion } from "motion/react";
+import { AnimatePresence, motion, useReducedMotion } from "motion/react";
 import {
   IconDeviceDesktop,
   IconEdit,
@@ -95,7 +95,7 @@ function SidebarRail({
     },
   ];
   return (
-    <aside className="flex h-full w-[60px] shrink-0 flex-col items-center justify-between border-r border-brand-glow/[0.08] bg-brand-surface py-3">
+    <div className="flex h-full w-[60px] shrink-0 flex-col items-center justify-between py-3">
       <div className="flex flex-col items-center gap-2">
         <button
           onClick={onExpand}
@@ -137,7 +137,7 @@ function SidebarRail({
       >
         {userName?.trim().slice(0, 2).toUpperCase() || "NX"}
       </button>
-    </aside>
+    </div>
   );
 }
 export default function Sidebar({
@@ -170,66 +170,99 @@ export default function Sidebar({
   useEffect(() => {
     if (token && _hasHydrated) void onReloadChat();
   }, [token, _hasHydrated, onReloadChat]);
+  const prefersReducedMotion = useReducedMotion();
   const selectDevice = (device: Device) => {
     setInternalSelectedId(device.id);
     onDeviceSelect?.(device);
   };
-  if (collapsed)
-    return (
-      <SidebarRail
-        onExpand={onToggleCollapse}
-        onNewChat={onNewChat}
-        onSearch={search}
-        onNavigate={navigate}
-        onDevices={() => {
-          setDevicesOpen(true);
-          onToggleCollapse?.();
-        }}
-        userName={user?.name}
-        online={Boolean(devices.find((d) => d.id === activeDeviceId)?.online)}
-      />
-    );
+
   return (
-    <aside className="flex h-full w-[268px] max-w-[85vw] shrink-0 flex-col overflow-hidden border-r border-brand-glow/[0.08] bg-brand-surface px-3 py-3">
-      <SidebarHeader onSearch={search} onCollapse={onToggleCollapse} />
-      <SidebarNavigation
-        devicesOpen={devicesOpen}
-        onDevicesToggle={() => setDevicesOpen((v) => !v)}
-        onlineDeviceCount={onlineCount}
-        onNavigate={navigate}
-      />
-      <AnimatePresence initial={false}>
-        {devicesOpen && (
+    <motion.aside
+      initial={false}
+      animate={{ width: collapsed ? 60 : 268 }}
+      transition={
+        prefersReducedMotion
+          ? { duration: 0 }
+          : { duration: 0.24, ease: [0.16, 1, 0.3, 1] }
+      }
+      className="flex h-full max-w-[85vw] shrink-0 flex-col overflow-hidden border-r border-brand-glow/[0.08] bg-brand-surface"
+    >
+      <AnimatePresence mode="wait" initial={false}>
+        {collapsed ? (
           <motion.div
-            initial={{ opacity: 0, height: 0 }}
-            animate={{ opacity: 1, height: "auto" }}
-            exit={{ opacity: 0, height: 0 }}
-            transition={{ duration: 0.2, ease: [0.16, 1, 0.3, 1] }}
-            className="overflow-hidden"
+            key="rail"
+            initial={prefersReducedMotion ? false : { opacity: 0 }}
+            animate={{ opacity: 1 }}
+            exit={{ opacity: 0 }}
+            transition={{ duration: 0.14, ease: "easeOut" }}
+            className="flex h-full w-[60px] shrink-0"
           >
-            <SidebarDevices
-              devices={devices}
-              loading={isDeviceLoading}
-              selectedDeviceId={activeDeviceId}
-              onSelect={selectDevice}
-              onLockToggle={onDeviceLockToggle}
-              onSettings={onDeviceSettings}
-              onAdd={() => navigate("add-device")}
+            <SidebarRail
+              onExpand={onToggleCollapse}
+              onNewChat={onNewChat}
+              onSearch={search}
+              onNavigate={navigate}
+              onDevices={() => {
+                setDevicesOpen(true);
+                onToggleCollapse?.();
+              }}
+              userName={user?.name}
+              online={Boolean(
+                devices.find((d) => d.id === activeDeviceId)?.online,
+              )}
+            />
+          </motion.div>
+        ) : (
+          <motion.div
+            key="expanded"
+            initial={prefersReducedMotion ? false : { opacity: 0, x: -8 }}
+            animate={{ opacity: 1, x: 0 }}
+            exit={prefersReducedMotion ? { opacity: 0 } : { opacity: 0, x: -8 }}
+            transition={{ duration: 0.18, ease: [0.16, 1, 0.3, 1] }}
+            className="flex h-full w-[268px] shrink-0 flex-col overflow-hidden px-3 py-3"
+          >
+            <SidebarHeader onSearch={search} onCollapse={onToggleCollapse} />
+            <SidebarNavigation
+              devicesOpen={devicesOpen}
+              onDevicesToggle={() => setDevicesOpen((v) => !v)}
+              onlineDeviceCount={onlineCount}
+              onNavigate={navigate}
+            />
+            <AnimatePresence initial={false}>
+              {devicesOpen && (
+                <motion.div
+                  initial={{ opacity: 0, height: 0 }}
+                  animate={{ opacity: 1, height: "auto" }}
+                  exit={{ opacity: 0, height: 0 }}
+                  transition={{ duration: 0.2, ease: [0.16, 1, 0.3, 1] }}
+                  className="overflow-hidden"
+                >
+                  <SidebarDevices
+                    devices={devices}
+                    loading={isDeviceLoading}
+                    selectedDeviceId={activeDeviceId}
+                    onSelect={selectDevice}
+                    onLockToggle={onDeviceLockToggle}
+                    onSettings={onDeviceSettings}
+                    onAdd={() => navigate("add-device")}
+                  />
+                </motion.div>
+              )}
+            </AnimatePresence>
+            <SidebarRecentChats
+              chats={chats}
+              activeChatId={activeChatId}
+              onOpenChat={onOpenChat}
+              onNewChat={onNewChat}
+            />
+            <SidebarProfile
+              name={user?.name}
+              email={user?.email}
+              onSettings={() => navigate("settings")}
             />
           </motion.div>
         )}
       </AnimatePresence>
-      <SidebarRecentChats
-        chats={chats}
-        activeChatId={activeChatId}
-        onOpenChat={onOpenChat}
-        onNewChat={onNewChat}
-      />
-      <SidebarProfile
-        name={user?.name}
-        email={user?.email}
-        onSettings={() => navigate("settings")}
-      />
-    </aside>
+    </motion.aside>
   );
 }
