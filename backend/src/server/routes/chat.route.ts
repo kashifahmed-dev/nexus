@@ -7,6 +7,7 @@ import {
 } from "../../DB/chatSession.db.js";
 import { normalResponse } from "../helpers/response.helper.js";
 import { getDailyTokenUsage } from "../../AI/Token_Expense/Token.calculator.js";
+import { getUserAnalytics } from "../../DB/analytics.db.js";
 
 const router = Router();
 router.get("/usage", userAuth, async (req: AuthRequest, res: Response) => {
@@ -22,6 +23,23 @@ router.get("/usage", userAuth, async (req: AuthRequest, res: Response) => {
     return normalResponse(res, 500, {
       success: false,
       msg: "Something went wrong. Please try again.",
+      data: null,
+    });
+  }
+});
+router.get("/analytics", userAuth, async (req: AuthRequest, res: Response) => {
+  try {
+    const analytics = await getUserAnalytics(req.userId!);
+    return normalResponse(res, 200, {
+      success: true,
+      msg: "Analytics fetched successfully",
+      data: analytics,
+    });
+  } catch (error: any) {
+    console.error("[GET /chat/analytics ERROR]:", error);
+    return normalResponse(res, 500, {
+      success: false,
+      msg: "Could not load analytics right now.",
       data: null,
     });
   }
