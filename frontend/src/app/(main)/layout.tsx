@@ -1,6 +1,7 @@
 "use client";
 
 import { Suspense, useEffect, useRef, useState } from "react";
+import { AnimatePresence, motion } from "motion/react";
 import { useAuthStore } from "@/store/userData.store";
 import { wsService } from "@/services/websocket/ws.service";
 import { useDeviceStore } from "@/store/device.store";
@@ -221,24 +222,36 @@ function MainSuspenseWrapper({ children }: { children: React.ReactNode }) {
           />
         </div>
 
-        {/* Mobile absolute overlay sidebar */}
-        {mobileSidebarOpen && (
-          <div className="absolute inset-0 z-50 flex md:hidden">
-            <button
-              type="button"
-              aria-label="Close sidebar"
-              onClick={() => setMobileSidebarOpen(false)}
-              className="absolute inset-0 bg-black/60 backdrop-blur-[2px] cursor-pointer"
-            />
-            <div className="relative z-10 flex h-full max-w-[85vw] shadow-2xl shadow-black/60">
-              <SidebarGuard
-                collapsed={false}
-                onToggleCollapse={() => setMobileSidebarOpen(false)}
-                onAfterNavigate={() => setMobileSidebarOpen(false)}
+        {/* Mobile animated overlay sidebar */}
+        <AnimatePresence>
+          {mobileSidebarOpen && (
+            <div className="fixed inset-0 z-50 flex md:hidden">
+              <motion.button
+                type="button"
+                aria-label="Close sidebar"
+                initial={{ opacity: 0 }}
+                animate={{ opacity: 1 }}
+                exit={{ opacity: 0 }}
+                transition={{ duration: 0.18 }}
+                onClick={() => setMobileSidebarOpen(false)}
+                className="absolute inset-0 bg-black/60 backdrop-blur-[2px] cursor-pointer"
               />
+              <motion.div
+                initial={{ x: "-100%" }}
+                animate={{ x: 0 }}
+                exit={{ x: "-100%" }}
+                transition={{ duration: 0.24, ease: [0.16, 1, 0.3, 1] }}
+                className="relative z-10 flex h-full max-w-[85vw] shadow-2xl shadow-black/60"
+              >
+                <SidebarGuard
+                  collapsed={false}
+                  onToggleCollapse={() => setMobileSidebarOpen(false)}
+                  onAfterNavigate={() => setMobileSidebarOpen(false)}
+                />
+              </motion.div>
             </div>
-          </div>
-        )}
+          )}
+        </AnimatePresence>
 
         <div className="flex-1 min-w-0 flex flex-col overflow-hidden">
           <NavBar

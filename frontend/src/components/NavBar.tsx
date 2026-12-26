@@ -6,6 +6,7 @@ import {
   IconArrowUpRight,
   IconBrandGithub,
   IconDeviceDesktop,
+  IconEdit,
   IconLayoutDashboard,
   IconLayoutSidebarLeftExpand,
   IconLayoutSidebarRight,
@@ -233,6 +234,18 @@ const NavBar = ({
                 <span aria-hidden="true">→</span>
               </Link>
             </>
+          )}
+
+          {isChatPage && (
+            <Link
+              href="/chat"
+              aria-label="New chat"
+              title="New chat"
+              className="inline-flex h-9 items-center gap-1.5 rounded-lg border border-brand-glow/[0.1] bg-brand-glow/[0.03] px-2.5 text-xs font-medium text-brand-glow/75 transition hover:border-brand-glow/20 hover:bg-brand-glow/[0.08] hover:text-brand-glow focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand/40"
+            >
+              <IconEdit size={15} stroke={1.8} />
+              <span className="hidden sm:inline">New chat</span>
+            </Link>
           )}
 
           {isChatPage && (
