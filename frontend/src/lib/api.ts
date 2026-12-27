@@ -32,6 +32,10 @@ export const MCP_ENDPOINTS = [
   "/mcp/refresh",
 ] as const satisfies readonly `/mcp/${string}`[];
 
+export const OAUTH_ENDPOINTS = [
+  "/oauth/approve",
+] as const satisfies readonly `/oauth/${string}`[];
+
 // 2. Extract individual group types automatically
 export type AuthEndpoint = (typeof AUTH_ENDPOINTS)[number];
 export type DeviceEndpoint =
@@ -39,16 +43,19 @@ export type DeviceEndpoint =
   | `/devices/images${string}`;
 export type ChatEndpoint = (typeof CHAT_ENDPOINTS)[number] | `/chat/${string}`;
 export type McpEndpoint = (typeof MCP_ENDPOINTS)[number];
+export type OAuthEndpoint = (typeof OAUTH_ENDPOINTS)[number];
 
 // 3. Combine everything into your master EndPoints union
 export type EndPoints =
   | AuthEndpoint
   | DeviceEndpoint
   | ChatEndpoint
-  | McpEndpoint;
+  | McpEndpoint
+  | OAuthEndpoint;
 
 type ApiData = {
   method: "POST" | "GET" | "DELETE" | "QUERY";
+  skipApiPrefix?: boolean;
   headers?: {
     Content_Type: "application/json" | "image/png";
     Authorization?: string;
@@ -64,9 +71,17 @@ type ApiData = {
 };
 
 export async function apiRequest<T = unknown>(
+  endpoint: OAuthEndpoint,
+  options: ApiData & { skipApiPrefix: true },
+): Promise<T>;
+export async function apiRequest<T = unknown>(
+  endpoint: EndPoints,
+  options?: ApiData,
+): Promise<{ success: boolean; data?: T | null; msg?: string }>;
+export async function apiRequest<T = unknown>(
   endpoint: EndPoints,
   options: ApiData = { method: "GET" },
-): Promise<{ success: boolean; data?: T | null; msg?: string }> {
+): Promise<unknown> {
   const token = useAuthStore.getState().token;
 
   const headers: HeadersInit = {
@@ -75,7 +90,8 @@ export async function apiRequest<T = unknown>(
     ...options.headers,
   };
   try {
-    const urlToFetch = `${BASE_URL}/api${endpoint}`;
+    const prefix = options.skipApiPrefix ? "" : "/api";
+    const urlToFetch = `${BASE_URL}${prefix}${endpoint}`;
 
     const res = await fetch(urlToFetch, {
       method: options.method,
@@ -85,7 +101,7 @@ export async function apiRequest<T = unknown>(
     if (res.status === 401 && typeof window !== "undefined") {
       useAuthStore.getState().logout();
     }
-    return await res.json();
+    return (await res.json()) as T;
   } catch (err) {
     return {
       success: false,

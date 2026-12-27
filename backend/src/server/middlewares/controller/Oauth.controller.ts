@@ -6,7 +6,11 @@ import { ValidationError } from "../../../utils/customErrorClass.js";
 import { ValidationResult } from "../../../utils/types.js";
 import { AuthRequest } from "../auth/user.auth.js";
 import { error } from "node:console";
-import { issueOAuthTokens } from "../../../services/auth/mcp.service.js";
+import {
+  issueOAuthTokens,
+  oauthRefreshKey,
+} from "../../../services/auth/mcp.service.js";
+import { verifyToken } from "../../../services/auth/jwt.service.js";
 
 export type OAuthClientRecord = {
   client_id: string;
@@ -350,54 +354,115 @@ const verifyPkceChallenge = (verifier: string, expectedChallenge: string) => {
   return crypto.timingSafeEqual(a, b);
 };
 
+async function refreshTokenGrantHelper(
+  body: Record<string, unknown>,
+  res: Response,
+) {
+  const refreshToken = asString(body.refresh_token);
+  const clientId = asString(body.client_id);
+
+  if (!refreshToken) {
+    return res.status(400).json({
+      error: "invalid_request",
+      error_description: "refresh_token is required.",
+    });
+  }
+
+  const decoded = verifyToken(refreshToken, true);
+  const { userId, oauthJti, oauthClientId, tokenType } =
+    decoded.token_data || {};
+
+  if (
+    !decoded.success ||
+    tokenType !== "oauth_refresh" ||
+    !userId ||
+    !oauthJti ||
+    !oauthClientId
+  ) {
+    return res.status(400).json({
+      error: "invalid_grant",
+      error_description: "Invalid or expired refresh token.",
+    });
+  }
+
+  if (clientId && clientId !== oauthClientId) {
+    return res.status(400).json({
+      error: "invalid_grant",
+      error_description: "client_id does not match refresh token.",
+    });
+  }
+
+  // Consume old refresh token atomically (rotation)
+  const raw = await redis.getdel(oauthRefreshKey(oauthJti));
+  if (!raw) {
+    return res.status(400).json({
+      error: "invalid_grant",
+      error_description: "Refresh token already used or revoked.",
+    });
+  }
+
+  const tokens = await issueOAuthTokens(userId, oauthClientId);
+  return res.json(tokens);
+}
+async function authorizationCodeGrantHelper(
+  body: Record<string, unknown>,
+  res: Response,
+) {
+  const code = asString(body.code);
+  const clientId = asString(body.client_id);
+  const redirectUri = asString(body.redirect_uri);
+  const codeVerifier = asString(body.code_verifier);
+
+  if (!code || !clientId || !redirectUri || !codeVerifier) {
+    return res.status(400).json({
+      error: "invalid_request",
+      error_description:
+        "code, client_id, redirect_uri, and code_verifier are required.",
+    });
+  }
+
+  // Read & delete in one atomic step (one-time code)
+  const raw = await redis.getdel(`mcp_oauth_code:${code}`);
+  if (!raw) {
+    return res.status(400).json({
+      error: "invalid_grant",
+      error_description: "Invalid or expired authorization code.",
+    });
+  }
+
+  const record = (
+    typeof raw === "string" ? JSON.parse(raw) : raw
+  ) as OAuthCodeRecord;
+
+  if (record.clientId !== clientId || record.redirectUri !== redirectUri) {
+    return res.status(400).json({
+      error: "invalid_grant",
+      error_description: "client_id or redirect_uri does not match code.",
+    });
+  }
+
+  if (!verifyPkceChallenge(codeVerifier, record.codeChallenge)) {
+    return res.status(400).json({
+      error: "invalid_grant",
+      error_description: "Invalid PKCE code_verifier.",
+    });
+  }
+
+  const tokens = await issueOAuthTokens(record.userId, record.clientId);
+  return res.json(tokens);
+}
+
 export const tokenOAuth = async (req: Request, res: Response) => {
-  const body = req.body ?? {};
+  const body = (req.body ?? {}) as Record<string, unknown>;
   const grantType = asString(body.grant_type);
 
   try {
+    if (grantType === "refresh_token") {
+      return await refreshTokenGrantHelper(body, res);
+    }
+
     if (grantType === "authorization_code") {
-      const code = asString(body.code);
-      const clientId = asString(body.client_id);
-      const redirectUri = asString(body.redirect_uri);
-      const codeVerifier = asString(body.code_verifier);
-
-      if (!code || !clientId || !redirectUri || !codeVerifier) {
-        return res.status(400).json({
-          error: "invalid_request",
-          error_description:
-            "code, client_id, redirect_uri, and code_verifier are required.",
-        });
-      }
-
-      // Read & delete in one atomic step (one-time code)
-      const raw = await redis.getdel(`mcp_oauth_code:${code}`);
-      if (!raw) {
-        return res.status(400).json({
-          error: "invalid_grant",
-          error_description: "Invalid or expired authorization code.",
-        });
-      }
-
-      const record = (
-        typeof raw === "string" ? JSON.parse(raw) : raw
-      ) as OAuthCodeRecord;
-
-      if (record.clientId !== clientId || record.redirectUri !== redirectUri) {
-        return res.status(400).json({
-          error: "invalid_grant",
-          error_description: "client_id or redirect_uri does not match code.",
-        });
-      }
-
-      if (!verifyPkceChallenge(codeVerifier, record.codeChallenge)) {
-        return res.status(400).json({
-          error: "invalid_grant",
-          error_description: "Invalid PKCE code_verifier.",
-        });
-      }
-
-      const tokens = await issueOAuthTokens(record.userId, record.clientId);
-      return res.json(tokens);
+      return await authorizationCodeGrantHelper(body, res);
     }
 
     return res.status(400).json({

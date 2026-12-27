@@ -134,3 +134,23 @@ export const issueOAuthTokens = async (userId: string, clientId: string) => {
     refresh_token: refreshToken,
   };
 };
+export const verifyOAuthAccessToken = async (
+  rawToken: string,
+): Promise<{ userId: string; clientId: string } | null> => {
+  const decoded = verifyToken(rawToken, true);
+  const { userId, oauthJti, oauthClientId, tokenType } =
+    decoded.token_data || {};
+  if (
+    !decoded.success ||
+    tokenType !== "oauth_access" ||
+    !userId ||
+    !oauthJti ||
+    !oauthClientId
+  )
+    return null;
+
+  const active = await redis.get(oauthAccessKey(oauthJti));
+  if (!active) return null;
+
+  return { userId, clientId: oauthClientId };
+};
