@@ -5,4 +5,4 @@ export interface McpTokenData {
 
 export type ClientTab = "claude" | "cursor" | "antigravity";
 
-export type CopiedType = "url" | "config" | "prompt" | null;
+export type CopiedType = "oauth" | "url" | "config" | "prompt" | null;

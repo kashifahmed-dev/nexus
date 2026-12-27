@@ -5,6 +5,7 @@ import { useEffect, useState } from "react";
 import { apiRequest } from "@/lib/api";
 import { useAuthStore } from "@/store/userData.store";
 import McpHeader from "@/components/mcp/McpHeader";
+import McpOAuthCard from "@/components/mcp/McpOAuthCard";
 import McpEndpointCard from "@/components/mcp/McpEndpointCard";
 import McpSetupGuides from "@/components/mcp/McpSetupGuides";
 import FadeIn from "@/components/ui/FadeIn";
@@ -76,7 +77,7 @@ export default function McpPage() {
 
   const handleCopy = async (
     text: string,
-    kind: "url" | "config" | "prompt",
+    kind: Exclude<CopiedType, null>,
   ) => {
     await navigator.clipboard.writeText(text);
     setCopiedType(kind);
@@ -84,6 +85,7 @@ export default function McpPage() {
   };
 
   const token = mcpData?.token ?? "";
+  const oauthUrl = `${backendBase}/mcp`;
   const snippets = buildMcpSnippets(backendBase, token, activeTab);
 
   return (
@@ -100,6 +102,14 @@ export default function McpPage() {
         )}
 
         <FadeIn delay={0.05} y={10}>
+          <McpOAuthCard
+            oauthUrl={oauthUrl}
+            copiedType={copiedType}
+            onCopy={handleCopy}
+          />
+        </FadeIn>
+
+        <FadeIn delay={0.08} y={10}>
           <McpEndpointCard
             loading={loading}
             refreshing={refreshing}

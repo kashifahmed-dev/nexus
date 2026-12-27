@@ -46,14 +46,19 @@ export default function McpEndpointCard({
 }: McpEndpointCardProps) {
   return (
     <section className="rounded-2xl border border-brand-border/40 bg-brand-surface/70 p-5  backdrop-blur-xl space-y-5">
-      <div className="flex items-center gap-2">
-        <IconSparkles
-          className="h-4 w-4 shrink-0 text-brand-hover"
-          stroke={1.8}
-        />
-        <h2 className="text-sm font-semibold text-brand-glow">
-          Your Universal MCP Endpoint
-        </h2>
+      <div className="flex flex-wrap items-center justify-between gap-2">
+        <div className="flex items-center gap-2">
+          <IconSparkles
+            className="h-4 w-4 shrink-0 text-brand-hover"
+            stroke={1.8}
+          />
+          <h2 className="text-sm font-semibold text-brand-glow">
+            Static Token Endpoint
+          </h2>
+        </div>
+        <span className="rounded-full border border-brand-border/40 bg-brand-base/60 px-2.5 py-0.5 text-[11px] font-medium text-brand-glow/65">
+          Fallback / CLI
+        </span>
       </div>
 
       {loading ? (
