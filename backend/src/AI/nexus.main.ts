@@ -53,18 +53,19 @@ export const CallNexus = async (
   // 1. Resolve or create chat session
   let sessionId = input.sessionId;
   let sessionSummary: string | null = null;
+  let compactedAt: Date | null = null;
   if (!sessionId) {
     const title =
       content.length > 35 ? content.slice(0, 32).trim() + "..." : content;
     const session = await createChatSession(userId, title);
     sessionId = session.id;
   } else {
-    const [msgCount, sessionMeta] = await Promise.all([
-      countSessionMessages(sessionId),
-      getChatSessionSummary(userId, sessionId),
-    ]);
+    const sessionMeta = await getChatSessionSummary(userId, sessionId);
     sessionSummary = sessionMeta?.summary ?? null;
-    if (msgCount >= MAX_SESSION_MESSAGES && !sessionSummary) {
+    compactedAt = sessionMeta?.compactedAt ?? null;
+
+    const msgCount = await countSessionMessages(sessionId, compactedAt);
+    if (msgCount >= MAX_SESSION_MESSAGES) {
       return {
         sessionId,
         userMessageId: "",
@@ -96,23 +97,33 @@ export const CallNexus = async (
   const startTime = Date.now();
 
   try {
-    const userContext = sessionSummary
-      ? `[CONVERSATION SUMMARY]\n${sessionSummary}`
-      : (await getRecentChatMessages(sessionId, 10))
-          .filter((msg) => msg.id !== userMessage.id)
-          .map((msg) => {
-            const execSummary = msg.executions?.length
-              ? `\n  [Tools used: ${msg.executions
-                  .map(
-                    (e) =>
-                      `${e.toolName} (${e.status})${e.summary ? `: ${e.summary}` : ""}`,
-                  )
-                  .join("; ")}]`
-              : "";
+    const recentAfterCompact = await getRecentChatMessages(
+      sessionId,
+      10,
+      compactedAt,
+    );
+    const recentText = recentAfterCompact
+      .filter((msg) => msg.id !== userMessage.id)
+      .map((msg) => {
+        const execSummary = msg.executions?.length
+          ? `\n  [Tools used: ${msg.executions
+              .map(
+                (e) =>
+                  `${e.toolName} (${e.status})${e.summary ? `: ${e.summary}` : ""}`,
+              )
+              .join("; ")}]`
+          : "";
 
-            return `${msg.role.toUpperCase()}: ${msg.content}${execSummary}`;
-          })
-          .join("\n\n");
+        return `${msg.role.toUpperCase()}: ${msg.content}${execSummary}`;
+      })
+      .join("\n\n");
+
+    const userContext = [
+      sessionSummary ? `[CONVERSATION SUMMARY]\n${sessionSummary}` : "",
+      recentText,
+    ]
+      .filter(Boolean)
+      .join("\n\n");
 
     // Run Executor Agent
     const result = await getAgents().executor.workLoop({

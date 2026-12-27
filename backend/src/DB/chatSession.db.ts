@@ -9,6 +9,8 @@ export interface PaginatedChatSession {
   id: string;
   title: string;
   summary: string | null;
+  compactedAt: Date | null;
+  messagesSinceCompact: number;
   createdAt: Date;
   updatedAt: Date;
   messages: ChatMessageWithExecutions[];
@@ -69,10 +71,14 @@ export const createChatMessage = async (params: CreateMessageParams) => {
 export const getRecentChatMessages = async (
   sessionId: string,
   take: number = 10,
+  after?: Date | null,
 ) => {
   return (
     await prisma.message.findMany({
-      where: { chatSessionId: sessionId },
+      where: {
+        chatSessionId: sessionId,
+        ...(after ? { createdAt: { gt: after } } : {}),
+      },
       take,
       orderBy: { createdAt: "desc" },
       select: {
@@ -100,12 +106,18 @@ export const getChatSession = async (
       id: true,
       title: true,
       summary: true,
+      compactedAt: true,
       createdAt: true,
       updatedAt: true,
     },
   });
 
   if (!session) return null;
+
+  const messagesSinceCompact = await countSessionMessages(
+    sessionId,
+    session.compactedAt,
+  );
 
   const rawMessages = await prisma.message.findMany({
     where: { chatSessionId: sessionId },
@@ -130,6 +142,7 @@ export const getChatSession = async (
 
   return {
     ...session,
+    messagesSinceCompact,
     messages,
     hasMore,
     nextCursor: hasMore ? (messages[0]?.id ?? null) : null,
@@ -171,22 +184,28 @@ export const deleteChatSession = async (sessionId: string, userId: string) => {
 /**
  * Count total messages in a chat session (used to enforce the 15-message cap).
  */
-export const countSessionMessages = async (sessionId: string) => {
+export const countSessionMessages = async (
+  sessionId: string,
+  after?: Date | null,
+) => {
   return await prisma.message.count({
-    where: { chatSessionId: sessionId },
+    where: {
+      chatSessionId: sessionId,
+      ...(after ? { createdAt: { gt: after } } : {}),
+    },
   });
 };
 
 export const getChatSessionSummary = async (
   userId: string,
   sessionId: string,
-  options?: { limit: 10 }, // Extra user for Future Porpose if needed
 ) => {
   return await prisma.chatSession.findUnique({
     where: { id: sessionId, userId },
     select: {
       id: true,
       summary: true,
+      compactedAt: true,
     },
   });
 };
@@ -201,10 +220,14 @@ export const saveChatSessionSummary = async (
 ) => {
   return await prisma.chatSession.update({
     where: { id: sessionId, userId },
-    data: { summary },
+    data: {
+      summary,
+      compactedAt: new Date(),
+    },
     select: {
       id: true,
       summary: true,
+      compactedAt: true,
     },
   });
 };

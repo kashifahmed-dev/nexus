@@ -33,7 +33,11 @@ export const ChatCompactHandler = async (req: AuthRequest, res: Response) => {
       });
     }
 
-    const recentMessages = await getRecentChatMessages(sessionId, 50);
+    const recentMessages = await getRecentChatMessages(
+      sessionId,
+      50,
+      session.compactedAt,
+    );
     if (recentMessages.length === 0) {
       return normalResponse(res, 400, {
         success: false,
