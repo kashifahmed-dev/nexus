@@ -22,7 +22,7 @@ if (resolvedEnvPath) {
 //  Server Variables
 export const PORT = Number(process.env.PORT) || 8000;
 const NODE_ENV = process.env.NODE_ENV || "development";
-const isDev = (process.env.NODE_ENV || "development") === "development";
+
 // URLs for Cors
 const FE_URL = process.env.FE_URL;
 const LOCAL_IP = process.env.LOCAL_IP;
@@ -44,16 +44,7 @@ const FREELLM_URL = process.env.FREELLM_URL || "";
 const FREELLM_APIKEY = process.env.FREELLM_APIKEY || "";
 const GROQ_API_KEY = process.env.GROQ_API_KEY || "";
 const ARENAAI_API_KEY = process.env.ARENAAI_API_KEY || "";
-//  Media / Cloudinary
-const CLOUDINARY_NAME = process.env.CLOUDINARY_NAME || "";
-const CLOUDINARY_API = process.env.CLOUDINARY_API || "";
-const CLOUDINARY_API_SECRET = process.env.CLOUDINARY_API_SECRET || "";
 
-//EmailJS
-const EMAILJS_SERVICE_ID = process.env.EMAILJS_SERVICE_ID;
-const EMAILJS_PUBLIC_KEY = process.env.EMAILJS_PUBLIC_KEY;
-const EMAILJS_PRIVATE_KEY = process.env.EMAILJS_PRIVATE_KEY;
-const EMAILJS_OTP_TEMPLATE_ID = process.env.EMAILJS_OTP_TEMPLATE_ID;
 //Brevo
 const BREVO_API_KEY = process.env.BREVO_API_KEY;
 const BREVO_OTP_TEMPLATE_ID = Number(process.env.BREVO_OTP_TEMPLATE_ID) || 1;
@@ -69,7 +60,6 @@ const SUDO_REFRESH_THRESHOLD = Number(process.env.SUDO_REFRESH_THRESHOLD);
 export const env = {
   PORT,
   NODE_ENV,
-  isDev,
   JWT_SECRET,
   MCP_JWT_SECRET,
   GEMINI_API_KEY,
@@ -77,16 +67,9 @@ export const env = {
   FREELLM_APIKEY,
   GROQ_API_KEY,
   ARENAAI_API_KEY,
-  CLOUDINARY_NAME,
-  CLOUDINARY_API,
-  CLOUDINARY_API_SECRET,
   DATABASE_URL,
   UPSTASH_REDIS_REST_URL,
   UPSTASH_REDIS_REST_TOKEN,
-  EMAILJS_SERVICE_ID,
-  EMAILJS_PUBLIC_KEY,
-  EMAILJS_PRIVATE_KEY,
-  EMAILJS_OTP_TEMPLATE_ID,
   BREVO_API_KEY,
   BREVO_OTP_TEMPLATE_ID,
   BREVO_SENDER_EMAIL,
@@ -99,12 +82,13 @@ export const env = {
   LOCAL_IP,
   TUNNEL_FE_URL,
   BACKEND_URL,
-};
+} as const;
 
 // Line 6 wala `import ... from "../Tests/main.test.js"` DELETE kar do!
 
 export const isDevMode = env.NODE_ENV !== "production";
-const OPTIONAL_ENV_KEYS = new Set(["TUNNEL_FE_URL"]);
+export type EnvKeys = keyof typeof env;
+const OPTIONAL_ENV_KEYS = new Set<EnvKeys>(["TUNNEL_FE_URL", "LOCAL_IP"]);
 
 export const EnvVarCheck = async (
   testKeys: Record<string, any> = env,
@@ -112,7 +96,7 @@ export const EnvVarCheck = async (
   return new Promise((resolve, reject) => {
     const notPresentKeys: string[] = [];
     for (const [key, val] of Object.entries(testKeys)) {
-      if (OPTIONAL_ENV_KEYS.has(key)) continue;
+      if (OPTIONAL_ENV_KEYS.has(key as EnvKeys)) continue;
       if (
         val === "" ||
         val === undefined ||
