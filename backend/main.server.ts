@@ -2,10 +2,11 @@ import { logAbsoluteFail, logInfo } from "./src/utils/helper.logs.js";
 import dotenv from "dotenv";
 import http, { Server } from "http";
 import app from "./src/server/app.js";
-import { PORT } from "./configs/env.config.js";
+import { EnvVarCheck, PORT } from "./configs/env.config.js";
 import { WebSocketService } from "./src/services/websocket/websocket.main.service.js";
 dotenv.config();
 const server: Server = http.createServer(app);
+await EnvVarCheck();
 WebSocketService.init(server);
 server.listen(PORT, () => {
   logInfo("Main Server", "Server is Alive and Running...");
