@@ -110,7 +110,7 @@ function ConsentCard() {
           <span className="font-medium text-white">{clientName}</span>.
         </p>
         <Link
-          href="/login"
+          href={`/auth/login?next=${encodeURIComponent(`/oauth/consent?${params.toString()}`)}`}
           className="mt-6 inline-flex w-full items-center justify-center rounded-xl bg-brand px-4 py-2.5 text-sm font-medium text-black transition hover:bg-brand-hover"
         >
           Go to Login

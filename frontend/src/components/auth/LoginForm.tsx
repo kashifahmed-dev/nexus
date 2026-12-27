@@ -1,6 +1,6 @@
 "use client";
 import React, { useState } from "react";
-import { useRouter } from "next/navigation";
+import { useRouter, useSearchParams } from "next/navigation";
 
 import { SocialButtons } from "./SocialButtons";
 import { apiRequest } from "@/lib/api";
@@ -21,6 +21,8 @@ export const LoginForm = ({
   onSuccess,
 }: LoginFormProps) => {
   const router = useRouter();
+  const searchParam = useSearchParams();
+  const rawNext = searchParam.get("next") ?? "";
   const [email, setEmail] = useState("");
   const [password, setPassword] = useState("");
   const [loading, setLoading] = useState(false);
@@ -56,7 +58,11 @@ export const LoginForm = ({
       console.log("USER: ", res.data.user);
       useAuthStore.getState().setAuth(res.data.token, res.data.user);
       setTimeout(() => {
-        router.push("/dashboard");
+        router.push(
+          rawNext.startsWith("/") && !rawNext.startsWith("//")
+            ? rawNext
+            : "/dashboard",
+        );
       }, 1500);
     }
     setLoading(false);

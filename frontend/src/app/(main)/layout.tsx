@@ -154,8 +154,11 @@ function MainSuspenseWrapper({ children }: { children: React.ReactNode }) {
   }, [devices, expireDeviceUnlock]);
 
   useEffect(() => {
-    if (!token && _hasHydrated) router.push("/auth/login");
-  }, [router, token, _hasHydrated]);
+    if (!token && _hasHydrated && !isAuthRoute) {
+      const currentUri = `${pathname}${window.location.search}`;
+      router.push(`/auth/login?next=${encodeURIComponent(currentUri)}`);
+    }
+  }, [router, token, _hasHydrated, isAuthRoute, pathname]);
 
   useEffect(() => {
     if (!_hasHydrated) return;
