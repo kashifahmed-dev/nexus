@@ -20,7 +20,7 @@ import {
 } from "../auth/sudo.service.js";
 import { DeviceOutboundPayload } from "./Types/ws.device.types.js";
 import { classifyCommand, toolApproval } from "../../AI/guards/tool.guard.js";
-import { logInfo } from "../../../Tests/helper.logs.js";
+import { logInfo } from "../../utils/helper.logs.js";
 
 export class WebSocketService {
   private static wss: WebSocketServer;

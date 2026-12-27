@@ -1,4 +1,4 @@
-import { env, isDevMode } from "../configs/env.config.js";
+import { env, isDevMode } from "../../configs/env.config.js";
 
 export const ANSI_COLORS = {
   reset: "\x1b[0m",

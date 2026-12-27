@@ -8,7 +8,7 @@ import deviceRoutes from "./routes/device.routes.js";
 import mcpRoutes from "./routes/mcp.route.js";
 import oauthRoutes from "./routes/oauth.route.js";
 
-import { logFail, logInfo } from "../../Tests/helper.logs.js";
+import { logFail, logInfo } from "../utils/helper.logs.js";
 import globalErrorHandler from "./handlers/error.handler.js";
 import { env } from "../../configs/env.config.js";
 import { rateLimiter } from "./middlewares/rate_limiter.middleware.js";

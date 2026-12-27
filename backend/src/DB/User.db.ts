@@ -5,7 +5,7 @@ import { equal } from "node:assert";
 import { User } from "@prisma/client";
 import { ReturnPayload } from "../Types/Types.js";
 import { isDevMode } from "../../configs/env.config.js";
-import { logFail } from "../../Tests/helper.logs.js";
+import { logFail } from "../utils/helper.logs.js";
 import { AppError, AppErrorJSON } from "../utils/customErrorClass.js";
 type SafeUserType = {
   id: string;
@@ -82,7 +82,8 @@ const CreateUser = async (
     if (error instanceof AppError && error.isOperational) {
       return { success: false, msg: error.message, data: null };
     }
-    if (isDevMode) logFail(error instanceof Error ? error.message : String(error));
+    if (isDevMode)
+      logFail(error instanceof Error ? error.message : String(error));
     return {
       success: false,
       msg: "Something went wrong, please try again.",
@@ -211,7 +212,8 @@ const GetUserById = async (
     if (error instanceof AppError && error.isOperational) {
       return { success: false, msg: error.message, data: null };
     }
-    if (isDevMode) logFail(error instanceof Error ? error.message : String(error));
+    if (isDevMode)
+      logFail(error instanceof Error ? error.message : String(error));
     return {
       success: false,
       msg: "Something went wrong, please try again.",
@@ -279,7 +281,8 @@ const UpdateUser = async (
     if (error instanceof AppError && error.isOperational) {
       return { success: false, msg: error.message, data: null };
     }
-    if (isDevMode) logFail(error instanceof Error ? error.message : String(error));
+    if (isDevMode)
+      logFail(error instanceof Error ? error.message : String(error));
     return {
       success: false,
       msg: "Something went wrong, please try again.",
@@ -341,7 +344,8 @@ const DeleteUser = async (
     if (error instanceof AppError && error.isOperational) {
       return { success: false, msg: error.message, data: null };
     }
-    if (isDevMode) logFail(error instanceof Error ? error.message : String(error));
+    if (isDevMode)
+      logFail(error instanceof Error ? error.message : String(error));
     return {
       success: false,
       msg: "Something went wrong, please try again.",

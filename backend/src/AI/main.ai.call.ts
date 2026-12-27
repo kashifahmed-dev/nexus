@@ -9,7 +9,7 @@ import { ProviderInit } from "./Providers/main.provider.js";
 import { Providers } from "./Providers/providers.data.js";
 import { fixMalformedJson } from "./agents/jsonFixer.agent.js";
 import { incrementUsedTokens } from "./Token_Expense/Token.calculator.js";
-import { logFail, logInfo } from "../../Tests/helper.logs.js";
+import { logFail, logInfo } from "../utils/helper.logs.js";
 
 export type AgentRole = "executor" | "summarizer" | "researcher" | "planner";
 

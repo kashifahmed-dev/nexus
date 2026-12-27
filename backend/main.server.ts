@@ -1,4 +1,4 @@
-import { logAbsoluteFail, logInfo } from "./Tests/helper.logs.js";
+import { logAbsoluteFail, logInfo } from "./src/utils/helper.logs.js";
 import dotenv from "dotenv";
 import http, { Server } from "http";
 import app from "./src/server/app.js";
