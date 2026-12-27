@@ -51,6 +51,9 @@ interface DbMessage {
 
 export interface DbChatSessionResponse {
   id: string;
+  summary?: string | null;
+  compactedAt?: string | null;
+  messagesSinceCompact?: number;
   messages: DbMessage[];
   hasMore?: boolean;
   nextCursor?: string | null;
@@ -64,10 +67,13 @@ export interface ChatState {
   hasMoreBySession: Record<string, boolean>;
   nextCursorBySession: Record<string, string | null>;
   loadingMoreBySession: Record<string, boolean>;
+  messagesSinceCompactBySession: Record<string, number>;
+  compactedAtBySession: Record<string, string | null>;
   pendingMessage: UserMessage | null;
   sessions: ChatSession[];
   loadChatSession: () => Promise<void>;
   loadMoreMessages: (sessionId: string) => Promise<number>;
+  markSessionCompacted: (sessionId: string, compactedAt: string | null) => void;
   fetchChatSessions: () => Promise<void>;
   upsertLiveStep: (sessionId: string, step: WorkingOnStep) => void;
   finalizeAIMessage: (

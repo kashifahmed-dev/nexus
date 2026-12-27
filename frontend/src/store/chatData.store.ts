@@ -55,6 +55,8 @@ export const useChatStore = create<ChatState>((set, get) => ({
   hasMoreBySession: {},
   nextCursorBySession: {},
   loadingMoreBySession: {},
+  messagesSinceCompactBySession: {},
+  compactedAtBySession: {},
   pendingMessage: null,
   sessions: [],
   loadChatSession: async () => {
@@ -85,8 +87,30 @@ export const useChatStore = create<ChatState>((set, get) => ({
         ...state.nextCursorBySession,
         [currentActiveSessionId]: nextCursor,
       },
+      messagesSinceCompactBySession: {
+        ...state.messagesSinceCompactBySession,
+        [currentActiveSessionId]:
+          typeof res.data?.messagesSinceCompact === "number"
+            ? res.data.messagesSinceCompact
+            : mapped.length,
+      },
+      compactedAtBySession: {
+        ...state.compactedAtBySession,
+        [currentActiveSessionId]: res.data?.compactedAt ?? null,
+      },
     }));
   },
+  markSessionCompacted: (sessionId, compactedAt) =>
+    set((state) => ({
+      messagesSinceCompactBySession: {
+        ...state.messagesSinceCompactBySession,
+        [sessionId]: 0,
+      },
+      compactedAtBySession: {
+        ...state.compactedAtBySession,
+        [sessionId]: compactedAt,
+      },
+    })),
   loadMoreMessages: async (sessionId) => {
     const state = get();
     if (state.loadingMoreBySession[sessionId]) return 0;
@@ -217,6 +241,11 @@ export const useChatStore = create<ChatState>((set, get) => ({
             ...state.messagesBySession,
             [sessionId]: [...list.slice(0, -1), finalized],
           },
+          messagesSinceCompactBySession: {
+            ...state.messagesSinceCompactBySession,
+            [sessionId]:
+              (state.messagesSinceCompactBySession[sessionId] ?? 0) + 1,
+          },
         };
       }
 
@@ -238,6 +267,11 @@ export const useChatStore = create<ChatState>((set, get) => ({
             },
           ],
         },
+        messagesSinceCompactBySession: {
+          ...state.messagesSinceCompactBySession,
+          [sessionId]:
+            (state.messagesSinceCompactBySession[sessionId] ?? 0) + 1,
+        },
       };
     }),
   setPendingMessage: (pendingMessage) => set({ pendingMessage }),
@@ -258,10 +292,15 @@ export const useChatStore = create<ChatState>((set, get) => ({
   addMessage: (sessionId, message) =>
     set((state) => {
       const existing = state.messagesBySession[sessionId] ?? [];
+      const currentCount = state.messagesSinceCompactBySession[sessionId] ?? 0;
       return {
         messagesBySession: {
           ...state.messagesBySession,
           [sessionId]: [...existing, message],
+        },
+        messagesSinceCompactBySession: {
+          ...state.messagesSinceCompactBySession,
+          [sessionId]: currentCount + 1,
         },
       };
     }),
@@ -289,6 +328,11 @@ export const useChatStore = create<ChatState>((set, get) => ({
         messagesBySession: {
           ...state.messagesBySession,
           [realSessionId]: [...existing, message],
+        },
+        messagesSinceCompactBySession: {
+          ...state.messagesSinceCompactBySession,
+          [realSessionId]:
+            (state.messagesSinceCompactBySession[realSessionId] ?? 0) + 1,
         },
         pendingMessage: null,
       };

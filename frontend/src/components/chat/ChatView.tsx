@@ -78,7 +78,9 @@ export default function ChatView({
     workingBySession,
     hasMoreBySession,
     loadingMoreBySession,
+    messagesSinceCompactBySession,
     loadMoreMessages,
+    markSessionCompacted,
     setWorking,
     setActiveSession,
   } = useChatStore();
@@ -116,19 +118,15 @@ export default function ChatView({
   const [tokenUsage, setTokenUsage] = useState<TokenUsageSummary | null>(null);
   const [compacting, setCompacting] = useState(false);
   const [compactError, setCompactError] = useState<string | null>(null);
-  const [compactedSessionIds, setCompactedSessionIds] = useState<
-    Record<string, boolean>
-  >({});
   const [compactNotice, setCompactNotice] = useState<string | null>(null);
   const prevWorkingRef = useRef(isWorking);
 
-  const isCompacted = Boolean(
-    activeSessionId && compactedSessionIds[activeSessionId],
-  );
-  const isAtLimit =
-    !preview && !isCompacted && messages.length >= CHAT_MESSAGE_LIMIT;
+  const countSinceCompact = activeSessionId
+    ? (messagesSinceCompactBySession[activeSessionId] ?? messages.length)
+    : messages.length;
+  const isAtLimit = !preview && countSinceCompact >= CHAT_MESSAGE_LIMIT;
   const showLimitBanner =
-    !preview && !isCompacted && messages.length >= CHAT_WARNING_THRESHOLD;
+    !preview && countSinceCompact >= CHAT_WARNING_THRESHOLD;
 
   const lastMessage = messages[messages.length - 1];
   const hasActiveAssistantBubble =
@@ -152,21 +150,21 @@ export default function ChatView({
     setCompactError(null);
     setCompactNotice(null);
     try {
-      const res = await apiRequest<{ summary?: string }>(
-        `/chat/${activeSessionId}/compact`,
-        { method: "POST" },
-      );
+      const res = await apiRequest<{
+        summary?: string;
+        compactedAt?: string | null;
+      }>(`/chat/${activeSessionId}/compact`, { method: "POST" });
       if (!res.success) {
         setCompactError(
           res.msg || "Could not compact this chat. Please try again.",
         );
         return;
       }
-      setCompactedSessionIds((prev) => ({
-        ...prev,
-        [activeSessionId]: true,
-      }));
-      setCompactNotice("Chat compacted — summary saved for future messages.");
+      markSessionCompacted(
+        activeSessionId,
+        res.data?.compactedAt ?? new Date().toISOString(),
+      );
+      setCompactNotice("Chat compacted — counter reset to 0/15.");
       window.setTimeout(() => setCompactNotice(null), 4000);
     } catch {
       setCompactError("Failed to reach server while compacting.");
@@ -460,7 +458,7 @@ export default function ChatView({
           )}
           {showLimitBanner && (
             <ChatLimitBanner
-              messageCount={messages.length}
+              messageCount={countSinceCompact}
               limit={CHAT_MESSAGE_LIMIT}
               compacting={compacting}
               error={compactError}
