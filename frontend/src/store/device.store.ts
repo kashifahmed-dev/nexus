@@ -28,8 +28,7 @@ export const useDeviceStore = create<DeviceState>((set, get) => ({
         const existing = existingMap.get(item.id);
 
         const online = item.online ?? existing?.online ?? false;
-        const connectionStatus =
-          item.status ?? (online ? "online" : "offline");
+        const connectionStatus = item.status ?? (online ? "online" : "offline");
 
         liveStatus[item.id] = online;
 
@@ -163,6 +162,13 @@ export const useDeviceStore = create<DeviceState>((set, get) => ({
         data: null,
         msg: "PIN and device are required",
       };
+    if (!device.online) {
+      return {
+        success: false,
+        data: null,
+        msg: "Device is currently offline",
+      };
+    }
     const res = await apiRequest<BlockedDataType | UnlockDataType | null>(
       "/devices/unlock-device",
       {
@@ -252,7 +258,9 @@ export const useDeviceStore = create<DeviceState>((set, get) => ({
           d.id === deviceId
             ? {
                 ...d,
-                ...(updatedName ? { deviceName: updatedName, name: updatedName } : {}),
+                ...(updatedName
+                  ? { deviceName: updatedName, name: updatedName }
+                  : {}),
                 ...(updatedDisabledTools !== undefined
                   ? { disabledTools: updatedDisabledTools }
                   : {}),

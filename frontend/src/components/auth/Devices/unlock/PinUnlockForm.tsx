@@ -3,6 +3,7 @@
 import type React from "react";
 import { IconAlertTriangle, IconCheck } from "@tabler/icons-react";
 import type { BlockedDataType } from "@/store/types/deviceStore.types";
+import { useState } from "react";
 
 export function formatRetryTime(totalSeconds: number) {
   if (totalSeconds < 60) return `${totalSeconds}s`;
@@ -89,12 +90,17 @@ export default function PinUnlockForm({
               ref={(el) => {
                 inputRefs.current[i] = el;
               }}
-              type="password"
+              type="text"
               inputMode="numeric"
               maxLength={4}
-              value={pin[i]}
+              value={pin[i] ? "•" : ""}
               disabled={inputsDisabled}
-              onChange={(e) => onPinChange(i, e.target.value)}
+              autoCapitalize="off"
+              autoComplete="off"
+              autoCorrect="disabled"
+              onChange={(e) => {
+                onPinChange(i, e.target.value);
+              }}
               onKeyDown={(e) => onKeyDown(i, e)}
               aria-label={`PIN digit ${i + 1}`}
               className="h-14 w-12 rounded-xl border border-brand-border/50 bg-brand-overlay/60 text-center text-2xl font-bold text-brand-glow outline-none transition focus:border-brand focus:ring-2 focus:ring-brand/30 disabled:cursor-not-allowed disabled:opacity-40"

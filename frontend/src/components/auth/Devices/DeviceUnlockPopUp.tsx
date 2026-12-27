@@ -39,6 +39,7 @@ const DeviceUnlockPopUp = ({
   onForgotPin,
 }: DeviceUnlockPopUpProps) => {
   const [pin, setPin] = useState(["", "", "", ""]);
+  const [pinDots, setPinDots] = useState(["", "", "", ""]);
   const [secondsLeft, setSecondsLeft] = useState(0);
   const [mode, setMode] = useState<"unlock" | "forgot">("unlock");
   const [otp, setOtp] = useState("");
@@ -79,6 +80,7 @@ const DeviceUnlockPopUp = ({
     if (!open) {
       const raf = requestAnimationFrame(() => {
         setPin(["", "", "", ""]);
+        setPinDots(["", "", "", ""]);
         setMode("unlock");
         setOtp("");
         setNewPin("");
@@ -90,7 +92,10 @@ const DeviceUnlockPopUp = ({
     }
 
     if (error) {
-      const raf = requestAnimationFrame(() => setPin(["", "", "", ""]));
+      const raf = requestAnimationFrame(() => {
+        setPin(["", "", "", ""]);
+        setPinDots(["", "", "", ""]);
+      });
       return () => cancelAnimationFrame(raf);
     }
 
@@ -121,6 +126,8 @@ const DeviceUnlockPopUp = ({
       const next = [...pin];
       next[index] = "";
       setPin(next);
+      console.log(next, pin);
+      setPinDots(next);
       return;
     }
 
@@ -133,6 +140,7 @@ const DeviceUnlockPopUp = ({
           next[i] = d;
         });
       setPin(next);
+      setPinDots(next);
       inputRefs.current[Math.min(digits.length, 3)]?.focus();
       return;
     }
@@ -140,6 +148,7 @@ const DeviceUnlockPopUp = ({
     const next = [...pin];
     next[index] = digits;
     setPin(next);
+    setPinDots(next);
 
     if (index < 3) inputRefs.current[index + 1]?.focus();
   };
@@ -315,7 +324,7 @@ const DeviceUnlockPopUp = ({
           />
         ) : (
           <PinUnlockForm
-            pin={pin}
+            pin={pinDots}
             inputRefs={inputRefs}
             isLockMode={isLockMode}
             isBlocked={isBlocked}
