@@ -2,6 +2,7 @@
 
 import { IconCheck, IconCopy, IconShieldCheck } from "@tabler/icons-react";
 import type { CopiedType } from "./types";
+import McpConnectGuide from "./McpConnectGuide";
 
 interface McpOAuthCardProps {
   oauthUrl: string;
@@ -77,6 +78,8 @@ export default function McpOAuthCard({
           No token in URL
         </span>
       </div>
+
+      <McpConnectGuide oauthUrl={oauthUrl} />
     </section>
   );
 }
