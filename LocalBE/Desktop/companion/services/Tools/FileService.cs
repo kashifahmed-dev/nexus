@@ -114,63 +114,63 @@ public static class FileService
             switch (file.Mode)
             {
                 case WriteFileMode.Create:
-                {
-                    if (isExist)
                     {
+                        if (isExist)
+                        {
+                            changes.Add(new WriteFileResult(
+                                success: false,
+                                msg: "file already exists",
+                                filePath: filePath,
+                                isCreated: false,
+                                diff: "no lines changed"
+                            ));
+                            continue;
+                        }
+
+                        string? dir = Path.GetDirectoryName(filePath);
+                        if (!string.IsNullOrWhiteSpace(dir)) Directory.CreateDirectory(dir);
+                        await File.WriteAllTextAsync(filePath, file.Content, cancellationToken);
+
+                        var entries = file.Content.Replace("\r\n", "\n")
+                                                  .Split('\n')
+                                                  .Select(line => (ChangeType.Inserted, line));
                         changes.Add(new WriteFileResult(
-                            success: false,
-                            msg: "file already exists",
+                            success: true,
+                            msg: "file created",
                             filePath: filePath,
-                            isCreated: false,
-                            diff: "no lines changed"
+                            isCreated: true,
+                            diff: FormatDiffLines(filePath, entries)
                         ));
-                        continue;
+                        break;
                     }
 
-                    string? dir = Path.GetDirectoryName(filePath);
-                    if (!string.IsNullOrWhiteSpace(dir)) Directory.CreateDirectory(dir);
-                    await File.WriteAllTextAsync(filePath, file.Content, cancellationToken);
-
-                    var entries = file.Content.Replace("\r\n", "\n")
-                                              .Split('\n')
-                                              .Select(line => (ChangeType.Inserted, line));
-                    changes.Add(new WriteFileResult(
-                        success: true,
-                        msg: "file created",
-                        filePath: filePath,
-                        isCreated: true,
-                        diff: FormatDiffLines(filePath, entries)
-                    ));
-                    break;
-                }
-
                 case WriteFileMode.Overwrite:
-                {
-                    string oldContent = await File.ReadAllTextAsync(filePath, cancellationToken);
-                    await File.WriteAllTextAsync(filePath, file.Content, cancellationToken);
-                    changes.Add(new WriteFileResult(
-                        success: true,
-                        msg: "file overwritten",
-                        filePath: filePath,
-                        isCreated: false,
-                        diff: ComputeDiffString(filePath, oldContent, file.Content)
-                    ));
-                    break;
-                }
+                    {
+                        string oldContent = await File.ReadAllTextAsync(filePath, cancellationToken);
+                        await File.WriteAllTextAsync(filePath, file.Content, cancellationToken);
+                        changes.Add(new WriteFileResult(
+                            success: true,
+                            msg: "file overwritten",
+                            filePath: filePath,
+                            isCreated: false,
+                            diff: ComputeDiffString(filePath, oldContent, file.Content)
+                        ));
+                        break;
+                    }
 
                 case WriteFileMode.Append:
-                {
-                    string oldContent = await File.ReadAllTextAsync(filePath, cancellationToken);
-                    await File.AppendAllTextAsync(filePath, file.Content, cancellationToken);
-                    changes.Add(new WriteFileResult(
-                        success: true,
-                        msg: "content appended",
-                        filePath: filePath,
-                        isCreated: false,
-                        diff: ComputeDiffString(filePath, oldContent, oldContent + file.Content)
-                    ));
-                    break;
-                }
+                    {
+                        string oldContent = await File.ReadAllTextAsync(filePath, cancellationToken);
+                        await File.AppendAllTextAsync(filePath, file.Content, cancellationToken);
+                        changes.Add(new WriteFileResult(
+                            success: true,
+                            msg: "content appended",
+                            filePath: filePath,
+                            isCreated: false,
+                            diff: ComputeDiffString(filePath, oldContent, oldContent + file.Content)
+                        ));
+                        break;
+                    }
 
                 default:
                     changes.Add(new WriteFileResult(
@@ -199,7 +199,7 @@ public static class FileService
             sb.AppendLine($"--- a/{fileName}");
             sb.AppendLine($"+++ b/{fileName}");
         }
-
+        int line = 1;
         foreach (var (type, text) in entries)
         {
             string prefix = type switch
@@ -208,7 +208,9 @@ public static class FileService
                 ChangeType.Deleted => "-",
                 _ => " "
             };
-            sb.AppendLine($"{prefix}{text}");
+            sb.AppendLine($"{prefix} {line} | {text}");
+            if (type != ChangeType.Deleted)
+                line++;
         }
 
         return sb.ToString();
