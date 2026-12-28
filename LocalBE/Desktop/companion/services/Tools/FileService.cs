@@ -2,10 +2,15 @@ using System;
 using System.Collections.Generic;
 using System.IO;
 using System.Linq;
+using System.Runtime.CompilerServices;
 using System.Text;
 using System.Threading;
 using System.Threading.Tasks;
 using Internal;
+
+using DiffPlex;
+using DiffPlex.DiffBuilder;
+using DiffPlex.DiffBuilder.Model;
 
 namespace Nexus.Agent.Services.Tools;
 
@@ -64,14 +69,19 @@ public static class FileService
         }
     }
 
+    public enum WriteFileMode
+    {
+        Create,
+        Overwrite,
+        Append
+    }
+
     public sealed record WriteFileRequest(
         string FilePath,
         string Content,
-        string? TargetString,
-        string? ReplaceString,
-        bool isNew = false,
-        bool Overwrite = false,
-        bool Append = false
+        WriteFileMode Mode,
+        string? TargetString = null,
+        string? ReplaceString = null
     );
     public sealed record WriteFileResult(
         bool success,
@@ -81,84 +91,166 @@ public static class FileService
         string diff = ""
     );
 
-    public static async Task<WriteFileResult[]> WriteFileContentAsync(WriteFileRequest[] files, CancellationToken cancellationToken = default)
+    public static async Task<List<WriteFileResult>> WriteFileContentAsync(WriteFileRequest[] files, CancellationToken cancellationToken = default)
     {
-        string runDir = Path.Combine(Path.GetTempPath(), Guid.NewGuid().ToString("N"));
-        Directory.CreateDirectory(runDir);
-        List<WriteFileResult> changes = new List<WriteFileResult>(files.Length);
+        List<WriteFileResult> changes = new(files.Length);
         foreach (var file in files)
         {
             string filePath = file.FilePath;
             bool isExist = File.Exists(filePath);
-            if (!isExist)
+
+            if (!isExist && file.Mode != WriteFileMode.Create)
             {
-                // FIle not found and should not be created
-                if (!file.isNew)
+                changes.Add(new WriteFileResult(
+                    success: false,
+                    msg: "file not found",
+                    filePath: filePath,
+                    isCreated: false,
+                    diff: "no lines changed"
+                ));
+                continue;
+            }
+
+            switch (file.Mode)
+            {
+                case WriteFileMode.Create:
                 {
+                    if (isExist)
+                    {
+                        changes.Add(new WriteFileResult(
+                            success: false,
+                            msg: "file already exists",
+                            filePath: filePath,
+                            isCreated: false,
+                            diff: "no lines changed"
+                        ));
+                        continue;
+                    }
+
+                    string? dir = Path.GetDirectoryName(filePath);
+                    if (!string.IsNullOrWhiteSpace(dir)) Directory.CreateDirectory(dir);
+                    await File.WriteAllTextAsync(filePath, file.Content, cancellationToken);
+
+                    var entries = file.Content.Replace("\r\n", "\n")
+                                              .Split('\n')
+                                              .Select(line => (ChangeType.Inserted, line));
                     changes.Add(new WriteFileResult(
-                        success: false,
-                        msg: "file not found",
+                        success: true,
+                        msg: "file created",
+                        filePath: filePath,
+                        isCreated: true,
+                        diff: FormatDiffLines(filePath, entries)
+                    ));
+                    break;
+                }
+
+                case WriteFileMode.Overwrite:
+                {
+                    string oldContent = await File.ReadAllTextAsync(filePath, cancellationToken);
+                    await File.WriteAllTextAsync(filePath, file.Content, cancellationToken);
+                    changes.Add(new WriteFileResult(
+                        success: true,
+                        msg: "file overwritten",
                         filePath: filePath,
                         isCreated: false,
-                        diff: "no line changed"
+                        diff: ComputeDiffString(filePath, oldContent, file.Content)
                     ));
-                    continue;
+                    break;
                 }
-                // Getting and checking of the file path directory
-                string? dir = Path.GetDirectoryName(filePath);
-                if (!string.IsNullOrWhiteSpace(dir)) Directory.CreateDirectory(dir);
-                await File.WriteAllTextAsync(filePath, file.Content, cancellationToken);
-                changes.Add(
-                    new WriteFileResult
-                    (
+
+                case WriteFileMode.Append:
+                {
+                    string oldContent = await File.ReadAllTextAsync(filePath, cancellationToken);
+                    await File.AppendAllTextAsync(filePath, file.Content, cancellationToken);
+                    changes.Add(new WriteFileResult(
                         success: true,
-                        msg: $"file created",
-                        filePath,
-                        isCreated: true,
-                        diff: ""
+                        msg: "content appended",
+                        filePath: filePath,
+                        isCreated: false,
+                        diff: ComputeDiffString(filePath, oldContent, oldContent + file.Content)
+                    ));
+                    break;
+                }
 
-                    )
-                );
-                continue;
-            }
-            if (!file.Overwrite && !file.Append)
-            {
-                changes.Add(new WriteFileResult(
-                   success: false,
-                   msg: "file exists but Overwrite/Append is false, can't modify the file",
-                   filePath: file.FilePath,
-                   diff: "no lines changed",
-                   isCreated: false
-               ));
-                continue;
-            }
-
-            if (file.Overwrite)
-            {
-                await File.WriteAllTextAsync(filePath, file.Content, cancellationToken);
-                changes.Add(new WriteFileResult(
-                    success: true,
-                    msg: "file overwritten",
-                    filePath: filePath,
-                    isCreated: false,
-                    diff: ""
-                ));
-                continue;
-            }
-
-            if (file.Append)
-            {
-                await File.AppendAllTextAsync(filePath, file.Content, cancellationToken);
-                changes.Add(new WriteFileResult(
-                    success: true,
-                    msg: "content appended",
-                    filePath: filePath,
-                    isCreated: false,
-                    diff: ""
-                ));
-                continue;
+                default:
+                    changes.Add(new WriteFileResult(
+                        success: false,
+                        msg: $"unsupported write mode: {file.Mode}",
+                        filePath: filePath,
+                        isCreated: false,
+                        diff: "no lines changed"
+                    ));
+                    break;
             }
         }
+        return changes;
 
+    }
+    public static string FormatDiffLines(
+    string filePath,
+    IEnumerable<(ChangeType Type, string Text)> entries,
+    bool includeHeader = true)
+    {
+        var sb = new StringBuilder();
+        string fileName = Path.GetFileName(filePath);
+
+        if (includeHeader)
+        {
+            sb.AppendLine($"--- a/{fileName}");
+            sb.AppendLine($"+++ b/{fileName}");
+        }
+
+        foreach (var (type, text) in entries)
+        {
+            string prefix = type switch
+            {
+                ChangeType.Inserted => "+",
+                ChangeType.Deleted => "-",
+                _ => " "
+            };
+            sb.AppendLine($"{prefix}{text}");
+        }
+
+        return sb.ToString();
+    }
+    public static string ComputeDiffString(string filePath, string oldContent, string newContent, int contextLines = 4)
+    {
+        string normalizedOldContent = oldContent.Replace("\r\n", "\n");
+        string normalizedNewContent = newContent.Replace("\r\n", "\n");
+        if (normalizedOldContent == normalizedNewContent) return "no new lines added";
+        var diff = InlineDiffBuilder.Diff(normalizedOldContent, normalizedNewContent);
+        var lines = diff.Lines;
+
+        var changedIndices = new HashSet<int>();
+        for (int i = 0; i < lines.Count; i++)
+        {
+            if (lines[i].Type != ChangeType.Unchanged)
+                changedIndices.Add(i);
+        }
+
+        if (changedIndices.Count == 0) return "no lines changed";
+
+        var entries = new List<(ChangeType Type, string Text)>();
+        bool inHunk = false;
+        int lastWritten = -1;
+
+        for (int i = 0; i < lines.Count; i++)
+        {
+            bool nearChange = changedIndices.Any(idx => Math.Abs(idx - i) <= contextLines);
+            if (!nearChange)
+            {
+                inHunk = false;
+                continue;
+            }
+
+            if (!inHunk && lastWritten != -1)
+                entries.Add((ChangeType.Unchanged, "..."));
+
+            inHunk = true;
+            lastWritten = i;
+            entries.Add((lines[i].Type, lines[i].Text));
+        }
+
+        return FormatDiffLines(filePath, entries);
     }
 }
