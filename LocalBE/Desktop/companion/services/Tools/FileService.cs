@@ -83,7 +83,7 @@ public static class FileService
     );
     public sealed record WriteFileRequest(
         string FilePath,
-        string Content,
+        string? Content,
         WriteFileMode Mode,
         TextEdit[]? Edits = null
     );
@@ -150,8 +150,8 @@ public static class FileService
                             string? dir = Path.GetDirectoryName(filePath);
                             if (!string.IsNullOrWhiteSpace(dir)) Directory.CreateDirectory(dir);
                             await File.WriteAllTextAsync(filePath, file.Content, cancellationToken);
-
-                            var entries = file.Content.Replace("\r\n", "\n")
+                            string content = file?.Content ?? "";
+                            var entries = content.Replace("\r\n", "\n")
                                                       .Split('\n')
                                                       .Select(line => (ChangeType.Inserted, line));
                             changes.Add(new WriteFileResult(
@@ -168,12 +168,13 @@ public static class FileService
                         {
                             string oldContent = await File.ReadAllTextAsync(filePath, cancellationToken);
                             await File.WriteAllTextAsync(filePath, file.Content, cancellationToken);
+                            string content = file?.Content ?? "" ;
                             changes.Add(new WriteFileResult(
                                 success: true,
                                 msg: "file overwritten",
                                 filePath: filePath,
                                 isCreated: false,
-                                diff: ComputeDiffString(filePath, oldContent, file.Content)
+                                diff: ComputeDiffString(filePath, oldContent, content)
                             ));
                             break;
                         }
