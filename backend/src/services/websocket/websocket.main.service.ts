@@ -13,14 +13,9 @@ import {
   pendingTasks,
   pendingRequestsPerDeviceMap,
 } from "../../stores/ws.store.js";
-import {
-  CheckSudoStatus,
-  RefreshSudoSession,
-  ReturnPayload,
-} from "../auth/sudo.service.js";
+import { CheckSudoStatus, RefreshSudoSession } from "../auth/sudo.service.js";
 import { DeviceOutboundPayload } from "./Types/ws.device.types.js";
 import { classifyCommand, toolApproval } from "../../AI/guards/tool.guard.js";
-import { logInfo } from "../../utils/helper.logs.js";
 
 export class WebSocketService {
   private static wss: WebSocketServer;
