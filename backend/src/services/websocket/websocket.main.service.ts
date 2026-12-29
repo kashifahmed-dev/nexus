@@ -381,6 +381,3 @@ export class WebSocketService {
     }
   }
 }
-
-export const revokeSelfHandler = (req: any, res: any) =>
-  WebSocketService.RevokeSelfHandler(req, res);
