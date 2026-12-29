@@ -27,6 +27,30 @@ Nexus v4.0.0 exposes a built-in **MCP (Model Context Protocol)** endpoint so you
 
 ---
 
+## Real-World Workflows & Case Studies
+
+Because Nexus exposes full ConPTY terminal control, file operations, and process management over a single MCP endpoint, any MCP-compatible client can treat your local machine—or an isolated VM—as an autonomous workstation.
+
+### 1. Voice-Driven Multi-Agent CLI Orchestration
+
+Instead of manually managing multiple terminal windows, Nexus lets a conversational AI act as a **supervisor agent** over local CLI coding tools:
+
+- **Voice Supervisor:** Connect ChatGPT (Live Mode) to Nexus via MCP to issue high-level engineering goals hands-free.
+- **Parallel Worker Spawning:** The supervisor uses Nexus's ConPTY terminal tools to launch and prompt multiple autonomous CLI workers simultaneously (e.g., orchestrating `antigravity` alongside 4–5 parallel `opencode` worker sessions).
+- **Automated Task Delegation:** Each terminal session runs independently on your machine while Nexus streams outputs back to the supervisor for review and follow-up commands.
+
+### 2. Sandboxed AI Workstation (Isolated VM Control)
+
+For complex, long-running, or experimental builds where full autonomy is needed without risking your host OS:
+
+- **Dedicated VM Pairing:** Install the Nexus Windows Companion inside a virtual machine and pair it as a separate device.
+- **Autonomous Execution:** Connect high-reasoning models (such as Gemini) to the VM's MCP endpoint so the AI can install dependencies, run test suites, debug builds, and manage files in a safe, isolated environment.
+
+### 3. Cross-Client IDE & Web Continuity
+
+- **Unified Tool Layer:** Because Nexus runs as a persistent background `.NET` service, your local environment isn't locked to a single editor. You can start scaffolding a project from a web client, inspect running processes from an IDE (such as VS Code / Codex or Cursor), and pick up the exact same terminal state across tools.
+- **Zero-Clipboard Prototyping:** Web interfaces and full-stack apps (including [kashifis.a.dev](https://a.dev)) can be scaffolded, built, and verified directly on disk without copying and pasting commands or code snippets between browser tabs and terminals.
+
 ## How It Works
 
 ```mermaid
