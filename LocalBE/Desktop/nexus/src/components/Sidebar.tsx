@@ -23,7 +23,7 @@ const Sidebar = ({ activeTab, onTabChange }: SidebarProps) => {
   const isConnected = useNexusStore((state) => state.isConnected);
   const isCloudConnected = useNexusStore((state) => state.isCloudConnected);
   const isServiceEnabled = useNexusStore((state) => state.isServiceEnabled);
-
+  const version = useNexusStore.getState().version;
   const statusDotClass = !isConnected
     ? "bg-rose-500"
     : !isServiceEnabled
@@ -54,7 +54,7 @@ const Sidebar = ({ activeTab, onTabChange }: SidebarProps) => {
           </div>
         </div>
         <span className="px-1.5 py-0.5 rounded-md bg-white/[0.05] border border-white/[0.07] text-[9px] font-mono text-zinc-400 shrink-0">
-          v3.1
+          {version}
         </span>
       </div>
 

@@ -16,6 +16,7 @@ interface NexusState {
   isPaired: boolean;
   isPendingUnpair: boolean;
   isAdmin: boolean;
+  version: string;
   fetchSettings: () => Promise<NexusSettings>;
   setSettings: (updatedSettings: NexusSettings) => Promise<void>;
   applyStatus: (status: NexusStatusPayload) => void;
@@ -37,6 +38,7 @@ export const useNexusStore = create<NexusState>((set, get) => ({
   isPaired: false,
   isPendingUnpair: false,
   isAdmin: false,
+  version: "v4.1.0",
 
   fetchSettings: async () =>
     (await window.nexusAPI?.getSettings()) as NexusSettings,

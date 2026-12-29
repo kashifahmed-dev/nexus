@@ -8,7 +8,7 @@ const StatusBar = () => {
   const isServiceEnabled = useNexusStore((state) => state.isServiceEnabled);
   const ipAddress = useNexusStore((state) => state.ipAddress);
   const isAdmin = useNexusStore((state) => state.isAdmin);
-  const version = "v3.1.0";
+  const version = useNexusStore.getState().version;
 
   return (
     <footer className="nx-statusbar flex items-center justify-between px-5 h-8 border-t border-white/6 bg-brand-surface/90 shrink-0 select-none">
