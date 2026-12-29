@@ -25,6 +25,7 @@ public static class CommandCenter
         ["terminal"] = HandleTerminalAsync,
         ["read_file"] = HandleReadFileAsync,
         ["write_file"] = HandleWriteFileAsync,
+        ["grep_search"] = HandleGrepSearchAsync,
     };
     //Return the string from json node
     private static string? ReadString(JsonNode? node) =>
@@ -397,6 +398,33 @@ public static class CommandCenter
             TerminalError = allSuccess ? "" : string.Join("; ", results.Where(r => !r.success).Select(r => $"{r.filePath}: {r.msg}")),
             IsSuccess = allSuccess,
             ExitCode = allSuccess ? 0 : 1
+        };
+    }
+    private static async Task<CommandResponse?> HandleGrepSearchAsync(JsonNode? cmdNode, string rawCmd)
+    {
+        var cmdObj = cmdNode as JsonObject;
+        var paramObj = cmdObj?["param"] as JsonObject ?? cmdObj;
+
+        string path = ReadString(paramObj?["path"]) ?? "";
+        string query = ReadString(paramObj?["query"]) ?? "";
+        bool isRegex = paramObj?["isRegex"] is JsonValue regexVal && regexVal.TryGetValue(out bool r) && r;
+        bool caseSensitive = paramObj?["caseSensitive"] is JsonValue caseVal && caseVal.TryGetValue(out bool c) && c;
+        int maxResults = paramObj?["maxResults"] is JsonValue maxVal && maxVal.TryGetValue(out int m) ? m : 50;
+        string[]? extensions = paramObj?["extensions"] is JsonArray arr
+            ? [.. arr.Select(ReadString).Where(s => !string.IsNullOrWhiteSpace(s)).Select(s => s!)]
+            : null;
+
+        var (success, output, count) = await FileService.GrepSearchAsync(
+            path, query, isRegex, caseSensitive, maxResults, extensions);
+
+        return new CommandResponse
+        {
+            Cmd = rawCmd,
+            Msg = success ? $"Found {count} match(es)" : output,
+            TerminalOutput = success ? output : "",
+            TerminalError = success ? "" : output,
+            IsSuccess = success,
+            ExitCode = success ? 0 : 1
         };
     }
 }
