@@ -1,9 +1,8 @@
-using System.Runtime.InteropServices;
 using Nexus.Agent.Services;
 using Nexus.Agent.Services.Websocket;
 using Nexus.Agent.Services.Websocket.Helpers;
 #if !DEBUG
-[DllImport("kernel32.dll")]
+[System.Runtime.InteropServices.DllImport("kernel32.dll")]
 static extern bool FreeConsole();
 FreeConsole(); // Run silently when packaged for production
 #endif
