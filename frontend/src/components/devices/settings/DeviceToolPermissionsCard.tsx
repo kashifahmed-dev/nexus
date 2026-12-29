@@ -1,6 +1,7 @@
 "use client";
 
-import { IconShield, IconTerminal2 } from "@tabler/icons-react";
+import { IconShield } from "@tabler/icons-react";
+import { getToolMetaByName } from "@/components/chat/UI/toolMeta";
 import { DEFAULT_TOOLS } from "./constants";
 
 interface DeviceToolPermissionsCardProps {
@@ -57,11 +58,9 @@ export default function DeviceToolPermissionsCard({
               }
             >
               <div className="flex min-w-0 items-center gap-3">
-                <IconTerminal2
-                  size={16}
-                  stroke={1.7}
-                  className="shrink-0 text-brand-glow/60"
-                />
+                <span className="shrink-0 text-brand-glow/60">
+                  {getToolMetaByName(tool.id === "tasks" ? "task_list" : tool.id).icon}
+                </span>
                 <div className="min-w-0">
                   <div className="flex flex-wrap items-center gap-x-2 gap-y-1">
                     <span className="text-xs font-semibold text-brand-glow">

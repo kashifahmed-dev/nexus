@@ -41,6 +41,30 @@ export const DEFAULT_TOOLS = [
     description: "List, inspect, send input, or kill running tasks",
     risk: "medium",
   },
+  {
+    id: "read_file",
+    label: "Read Files",
+    description: "Read text file contents with line-range pagination",
+    risk: "low",
+  },
+  {
+    id: "grep_search",
+    label: "Search Code",
+    description: "Search text or regex inside files and folders",
+    risk: "low",
+  },
+  {
+    id: "write_file",
+    label: "Write Files",
+    description: "Create, overwrite, or append to files on this PC",
+    risk: "high",
+  },
+  {
+    id: "edit_file",
+    label: "Edit Files",
+    description: "Apply exact atomic text replacements in existing files",
+    risk: "high",
+  },
 ] as const;
 
 export const buildAllowedToolsMap = (

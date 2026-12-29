@@ -18,7 +18,11 @@ export type BackendToolName =
   | "task_list"
   | "task_log"
   | "task_kill"
-  | "task_input";
+  | "task_input"
+  | "read_file"
+  | "write_file"
+  | "edit_file"
+  | "grep_search";
 
 export type ExecutionStep = {
   id: string;

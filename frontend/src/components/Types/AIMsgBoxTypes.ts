@@ -50,7 +50,11 @@ export type toolNames =
   | "task_list"
   | "task_log"
   | "task_input"
-  | "task_kill";
+  | "task_kill"
+  | "read_file"
+  | "write_file"
+  | "edit_file"
+  | "grep_search";
 export type WorkingOnDisplay =
   | ThinkingDataType
   | TerminalDataType
