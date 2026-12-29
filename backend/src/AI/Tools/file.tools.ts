@@ -124,15 +124,22 @@ export const read_file: ToolSchema = {
     "Reads a text file from the user's PC with line numbers and optional startLine/endLine pagination.",
   params:
     "{filePath: string, fileType?: string, startLine?: number, endLine?: number}",
-  example: '{ "filePath": "D:\\\\project\\\\app.ts", "startLine": 1, "endLine": 100 }',
+  example:
+    '{ "filePath": "D:\\\\project\\\\app.ts", "startLine": 1, "endLine": 100 }',
   showInUI: true,
   inputSchema: {
     type: "object",
     properties: {
       filePath: { type: "string", description: "Path to the file to read." },
       fileType: { type: "string", description: "Optional file type label." },
-      startLine: { type: "integer", description: "1-based start line (default 1)." },
-      endLine: { type: "integer", description: "1-based end line (default 200)." },
+      startLine: {
+        type: "integer",
+        description: "1-based start line (default 1).",
+      },
+      endLine: {
+        type: "integer",
+        description: "1-based end line (default 200).",
+      },
     },
     required: ["filePath"],
   },
@@ -209,4 +216,49 @@ export const edit_file: ToolSchema = {
     required: ["files"],
   },
   callFunc: (args: any, ctx?: ToolContext) => editFileCall(args, ctx),
+};
+
+const grepSearchCall = async (args: any, ctx?: ToolContext) => {
+  if (!ctx?.userId || !ctx?.deviceId) return OFFLINE_ERROR;
+  if (!args?.path || !args?.query) return "Error: path and query are required.";
+
+  const res = await WebSocketService.sendCmdRequest(ctx.userId, ctx.deviceId, {
+    action: "grep_search",
+    param: {
+      path: args.path,
+      query: args.query,
+      isRegex: Boolean(args.isRegex),
+      caseSensitive: Boolean(args.caseSensitive),
+      maxResults: args.maxResults ?? 50,
+      extensions: args.extensions,
+    },
+  });
+
+  if (res?.isSuccess === false) {
+    return res?.terminalError || res?.msg || "grep_search failed.";
+  }
+  return res?.terminalOutput || res?.msg || "No matches found.";
+};
+
+export const grep_search: ToolSchema = {
+  name: "grep_search",
+  description:
+    "Searches for text or regex inside a file or folder (skips node_modules, .git, bin, obj, dist, and binary files). Returns filePath:lineNumber | lineText.",
+  params:
+    "{path: string, query: string, isRegex?: boolean, caseSensitive?: boolean, maxResults?: number, extensions?: string[]}",
+  example: '{ "path": "D:\\\\project\\\\src", "query": "PORT", "extensions": [".ts"] }',
+  showInUI: true,
+  inputSchema: {
+    type: "object",
+    properties: {
+      path: { type: "string", description: "File or folder path to search." },
+      query: { type: "string", description: "Text or regex pattern to match." },
+      isRegex: { type: "boolean", default: false },
+      caseSensitive: { type: "boolean", default: false },
+      maxResults: { type: "integer", default: 50 },
+      extensions: { type: "array", items: { type: "string" } },
+    },
+    required: ["path", "query"],
+  },
+  callFunc: (args: any, ctx?: ToolContext) => grepSearchCall(args, ctx),
 };

@@ -9,7 +9,7 @@ import { task_list } from "./Tasks/task_list.tool.js";
 import { task_log } from "./Tasks/task_log.tool.js";
 import { task_kill } from "./Tasks/task_kill.tool.js";
 import { task_input } from "./Tasks/task_input.tool.js";
-import { read_file, write_file, edit_file } from "./file.tools.js";
+import { read_file, write_file, edit_file, grep_search } from "./file.tools.js";
 /**
  * All active tools registered in the system.
  */
@@ -27,6 +27,7 @@ export const allTools: Record<ToolName, ToolSchema> = {
   read_file,
   write_file,
   edit_file,
+  grep_search,
 };
 const TOOL_NAMES = Object.keys(allTools);
 export const ValidTools = new Set([

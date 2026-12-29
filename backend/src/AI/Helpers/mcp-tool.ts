@@ -483,6 +483,50 @@ export const MCPTOOLS: Record<string, McpToolDefinition> = {
         },
       }),
   },
+
+  grep_search: {
+    name: "grep_search",
+    description:
+      "Search for text or regex inside a file or folder on the target PC (skips node_modules, .git, bin, obj, dist, and binary files). Call list_devices first for deviceId. Returns { success, message, data: { terminalOutput, durationMs }, error }.",
+    inputSchema: z.object({
+      path: z.string().describe("File or folder path to search"),
+      query: z.string().describe("Text or regex pattern to match"),
+      isRegex: z
+        .boolean()
+        .optional()
+        .describe("Treat query as regex (default false)"),
+      caseSensitive: z
+        .boolean()
+        .optional()
+        .describe("Case-sensitive match (default false)"),
+      maxResults: z
+        .number()
+        .int()
+        .optional()
+        .describe("Max matches to return (default 50, max 200)"),
+      extensions: z
+        .array(z.string())
+        .optional()
+        .describe('Optional extension filter, e.g. [".ts", ".cs"]'),
+      deviceId: z.string().describe("Target device ID from list_devices"),
+    }),
+    handler: async (
+      {
+        path,
+        query,
+        isRegex = false,
+        caseSensitive = false,
+        maxResults = 50,
+        extensions,
+        deviceId,
+      },
+      { userId },
+    ) =>
+      runDeviceCmd(userId, deviceId, {
+        action: "grep_search",
+        param: { path, query, isRegex, caseSensitive, maxResults, extensions },
+      }),
+  },
 };
 
 export function registerMCPTools(server: McpServer, userId: string) {

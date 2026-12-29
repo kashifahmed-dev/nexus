@@ -5,7 +5,13 @@
 //   - the named pipe / WebSocket must be restricted to the current user and the paired account
 //   - every decision and every executed command gets logged with a request ID
 
-export type Risk = "read" | "change" | "external" | "execute" | "destructive" | "blocked";
+export type Risk =
+  | "read"
+  | "change"
+  | "external"
+  | "execute"
+  | "destructive"
+  | "blocked";
 
 export type GuardDecision = {
   risk: Risk;
@@ -61,7 +67,14 @@ const CHANGE: RegExp[] = [
   /\bwinget\s+install\b/i,
 ];
 
-const RISK_ORDER: Risk[] = ["read", "change", "external", "execute", "destructive", "blocked"];
+const RISK_ORDER: Risk[] = [
+  "read",
+  "change",
+  "external",
+  "execute",
+  "destructive",
+  "blocked",
+];
 
 const matchesAny = (patterns: RegExp[], text: string) =>
   patterns.some((p) => p.test(text));
@@ -106,7 +119,10 @@ export const classifyCommand = (command: string): GuardDecision => {
 
 // Tools other than run_command. Approval is required where the action can lose data,
 // reach a third party, or expose private content.
-export const toolApproval: Record<string, { risk: Risk; requiresApproval: boolean }> = {
+export const toolApproval: Record<
+  string,
+  { risk: Risk; requiresApproval: boolean }
+> = {
   search_app: { risk: "read", requiresApproval: false },
   search: { risk: "read", requiresApproval: false },
   launch_app: { risk: "change", requiresApproval: false },
@@ -122,6 +138,7 @@ export const toolApproval: Record<string, { risk: Risk; requiresApproval: boolea
   read_file: { risk: "read", requiresApproval: false },
   write_file: { risk: "change", requiresApproval: true },
   edit_file: { risk: "change", requiresApproval: true },
+  grep_search: { risk: "read", requiresApproval: false },
   task_list: { risk: "read", requiresApproval: false },
   task_log: { risk: "read", requiresApproval: false },
   task_kill: { risk: "change", requiresApproval: false },
@@ -135,7 +152,7 @@ const MAX_LINES = 80;
 const MAX_CHARS = 8000;
 const FILE_TOOL_MAX_LINES = 800;
 const FILE_TOOL_MAX_CHARS = 46080;
-const FILE_TOOLS = new Set(["read_file", "write_file", "edit_file"]);
+const FILE_TOOLS = new Set(["read_file", "write_file", "edit_file", "grep_search"]);
 
 export const formatToolResult = (
   toolName: string,
@@ -183,6 +200,7 @@ export const statusLabel = (toolName: string): string => {
     read_file: "Reading file",
     write_file: "Writing file",
     edit_file: "Editing file",
+    grep_search: "Searching code",
     task_list: "Checking active tasks",
     task_log: "Reading task logs",
     task_kill: "Terminating task",

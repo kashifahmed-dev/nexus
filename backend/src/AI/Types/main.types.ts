@@ -57,7 +57,8 @@ export type ToolName =
   | "task_input"
   | "read_file"
   | "write_file"
-  | "edit_file";
+  | "edit_file"
+  | "grep_search";
 
 export interface ToolContext {
   runId: string;
