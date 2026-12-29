@@ -7,7 +7,6 @@ using Nexus.Agent.Models;
 using Nexus.Agent.Services.Tools.Tasks;
 using Nexus.Agent.Services.Websocket;
 using Porta.Pty;
-using Vanara.PInvoke;
 
 public static class ExecuteServices
 {

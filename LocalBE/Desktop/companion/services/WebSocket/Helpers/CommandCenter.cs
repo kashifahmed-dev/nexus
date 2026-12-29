@@ -2,11 +2,11 @@
 using System.Text.Json;
 using System.Text.Json.Nodes;
 using System.Text.Json.Serialization;
+using System.Text.Encodings.Web;
 using Nexus.Agent.Models;
 using Nexus.Agent.Services.Tools;
 using Nexus.Agent.Services.Tools.Tasks;
 using Nexus.Agent.Services.Websocket;
-using Vanara.PInvoke;
 namespace Nexus.Agent.Services.Websocket.Helpers;
 
 public static class CommandCenter
@@ -336,6 +336,7 @@ public static class CommandCenter
     {
         PropertyNameCaseInsensitive = true,
         PropertyNamingPolicy = JsonNamingPolicy.CamelCase,
+        Encoder = JavaScriptEncoder.UnsafeRelaxedJsonEscaping,
         Converters = { new JsonStringEnumConverter() }
     };
     private static async Task<CommandResponse?> HandleReadFileAsync(JsonNode? cmdNode, string rawCmd)
@@ -364,38 +365,38 @@ public static class CommandCenter
     private static async Task<CommandResponse?> HandleWriteFileAsync(JsonNode? cmdNode, string rawCmd)
     {
         var cmdObj = cmdNode as JsonObject;
-    var paramObj = cmdObj?["param"] as JsonObject;
-    var filesNode = paramObj?["files"] ?? cmdObj?["files"];
+        var paramObj = cmdObj?["param"] as JsonObject;
+        var filesNode = paramObj?["files"] ?? cmdObj?["files"];
 
-    FileService.WriteFileRequest[]? files = filesNode is JsonArray
-        ? filesNode.Deserialize<FileService.WriteFileRequest[]>(_fileToolJsonOptions)
-        : null;
+        FileService.WriteFileRequest[]? files = filesNode is JsonArray
+            ? filesNode.Deserialize<FileService.WriteFileRequest[]>(_fileToolJsonOptions)
+            : null;
 
-    if (files == null || files.Length == 0)
-    {
+        if (files == null || files.Length == 0)
+        {
+            return new CommandResponse
+            {
+                Cmd = rawCmd,
+                Msg = "files array is required",
+                TerminalError = "files array is required",
+                IsSuccess = false,
+                ExitCode = 1
+            };
+        }
+
+        var results = await FileService.WriteFileContentAsync(files);
+        bool allSuccess = results.All(r => r.success);
+
         return new CommandResponse
         {
             Cmd = rawCmd,
-            Msg = "files array is required",
-            TerminalError = "files array is required",
-            IsSuccess = false,
-            ExitCode = 1
+            Msg = allSuccess
+                ? $"Processed {results.Count} file(s)"
+                : $"Completed with errors ({results.Count(r => r.success)}/{results.Count} succeeded)",
+            TerminalOutput = JsonSerializer.Serialize(results, _fileToolJsonOptions),
+            TerminalError = allSuccess ? "" : string.Join("; ", results.Where(r => !r.success).Select(r => $"{r.filePath}: {r.msg}")),
+            IsSuccess = allSuccess,
+            ExitCode = allSuccess ? 0 : 1
         };
-    }
-
-    var results = await FileService.WriteFileContentAsync(files);
-    bool allSuccess = results.All(r => r.success);
-
-    return new CommandResponse
-    {
-        Cmd = rawCmd,
-        Msg = allSuccess
-            ? $"Processed {results.Count} file(s)"
-            : $"Completed with errors ({results.Count(r => r.success)}/{results.Count} succeeded)",
-        TerminalOutput = JsonSerializer.Serialize(results, _fileToolJsonOptions),
-        TerminalError = allSuccess ? "" : string.Join("; ", results.Where(r => !r.success).Select(r => $"{r.filePath}: {r.msg}")),
-        IsSuccess = allSuccess,
-        ExitCode = allSuccess ? 0 : 1
-    };
     }
 }
