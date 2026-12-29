@@ -1,6 +1,36 @@
 import { GeneralToolType } from "@/components/Types/AIMsgBoxTypes";
 import { TerminalOutPut } from "./TerminalBox";
 
+const getBaseName = (filePath: string) =>
+  filePath.split(/[/\\]/).filter(Boolean).pop() || filePath;
+
+const formatDetailValue = (key: string, value: unknown): string => {
+  if (value === null || value === undefined) return String(value);
+
+  if (key === "files" && Array.isArray(value)) {
+    return value
+      .map((item) => {
+        if (typeof item !== "object" || item === null) return String(item);
+        const rec = item as Record<string, unknown>;
+        const name =
+          typeof rec.filePath === "string" ? getBaseName(rec.filePath) : "file";
+        if (typeof rec.mode === "string") return `${name} (${rec.mode})`;
+        if (Array.isArray(rec.edits)) {
+          const n = rec.edits.length;
+          return `${name} (${n} edit${n === 1 ? "" : "s"})`;
+        }
+        return name;
+      })
+      .join(", ");
+  }
+
+  if (typeof value === "object") {
+    return JSON.stringify(value);
+  }
+
+  return String(value);
+};
+
 const GeneralToolBox = ({ data }: { data: GeneralToolType }) => {
   const entries = data.details ? Object.entries(data.details) : [];
 
@@ -12,7 +42,7 @@ const GeneralToolBox = ({ data }: { data: GeneralToolType }) => {
             <div key={key} className="inline-flex min-w-0 max-w-full items-baseline gap-2">
               <dt className="shrink-0 text-[11px] text-brand-glow/50">{key}</dt>
               <dd className="min-w-0 break-all font-mono text-[11px] text-brand-glow/75">
-                {String(value)}
+                {formatDetailValue(key, value)}
               </dd>
             </div>
           ))}

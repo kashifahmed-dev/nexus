@@ -92,19 +92,61 @@ export const TerminalOutPut = ({
                       <div className="flex flex-col gap-0.5">
                         {Object.entries(item as Record<string, unknown>)
                           .filter(([, val]) => val !== undefined)
-                          .map(([key, val]) => (
-                            <div
-                              key={key}
-                              className="flex items-baseline gap-2 min-w-0"
-                            >
-                              <span className="shrink-0 text-brand-glow/50">
-                                {key}:
-                              </span>
-                              <span className="break-all text-brand-glow/90">
-                                {formatValue(val)}
-                              </span>
-                            </div>
-                          ))}
+                          .map(([key, val]) => {
+                            const isDiffBlock =
+                              key === "diff" &&
+                              typeof val === "string" &&
+                              val.includes("\n");
+
+                            if (isDiffBlock) {
+                              return (
+                                <div key={key} className="mt-1 min-w-0">
+                                  <span className="text-brand-glow/50">
+                                    {key}:
+                                  </span>
+                                  <pre className="mt-1 overflow-x-auto rounded bg-brand-glow/[0.03] px-2 py-1.5 font-mono text-[11px] leading-relaxed">
+                                    {val
+                                      .replace(/\r\n/g, "\n")
+                                      .split("\n")
+                                      .map((line, idx) => {
+                                        const colorClass =
+                                          line.startsWith("+++") ||
+                                          line.startsWith("---")
+                                            ? "text-brand-glow/45"
+                                            : line.startsWith("+")
+                                              ? "text-status-online/90"
+                                              : line.startsWith("-")
+                                                ? "text-status-offline/90"
+                                                : "text-brand-glow/70";
+                                        return (
+                                          <div
+                                            key={idx}
+                                            className={`whitespace-pre ${colorClass}`}
+                                          >
+                                            {line || " "}
+                                          </div>
+                                        );
+                                      })}
+                                  </pre>
+                                </div>
+                              );
+                            }
+
+                            const formatted = formatValue(val);
+                            return (
+                              <div
+                                key={key}
+                                className="flex items-baseline gap-2 min-w-0"
+                              >
+                                <span className="shrink-0 text-brand-glow/50">
+                                  {key}:
+                                </span>
+                                <span className="break-all whitespace-pre-wrap text-brand-glow/90">
+                                  {formatted}
+                                </span>
+                              </div>
+                            );
+                          })}
                       </div>
                     ) : (
                       <span className="break-all text-brand-glow/90">

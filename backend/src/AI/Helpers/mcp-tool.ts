@@ -389,6 +389,100 @@ export const MCPTOOLS: Record<string, McpToolDefinition> = {
         `Killed task '${taskId}'.`,
       ),
   },
+
+  read_file: {
+    name: "read_file",
+    description:
+      "Read a text file from the target PC with line numbers and optional startLine/endLine pagination. Call list_devices first for deviceId. Returns { success, message, data: { terminalOutput, durationMs }, error }.",
+    inputSchema: z.object({
+      filePath: z.string().describe("Absolute path to the file to read"),
+      fileType: z.string().optional().describe("Optional file type label"),
+      startLine: z
+        .number()
+        .int()
+        .optional()
+        .describe("1-based start line (default 1)"),
+      endLine: z
+        .number()
+        .int()
+        .optional()
+        .describe("1-based end line (default 200)"),
+      deviceId: z.string().describe("Target device ID from list_devices"),
+    }),
+    handler: async (
+      { filePath, fileType, startLine = 1, endLine = 200, deviceId },
+      { userId },
+    ) =>
+      runDeviceCmd(userId, deviceId, {
+        action: "read_file",
+        param: { filePath, fileType, startLine, endLine },
+      }),
+  },
+
+  write_file: {
+    name: "write_file",
+    description:
+      "Create new files, overwrite existing files, or append content on the target PC. Supports batching multiple files in one call. Prefer edit_file for targeted edits. Call list_devices first for deviceId. Returns { success, message, data: { terminalOutput, durationMs }, error }.",
+    inputSchema: z.object({
+      files: z
+        .array(
+          z.object({
+            filePath: z.string(),
+            mode: z.enum(["Create", "Overwrite", "Append"]),
+            content: z.string(),
+          }),
+        )
+        .min(1)
+        .describe("One or more files to create, overwrite, or append to"),
+      deviceId: z.string().describe("Target device ID from list_devices"),
+    }),
+    handler: async ({ files, deviceId }, { userId }) =>
+      runDeviceCmd(userId, deviceId, {
+        action: "write_file",
+        param: { files },
+      }),
+  },
+
+  edit_file: {
+    name: "edit_file",
+    description:
+      "Apply exact, atomic text replacements to one or more existing files on the target PC. All edits in a file are validated against original contents before writing; if any edit fails or overlaps, nothing is written. Call list_devices first for deviceId. Returns { success, message, data: { terminalOutput, durationMs }, error }.",
+    inputSchema: z.object({
+      files: z
+        .array(
+          z.object({
+            filePath: z.string(),
+            edits: z
+              .array(
+                z.object({
+                  targetString: z.string(),
+                  replaceString: z.string(),
+                  replaceAll: z.boolean().optional(),
+                }),
+              )
+              .min(1),
+          }),
+        )
+        .min(1)
+        .describe("One or more existing files to edit atomically"),
+      deviceId: z.string().describe("Target device ID from list_devices"),
+    }),
+    handler: async ({ files, deviceId }, { userId }) =>
+      runDeviceCmd(userId, deviceId, {
+        action: "write_file",
+        param: {
+          files: files.map((f: any) => ({
+            filePath: f.filePath,
+            mode: "Replace",
+            edits: f.edits.map((e: any) => ({
+              targetString: e.targetString,
+              replaceString: e.replaceString,
+              replaceAll: Boolean(e.replaceAll),
+            })),
+          })),
+        },
+      }),
+  },
 };
 
 export function registerMCPTools(server: McpServer, userId: string) {

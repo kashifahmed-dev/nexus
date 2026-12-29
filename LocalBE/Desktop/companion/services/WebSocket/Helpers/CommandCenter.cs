@@ -1,7 +1,9 @@
 // ALl the Comamnd or incoming payload type goes in this file ...
 using System.Text.Json;
 using System.Text.Json.Nodes;
+using System.Text.Json.Serialization;
 using Nexus.Agent.Models;
+using Nexus.Agent.Services.Tools;
 using Nexus.Agent.Services.Tools.Tasks;
 using Nexus.Agent.Services.Websocket;
 using Vanara.PInvoke;
@@ -21,6 +23,8 @@ public static class CommandCenter
         ["search_app"] = HandleSearchAppAsync,
         ["search"] = HandleSearchAsync,
         ["terminal"] = HandleTerminalAsync,
+        ["read_file"] = HandleReadFileAsync,
+        ["write_file"] = HandleWriteFileAsync,
     };
     //Return the string from json node
     private static string? ReadString(JsonNode? node) =>
@@ -321,5 +325,77 @@ public static class CommandCenter
             return new CommandResponse { Cmd = rawCmd, Msg = "Command is required", TerminalError = "Command is required", IsSuccess = false, ExitCode = 1 };
 
         return await ExecuteServices.RunAsync(cmdDto);
+    }
+    private enum FileOptions
+    {
+        Read,
+        Write,
+        Edit
+    }
+    private static readonly JsonSerializerOptions _fileToolJsonOptions = new()
+    {
+        PropertyNameCaseInsensitive = true,
+        PropertyNamingPolicy = JsonNamingPolicy.CamelCase,
+        Converters = { new JsonStringEnumConverter() }
+    };
+    private static async Task<CommandResponse?> HandleReadFileAsync(JsonNode? cmdNode, string rawCmd)
+    {
+        var cmdObj = cmdNode as JsonObject;
+        var paramObj = cmdObj?["param"] as JsonObject ?? cmdObj;
+
+        string filePath = ReadString(paramObj?["filePath"]) ?? ReadString(paramObj?["path"]) ?? "";
+        string? fileType = ReadString(paramObj?["fileType"]);
+        int startLine = paramObj?["startLine"]?.GetValue<int>() ?? 1;
+        int endLine = paramObj?["endLine"]?.GetValue<int>() ?? 200;
+
+        string result = await FileService.ReadFileAsync(filePath, fileType, startLine, endLine);
+        bool isError = result.StartsWith("Error:", StringComparison.Ordinal);
+
+        return new CommandResponse
+        {
+            Cmd = rawCmd,
+            Msg = isError ? result : $"Read {filePath}",
+            TerminalOutput = isError ? "" : result,
+            TerminalError = isError ? result : "",
+            IsSuccess = !isError,
+            ExitCode = isError ? 1 : 0
+        };
+    }
+    private static async Task<CommandResponse?> HandleWriteFileAsync(JsonNode? cmdNode, string rawCmd)
+    {
+        var cmdObj = cmdNode as JsonObject;
+    var paramObj = cmdObj?["param"] as JsonObject;
+    var filesNode = paramObj?["files"] ?? cmdObj?["files"];
+
+    FileService.WriteFileRequest[]? files = filesNode is JsonArray
+        ? filesNode.Deserialize<FileService.WriteFileRequest[]>(_fileToolJsonOptions)
+        : null;
+
+    if (files == null || files.Length == 0)
+    {
+        return new CommandResponse
+        {
+            Cmd = rawCmd,
+            Msg = "files array is required",
+            TerminalError = "files array is required",
+            IsSuccess = false,
+            ExitCode = 1
+        };
+    }
+
+    var results = await FileService.WriteFileContentAsync(files);
+    bool allSuccess = results.All(r => r.success);
+
+    return new CommandResponse
+    {
+        Cmd = rawCmd,
+        Msg = allSuccess
+            ? $"Processed {results.Count} file(s)"
+            : $"Completed with errors ({results.Count(r => r.success)}/{results.Count} succeeded)",
+        TerminalOutput = JsonSerializer.Serialize(results, _fileToolJsonOptions),
+        TerminalError = allSuccess ? "" : string.Join("; ", results.Where(r => !r.success).Select(r => $"{r.filePath}: {r.msg}")),
+        IsSuccess = allSuccess,
+        ExitCode = allSuccess ? 0 : 1
+    };
     }
 }

@@ -54,7 +54,10 @@ export type ToolName =
   | "task_list"
   | "task_log"
   | "task_kill"
-  | "task_input";
+  | "task_input"
+  | "read_file"
+  | "write_file"
+  | "edit_file";
 
 export interface ToolContext {
   runId: string;

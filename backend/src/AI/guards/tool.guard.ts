@@ -119,6 +119,9 @@ export const toolApproval: Record<string, { risk: Risk; requiresApproval: boolea
   capture_screen: { risk: "read", requiresApproval: false },
   display_content: { risk: "read", requiresApproval: false },
   system_info: { risk: "read", requiresApproval: false },
+  read_file: { risk: "read", requiresApproval: false },
+  write_file: { risk: "change", requiresApproval: true },
+  edit_file: { risk: "change", requiresApproval: true },
   task_list: { risk: "read", requiresApproval: false },
   task_log: { risk: "read", requiresApproval: false },
   task_kill: { risk: "change", requiresApproval: false },
@@ -130,22 +133,32 @@ export const toolApproval: Record<string, { risk: Risk; requiresApproval: boolea
 // and stripped of anything that could close the wrapper early.
 const MAX_LINES = 80;
 const MAX_CHARS = 8000;
+const FILE_TOOL_MAX_LINES = 800;
+const FILE_TOOL_MAX_CHARS = 46080;
+const FILE_TOOLS = new Set(["read_file", "write_file", "edit_file"]);
 
 export const formatToolResult = (
   toolName: string,
   status: "ok" | "error" | "denied_by_user" | "blocked" | "timeout",
   body: string,
 ): string => {
-  
+  const isFileTool = FILE_TOOLS.has(toolName);
+  const maxLines = isFileTool ? FILE_TOOL_MAX_LINES : MAX_LINES;
+  const maxChars = isFileTool ? FILE_TOOL_MAX_CHARS : MAX_CHARS;
+
   const lines = (body || "").replace(/\r/g, "").split("\n");
 
-  let text = lines.slice(-MAX_LINES).join("\n");
+  let text = isFileTool
+    ? lines.slice(0, maxLines).join("\n")
+    : lines.slice(-maxLines).join("\n");
 
-  if (text.length > MAX_CHARS) text = text.slice(-MAX_CHARS);
+  if (text.length > maxChars) {
+    text = isFileTool ? text.slice(0, maxChars) : text.slice(-maxChars);
+  }
 
   text = text.replace(/<\/?tool_result[^>]*>/gi, "[tag removed]");
 
-  const truncated = lines.length > MAX_LINES || (body || "").length > MAX_CHARS;
+  const truncated = lines.length > maxLines || (body || "").length > maxChars;
 
   return `<tool_result name="${toolName}" status="${status}"${truncated ? ' truncated="true"' : ""}>\n${text}\n</tool_result>`;
 };
@@ -167,6 +180,9 @@ export const statusLabel = (toolName: string): string => {
     capture_screen: "Looking at screen",
     display_content: "Analyzing screen",
     system_info: "Reading system info",
+    read_file: "Reading file",
+    write_file: "Writing file",
+    edit_file: "Editing file",
     task_list: "Checking active tasks",
     task_log: "Reading task logs",
     task_kill: "Terminating task",
