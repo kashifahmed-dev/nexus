@@ -281,12 +281,34 @@ export class WebSocketService {
         return reject(new Error("Invalid command payload, ERROR: INVALID CMD"));
       }
 
-      const action = String(cmd?.action || "");
-      const permKey = action.startsWith("task_") ? "tasks" : action;
-      if (permKey && selected_device.disabledTools?.includes(permKey)) {
+      const action = String(parsedCmd?.action || "");
+      const permKeys: string[] = [];
+      if (action.startsWith("task_")) {
+        permKeys.push("tasks");
+      } else if (action === "write_file") {
+        const files = parsedCmd?.param?.files ?? parsedCmd?.files;
+        if (Array.isArray(files) && files.length > 0) {
+          const hasReplace = files.some(
+            (f: any) => String(f?.mode || "").toLowerCase() === "replace",
+          );
+          const hasWrite = files.some(
+            (f: any) => String(f?.mode || "").toLowerCase() !== "replace",
+          );
+          if (hasReplace) permKeys.push("edit_file");
+          if (hasWrite) permKeys.push("write_file");
+        } else {
+          permKeys.push("write_file");
+        }
+      } else if (action) {
+        permKeys.push(action);
+      }
+      const blockedPerm = permKeys.find((k) =>
+        selected_device.disabledTools?.includes(k),
+      );
+      if (blockedPerm) {
         return reject(
           new Error(
-            `Tool '${permKey}' is disabled on this device (${selectedDeviceId}), ERROR: TOOL DISABLED`,
+            `Tool '${blockedPerm}' is disabled on this device (${selectedDeviceId}), ERROR: TOOL DISABLED`,
           ),
         );
       }
