@@ -13,7 +13,7 @@ public enum SearchType
 public record SearchResults(string Name, string Path, string Type);
 public static class SearchServices
 {
-    private static readonly HashSet<string> IgnoredDirs = new(StringComparer.OrdinalIgnoreCase)
+    internal static readonly HashSet<string> IgnoredDirs = new(StringComparer.OrdinalIgnoreCase)
     {
         "$recycle.bin",
         "system volume information",
@@ -25,7 +25,13 @@ public static class SearchServices
         "program files",
         "program files (x86)",
         "programdata",
-        "perflogs"
+        "perflogs",
+        "bin",
+        "obj",
+        "dist",
+        ".next",
+        "build",
+        "__pycache__"
     };
     private static readonly HashSet<string> AppTargetPaths = new(StringComparer.OrdinalIgnoreCase)
     {

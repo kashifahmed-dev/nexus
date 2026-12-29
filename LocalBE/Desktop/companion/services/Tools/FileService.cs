@@ -4,6 +4,7 @@ using System.IO;
 using System.Linq;
 using System.Runtime.CompilerServices;
 using System.Text;
+using System.Text.RegularExpressions;
 using System.Threading;
 using System.Threading.Tasks;
 using Internal;
@@ -16,6 +17,20 @@ namespace Nexus.Agent.Services.Tools;
 
 public static class FileService
 {
+
+
+    private static readonly HashSet<string> _binaryExtensions = new(StringComparer.OrdinalIgnoreCase)
+    {
+        ".png", ".jpg", ".jpeg", ".gif", ".webp", ".bmp", ".ico", ".svgz",
+        ".mp4", ".mkv", ".avi", ".mov", ".webm",
+        ".mp3", ".wav", ".ogg", ".flac", ".aac", ".m4a",
+        ".exe", ".dll", ".pdb", ".so", ".dylib",
+        ".zip", ".tar", ".gz", ".7z", ".rar", ".asar", ".pak",
+        ".pdf", ".docx", ".xlsx", ".pptx", ".woff", ".woff2", ".ttf", ".otf",
+        ".sqlite", ".db", ".bin"
+    };
+    public sealed record GrepMatch(string FilePath, int LineNumber, string Line);
+    
     public static async Task<string> ReadFileAsync(
         string filePath,
         string? fileType = null,
@@ -29,7 +44,9 @@ public static class FileService
 
         if (!File.Exists(filePath))
             return $"Error: File not found at '{filePath}'.";
-
+        string ext = Path.GetExtension(filePath);
+        if (_binaryExtensions.Contains(ext))
+            return $"Error: Unsupported file type '{filePath}' ({ext}).";
         if (startLine < 1)
             startLine = 1;
 
@@ -373,4 +390,127 @@ public static class FileService
 
         return FormatDiffLines(filePath, entries);
     }
+
+    public static async Task<(bool Success, string Output, int Count)> GrepSearchAsync(
+        string path,
+        string query,
+        bool isRegex = false,
+        bool caseSensitive = false,
+        int maxResults = 50,
+        string[]? extensions = null,
+        CancellationToken cancellationToken = default)
+    {
+        if (string.IsNullOrWhiteSpace(path))
+            return (false, "Error: path is empty.", 0);
+        if (string.IsNullOrWhiteSpace(query))
+            return (false, "Error: query is empty.", 0);
+        if (!File.Exists(path) && !Directory.Exists(path))
+            return (false, $"Error: path not found at '{path}'.", 0);
+
+        maxResults = Math.Clamp(maxResults, 1, 200);
+        Regex? regex = null;
+        if (isRegex)
+        {
+            var opts = caseSensitive ? RegexOptions.None : RegexOptions.IgnoreCase;
+            try { regex = new Regex(query, opts, TimeSpan.FromMilliseconds(250)); }
+            catch (Exception ex) { return (false, $"Error: invalid regex '{query}': {ex.Message}", 0); }
+        }
+
+        var extSet = extensions is { Length: > 0 }
+            ? new HashSet<string>(
+                extensions
+                    .Where(e => !string.IsNullOrWhiteSpace(e))
+                    .Select(e => e.StartsWith('.') ? e : "." + e),
+                StringComparer.OrdinalIgnoreCase)
+            : null;
+
+        var matches = new List<GrepMatch>();
+        var comparison = caseSensitive ? StringComparison.Ordinal : StringComparison.OrdinalIgnoreCase;
+
+        foreach (string file in EnumerateSearchFiles(path, extSet))
+        {
+            cancellationToken.ThrowIfCancellationRequested();
+            if (matches.Count >= maxResults) break;
+
+            try
+            {
+                int lineNo = 0;
+                await foreach (var line in File.ReadLinesAsync(file, cancellationToken))
+                {
+                    lineNo++;
+                    bool hit = regex != null
+                        ? regex.IsMatch(line)
+                        : line.Contains(query, comparison);
+
+                    if (!hit) continue;
+
+                    string trimmed = line.Length > 240 ? line[..240] + "..." : line;
+                    matches.Add(new GrepMatch(file, lineNo, trimmed));
+
+                    if (matches.Count >= maxResults) break;
+                }
+            }
+            catch (OperationCanceledException)
+            {
+                throw;
+            }
+            catch
+            {
+                // Skip unreadable, locked, or binary files / regex timeouts
+            }
+        }
+
+        if (matches.Count == 0)
+            return (true, $"No matches found for '{query}'.", 0);
+
+        var sb = new StringBuilder();
+        foreach (var m in matches)
+            sb.AppendLine($"{m.FilePath}:{m.LineNumber} | {m.Line}");
+
+        if (matches.Count >= maxResults)
+            sb.AppendLine($"... (stopped at {maxResults} matches; narrow path or query)");
+
+        return (true, sb.ToString(), matches.Count);
+    }
+
+    private static IEnumerable<string> EnumerateSearchFiles(string path, HashSet<string>? extSet)
+    {
+        if (File.Exists(path))
+        {
+            if (!_binaryExtensions.Contains(Path.GetExtension(path)))
+                yield return path;
+            yield break;
+        }
+
+        var stack = new Stack<string>();
+        stack.Push(path);
+
+        while (stack.Count > 0)
+        {
+            string dir = stack.Pop();
+            string[] subDirs;
+            try { subDirs = Directory.GetDirectories(dir); }
+            catch { continue; }
+
+            foreach (string sub in subDirs)
+            {
+                string dirName = Path.GetFileName(sub);
+                if (!string.IsNullOrEmpty(dirName) && !SearchServices.IgnoredDirs.Contains(dirName))
+                    stack.Push(sub);
+            }
+
+            string[] files;
+            try { files = Directory.GetFiles(dir); }
+            catch { continue; }
+
+            foreach (string f in files)
+            {
+                string fExt = Path.GetExtension(f);
+                if (_binaryExtensions.Contains(fExt)) continue;
+                if (extSet != null && !extSet.Contains(fExt)) continue;
+                yield return f;
+            }
+        }
+    }
+
 }
