@@ -1,6 +1,7 @@
 import { useDeviceStore } from "@/store/device.store";
 import { Device } from "@/store/types/deviceStore.types";
 import { IconLock, IconLockOpen } from "@tabler/icons-react";
+import { formatUnlockRemaining } from "@/utils/formatUnlockRemaining";
 import { useRouter } from "next/navigation";
 import { useState } from "react";
 
@@ -124,7 +125,12 @@ function DeviceCard({ device }: { device: Device }) {
                 device.isUnlocked ? "text-status-online" : "text-status-offline"
               }`}
             >
-              {device.isUnlocked ? "Unlocked" : "Locked"}
+              {device.isUnlocked
+                ? (() => {
+                    const rem = formatUnlockRemaining(device.unlockedUntil);
+                    return rem ? `Unlocked · ${rem}` : "Unlocked";
+                  })()
+                : "Locked"}
             </span>
           )}
         </div>
@@ -175,7 +181,7 @@ function DeviceCard({ device }: { device: Device }) {
               ) : (
                 <IconLock size={15} stroke={1.8} />
               )}
-              {!device.isUnlocked ? "Unlock Device" : "Locked Device"}
+              {!device.isUnlocked ? "Unlock Device" : "Lock Device"}
             </button>
           )}
 

@@ -9,6 +9,7 @@ import {
   IconSettings,
 } from "@tabler/icons-react";
 import type { Device } from "@/store/types/deviceStore.types";
+import { formatUnlockRemaining } from "@/utils/formatUnlockRemaining";
 
 interface Props {
   devices: Device[];
@@ -112,7 +113,10 @@ function DeviceRow({
             locked
               ? "Unlock device"
               : d.hasPin
-                ? "Device unlocked"
+                ? (() => {
+                    const rem = formatUnlockRemaining(d.unlockedUntil);
+                    return rem ? `Device unlocked · ${rem}` : "Device unlocked";
+                  })()
                 : "No device PIN"
           }
           aria-label={`Lock status for ${name}`}

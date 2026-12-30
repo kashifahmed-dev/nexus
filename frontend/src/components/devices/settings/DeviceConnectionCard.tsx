@@ -2,6 +2,7 @@
 
 import { IconCheck, IconCopy } from "@tabler/icons-react";
 import type { Device } from "@/store/types/deviceStore.types";
+import { formatUnlockRemaining } from "@/utils/formatUnlockRemaining";
 
 interface DeviceConnectionCardProps {
   device: Device;
@@ -54,7 +55,12 @@ export default function DeviceConnectionCard({
         <div className="rounded-xl border border-brand-border/40 bg-brand-card p-3.5">
           <span className="text-brand-glow/65">Sudo Session</span>
           <p className="mt-1.5 text-brand-glow/90">
-            {device.isUnlocked ? "Active" : "Locked"}
+            {device.isUnlocked
+              ? (() => {
+                  const rem = formatUnlockRemaining(device.unlockedUntil);
+                  return rem ? `Active · ${rem}` : "Active";
+                })()
+              : "Locked"}
           </p>
         </div>
 
