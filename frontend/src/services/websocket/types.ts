@@ -36,6 +36,13 @@ export type WSInboundEvent =
         isUnlocked?: boolean;
         unlockedUntil?: number | null;
       };
+      sudo_state?: {
+        deviceId: string;
+        isUnlocked: boolean;
+        remainingSeconds: number;
+        expiresAt: number | null;
+      } | null;
+      disabledTools?: string[];
       online: boolean;
       status?: DeviceConnectionStatus;
     }

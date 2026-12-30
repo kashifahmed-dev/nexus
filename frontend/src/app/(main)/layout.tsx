@@ -179,11 +179,19 @@ function MainSuspenseWrapper({ children }: { children: React.ReactNode }) {
         useDeviceStore.getState().syncDeviceList(payload.devices);
       });
       const offStatus = wsService.on("device_status", (payload) => {
-        useDeviceStore.getState().updateDeviceStatus(payload.device.id, {
+        const patch: Record<string, unknown> = {
           ...payload.device,
           online: payload.online,
           status: payload.status ?? (payload.online ? "online" : "offline"),
-        });
+        };
+        if (payload.sudo_state) {
+          patch.isUnlocked = payload.sudo_state.isUnlocked;
+          patch.unlockedUntil = payload.sudo_state.expiresAt;
+        }
+        if (Array.isArray(payload.disabledTools)) {
+          patch.disabledTools = payload.disabledTools;
+        }
+        useDeviceStore.getState().updateDeviceStatus(payload.device.id, patch);
       });
 
       const offUnpaired = wsService.on("device_removed", (payload) => {
