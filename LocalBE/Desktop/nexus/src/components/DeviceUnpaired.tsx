@@ -124,39 +124,31 @@ const DeviceUnpaired = () => {
   };
 
   return (
-    <div className="nx-page flex flex-col w-full max-w-xl mx-auto select-none">
-      {/* ── Section Header ── */}
-      <div className="mb-5">
-        <h1 className="text-base font-semibold text-brand-glow tracking-tight">
-          Pair Machine
+    <div className="nx-page flex flex-col justify-center flex-1 w-full max-w-[560px] mx-auto py-4 select-none">
+      {/* ── Bold Minimal Hero Header ── */}
+      <div className="mb-7">
+        <h1 className="text-[34px] leading-[1.1] font-bold tracking-tight text-white">
+          Connect this PC.
         </h1>
-        <p className="text-xs text-brand/60 mt-0.5">
-          Enter the 6-digit code shown on your Nexus Web Dashboard
+        <p className="text-[14px] text-zinc-400 mt-2.5">
+          Enter the 6-digit pairing code shown on your Nexus web dashboard.
         </p>
       </div>
 
-      {/* ── Primary Glass Card ── */}
-      <div
-        className="rounded-2xl bg-brand-surface/80 border border-brand-border
-          shadow-[inset_0_1px_0_rgba(255,255,255,0.05),0_16px_40px_rgba(0,0,0,0.55)]
-          backdrop-blur-xl p-5 space-y-5"
-      >
+      {/* ── Primary Matte Card ── */}
+      <div className="rounded-2xl bg-[#18181b] border border-white/[0.08] p-6 space-y-6">
         {/* Device Header Row */}
         <div className="flex items-center justify-between gap-3">
           <div className="flex items-center gap-3.5 min-w-0">
-            <div
-              className="w-11 h-11 rounded-xl bg-brand-card border border-brand-border
-                flex items-center justify-center shrink-0
-                shadow-[inset_0_1px_0_rgba(255,255,255,0.06)]"
-            >
-              <Laptop className="w-5 h-5 text-brand-glow shrink-0" />
+            <div className="w-10 h-10 rounded-xl bg-white/[0.05] border border-white/[0.07] flex items-center justify-center shrink-0">
+              <Laptop className="w-5 h-5 text-zinc-300 shrink-0" />
             </div>
 
             <div className="flex flex-col min-w-0">
-              <p className="text-sm font-semibold text-brand-glow truncate">
+              <p className="text-[15px] font-semibold text-white truncate">
                 {deviceName || "Nexus Desktop"}
               </p>
-              <p className="text-[11px] font-mono text-brand/60 truncate">
+              <p className="text-xs text-zinc-500 truncate mt-0.5">
                 {!isConnected
                   ? "Starting background companion agent..."
                   : !isCloudConnected
@@ -172,47 +164,41 @@ const DeviceUnpaired = () => {
               disabled={isStartingAgent}
               onClick={() => void startAgent()}
               title="Start background companion agent"
-              className="flex items-center gap-1.5 px-2.5 py-1 rounded-full text-[11px] font-semibold tracking-wide
-                bg-status-offline/10 border border-status-offline/30 text-status-offline hover:bg-status-offline/20
+              className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full text-[11px] font-medium
+                bg-rose-500/10 border border-rose-500/20 text-rose-400 hover:bg-rose-500/20
                 shrink-0 cursor-pointer transition-colors disabled:opacity-50 disabled:cursor-not-allowed"
             >
               {isStartingAgent ? (
                 <>
                   <Loader2 className="w-3 h-3 animate-spin shrink-0" />
-                  STARTING...
+                  Starting...
                 </>
               ) : (
                 <>
                   <Play className="w-3 h-3 shrink-0" />
-                  START AGENT
+                  Start Agent
                 </>
               )}
             </button>
           ) : !isCloudConnected ? (
-            <span
-              className="flex items-center gap-1.5 px-2.5 py-1 rounded-full text-[11px] font-semibold tracking-wide
-                bg-status-sudo/10 border border-status-sudo/30 text-status-sudo shrink-0"
-            >
+            <span className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full text-[11px] font-medium bg-amber-500/10 border border-amber-500/20 text-amber-300 shrink-0">
               <Loader2 className="w-3 h-3 animate-spin shrink-0" />
-              CONNECTING
+              Connecting
             </span>
           ) : (
-            <span
-              className="flex items-center gap-1.5 px-2.5 py-1 rounded-full text-[11px] font-semibold tracking-wide
-                bg-status-sudo/10 border border-status-sudo/30 text-status-sudo shrink-0"
-            >
-              <span className="w-1.5 h-1.5 rounded-full bg-status-sudo animate-pulse shrink-0" />
-              UNPAIRED
+            <span className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full text-[11px] font-medium bg-white/[0.05] border border-white/[0.08] text-zinc-300 shrink-0">
+              <span className="w-1.5 h-1.5 rounded-full bg-amber-400 shrink-0" />
+              Unpaired
             </span>
           )}
         </div>
 
-        <div className="border-t border-brand-border/80" />
+        <div className="border-t border-white/[0.06]" />
 
         {/* ── 6-Box Code Input Form ── */}
-        <form onSubmit={handlePair} className="flex flex-col gap-3.5">
+        <form onSubmit={handlePair} className="flex flex-col gap-4">
           <div
-            className="grid grid-cols-6 gap-2 sm:gap-2.5"
+            className="grid grid-cols-6 gap-2.5"
             aria-label="6-digit pairing code"
           >
             {digits.map((digit, idx) => (
@@ -233,48 +219,47 @@ const DeviceUnpaired = () => {
                 onPaste={(e) => handlePaste(idx, e)}
                 onFocus={(e) => e.currentTarget.select()}
                 aria-label={`Pairing code character ${idx + 1}`}
-                className="w-full h-13 sm:h-14 bg-brand-base border border-brand-border rounded-xl
-                  text-center text-xl sm:text-2xl font-mono font-bold text-brand-glow uppercase
-                  outline-none focus:border-brand focus:bg-brand-card focus:ring-4 focus:ring-brand/15
-                  transition-all disabled:opacity-50"
+                className="w-full h-14 bg-[#111113] border border-white/[0.08] rounded-xl
+                  text-center text-2xl font-mono font-bold text-white uppercase
+                  outline-none focus:border-white/30 focus:bg-[#141417]
+                  transition-colors disabled:opacity-40"
               />
             ))}
           </div>
 
           {error && (
-            <div className="flex items-center gap-2 px-3 py-2 rounded-xl bg-status-offline/10 border border-status-offline/25 text-xs text-status-offline">
-              <AlertCircle className="w-4 h-4 shrink-0 text-status-offline" />
+            <div className="flex items-center gap-2 px-3.5 py-2.5 rounded-xl bg-rose-500/10 border border-rose-500/25 text-xs text-rose-300">
+              <AlertCircle className="w-4 h-4 shrink-0 text-rose-400" />
               <span>{error}</span>
             </div>
           )}
 
-          <div className="flex flex-col sm:flex-row items-stretch sm:items-center gap-2.5">
+          <div className="flex items-center gap-2.5 pt-1">
             <button
               type="submit"
               disabled={!canPair}
-              className="flex-1 flex items-center justify-center gap-2 h-10 px-4 rounded-xl
-      bg-brand hover:bg-brand-hover active:bg-brand-glow text-brand-base font-semibold text-sm transition-colors
-      border border-transparent shadow-sm
-      disabled:opacity-40 disabled:cursor-not-allowed cursor-pointer"
+              className="flex-1 inline-flex items-center justify-center gap-2 h-10 px-4 rounded-xl
+                bg-white hover:bg-zinc-200 text-[#111113] font-semibold text-sm transition-colors
+                disabled:opacity-35 disabled:cursor-not-allowed cursor-pointer"
             >
               {isSubmitting ? (
                 <>
                   <Loader2 className="w-4 h-4 animate-spin shrink-0" />
-                  <span>Linking Machine...</span>
+                  <span>Linking...</span>
                 </>
               ) : !isConnected ? (
                 <>
                   <Loader2 className="w-4 h-4 animate-spin shrink-0" />
-                  <span>Starting Nexus Agent...</span>
+                  <span>Starting Agent...</span>
                 </>
               ) : !isCloudConnected ? (
                 <>
                   <Loader2 className="w-4 h-4 animate-spin shrink-0" />
-                  <span>Connecting to Cloud...</span>
+                  <span>Connecting...</span>
                 </>
               ) : (
                 <>
-                  <span>Pair Machine</span>
+                  <span>Pair this PC</span>
                   <ArrowRight className="w-4 h-4 shrink-0" />
                 </>
               )}
@@ -287,19 +272,19 @@ const DeviceUnpaired = () => {
                 window.open("https://nexuspcai.vercel.app", "_blank")
               }
               className="shrink-0 inline-flex items-center justify-center gap-1.5 h-10 px-4 rounded-xl
-      bg-brand-card border border-brand-border text-xs font-medium text-brand
-      hover:bg-brand-overlay hover:text-brand-hover hover:border-brand/30 transition-colors cursor-pointer"
+                bg-white/[0.06] border border-white/[0.1] text-xs font-medium text-zinc-200
+                hover:bg-white/[0.1] transition-colors cursor-pointer"
             >
-              <span>Web Dashboard</span>
-              <ArrowUpRight className="w-3.5 h-3.5 shrink-0 text-brand/70" />
+              <span>Get Code</span>
+              <ArrowUpRight className="w-3.5 h-3.5 shrink-0 text-zinc-400" />
             </button>
           </div>
-
-          <p className="text-[11px] text-center text-brand/45">
-            Generate a pairing code from your Nexus Web Dashboard
-          </p>
         </form>
       </div>
+
+      <p className="mt-5 text-xs text-zinc-500">
+        Generate a one-time pairing code from Devices in your Nexus web dashboard.
+      </p>
     </div>
   );
 };
