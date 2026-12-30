@@ -15,13 +15,17 @@ public static class ProcessHandler
     private static StreamWriter? _activewriter;
 
     private static readonly SemaphoreSlim _writeLock = new(1, 1);
+    private static readonly JsonSerializerOptions _pipeJsonOptions = new()
+    {
+        PropertyNamingPolicy = JsonNamingPolicy.CamelCase
+    };
 
     // Send the Event to the Electron App through IPC
     public static async Task SendPipeEventAsync(string type, object? data = null)
     {
         var writer = _activewriter;
         if (writer == null) return;
-        string json = JsonSerializer.Serialize(new { type, data });
+        string json = JsonSerializer.Serialize(new { type, data }, _pipeJsonOptions);
         await _writeLock.WaitAsync();
         try
         {
@@ -121,7 +125,7 @@ public static class ProcessHandler
         };
     }
 
-    public static string GetStatusJson() => JsonSerializer.Serialize(GetStatusObject());
+    public static string GetStatusJson() => JsonSerializer.Serialize(GetStatusObject(), _pipeJsonOptions);
 
     public static Task PushStatusAsync() => SendPipeEventAsync("STATUS_CHANGED", GetStatusObject());
 
