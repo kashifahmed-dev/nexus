@@ -124,81 +124,32 @@ const DeviceUnpaired = () => {
   };
 
   return (
-    <div className="nx-page flex flex-col justify-center flex-1 w-full max-w-[560px] mx-auto py-4 select-none">
-      {/* ── Bold Minimal Hero Header ── */}
-      <div className="mb-7">
-        <h1 className="text-[34px] leading-[1.1] font-bold tracking-tight text-white">
-          Connect this PC.
+    <div className="nx-page flex flex-col justify-center flex-1 w-full max-w-[540px] mx-auto py-4 select-none">
+      {/* ── Eyebrow + Heading (mirrors web "Add another device") ── */}
+      <div>
+        <p className="text-[11px] font-medium uppercase tracking-[0.14em] text-zinc-500">
+          Devices
+        </p>
+        <h1 className="text-[32px] leading-[1.12] font-bold tracking-tight text-white mt-2">
+          Pair this PC
         </h1>
-        <p className="text-[14px] text-zinc-400 mt-2.5">
-          Enter the 6-digit pairing code shown on your Nexus web dashboard.
+        <p className="text-[13px] text-zinc-400 mt-2">
+          Enter the 6-character code shown on your Nexus web dashboard.
         </p>
       </div>
 
-      {/* ── Primary Matte Card ── */}
-      <div className="rounded-2xl bg-[#18181b] border border-white/[0.08] p-6 space-y-6">
-        {/* Device Header Row */}
-        <div className="flex items-center justify-between gap-3">
-          <div className="flex items-center gap-3.5 min-w-0">
-            <div className="w-10 h-10 rounded-xl bg-white/[0.05] border border-white/[0.07] flex items-center justify-center shrink-0">
-              <Laptop className="w-5 h-5 text-zinc-300 shrink-0" />
-            </div>
+      {/* ── 6-Box Code Input Form (open canvas, no outer box!) ── */}
+      <form onSubmit={handlePair} className="mt-7 flex flex-col gap-5">
+        <div>
+          <p className="text-[11px] font-medium uppercase tracking-[0.14em] text-zinc-500">
+            Pairing code
+          </p>
+          <p className="text-[12px] text-zinc-400 mt-1">
+            {deviceName || "Nexus Desktop"} · one-time link code
+          </p>
 
-            <div className="flex flex-col min-w-0">
-              <p className="text-[15px] font-semibold text-white truncate">
-                {deviceName || "Nexus Desktop"}
-              </p>
-              <p className="text-xs text-zinc-500 truncate mt-0.5">
-                {!isConnected
-                  ? "Starting background companion agent..."
-                  : !isCloudConnected
-                    ? "Connecting to Nexus Cloud..."
-                    : "Ready to link with your account"}
-              </p>
-            </div>
-          </div>
-
-          {!isConnected ? (
-            <button
-              type="button"
-              disabled={isStartingAgent}
-              onClick={() => void startAgent()}
-              title="Start background companion agent"
-              className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full text-[11px] font-medium
-                bg-rose-500/10 border border-rose-500/20 text-rose-400 hover:bg-rose-500/20
-                shrink-0 cursor-pointer transition-colors disabled:opacity-50 disabled:cursor-not-allowed"
-            >
-              {isStartingAgent ? (
-                <>
-                  <Loader2 className="w-3 h-3 animate-spin shrink-0" />
-                  Starting...
-                </>
-              ) : (
-                <>
-                  <Play className="w-3 h-3 shrink-0" />
-                  Start Agent
-                </>
-              )}
-            </button>
-          ) : !isCloudConnected ? (
-            <span className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full text-[11px] font-medium bg-amber-500/10 border border-amber-500/20 text-amber-300 shrink-0">
-              <Loader2 className="w-3 h-3 animate-spin shrink-0" />
-              Connecting
-            </span>
-          ) : (
-            <span className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full text-[11px] font-medium bg-white/[0.05] border border-white/[0.08] text-zinc-300 shrink-0">
-              <span className="w-1.5 h-1.5 rounded-full bg-amber-400 shrink-0" />
-              Unpaired
-            </span>
-          )}
-        </div>
-
-        <div className="border-t border-white/[0.06]" />
-
-        {/* ── 6-Box Code Input Form ── */}
-        <form onSubmit={handlePair} className="flex flex-col gap-4">
           <div
-            className="grid grid-cols-6 gap-2.5"
+            className="grid grid-cols-6 gap-2.5 mt-4"
             aria-label="6-digit pairing code"
           >
             {digits.map((digit, idx) => (
@@ -219,72 +170,120 @@ const DeviceUnpaired = () => {
                 onPaste={(e) => handlePaste(idx, e)}
                 onFocus={(e) => e.currentTarget.select()}
                 aria-label={`Pairing code character ${idx + 1}`}
-                className="w-full h-14 bg-[#111113] border border-white/[0.08] rounded-xl
+                className="w-full h-14 bg-white/[0.02] border border-white/[0.1] rounded-xl
                   text-center text-2xl font-mono font-bold text-white uppercase
-                  outline-none focus:border-white/30 focus:bg-[#141417]
+                  outline-none focus:border-white/35 focus:bg-white/[0.05]
                   transition-colors disabled:opacity-40"
               />
             ))}
           </div>
+        </div>
 
-          {error && (
-            <div className="flex items-center gap-2 px-3.5 py-2.5 rounded-xl bg-rose-500/10 border border-rose-500/25 text-xs text-rose-300">
-              <AlertCircle className="w-4 h-4 shrink-0 text-rose-400" />
-              <span>{error}</span>
-            </div>
-          )}
+        {error && (
+          <div className="flex items-center gap-2 text-xs text-rose-400">
+            <AlertCircle className="w-4 h-4 shrink-0" />
+            <span>{error}</span>
+          </div>
+        )}
 
-          <div className="flex items-center gap-2.5 pt-1">
-            <button
-              type="submit"
-              disabled={!canPair}
-              className="flex-1 inline-flex items-center justify-center gap-2 h-10 px-4 rounded-xl
-                bg-white hover:bg-zinc-200 text-[#111113] font-semibold text-sm transition-colors
-                disabled:opacity-35 disabled:cursor-not-allowed cursor-pointer"
-            >
-              {isSubmitting ? (
-                <>
-                  <Loader2 className="w-4 h-4 animate-spin shrink-0" />
-                  <span>Linking...</span>
-                </>
-              ) : !isConnected ? (
-                <>
-                  <Loader2 className="w-4 h-4 animate-spin shrink-0" />
-                  <span>Starting Agent...</span>
-                </>
-              ) : !isCloudConnected ? (
-                <>
-                  <Loader2 className="w-4 h-4 animate-spin shrink-0" />
-                  <span>Connecting...</span>
-                </>
-              ) : (
-                <>
-                  <span>Pair this PC</span>
-                  <ArrowRight className="w-4 h-4 shrink-0" />
-                </>
-              )}
-            </button>
+        <div className="flex items-center gap-2.5">
+          <button
+            type="submit"
+            disabled={!canPair}
+            className="inline-flex items-center justify-center gap-1.5 px-4 py-2 rounded-lg
+              bg-white hover:bg-zinc-200 text-[#090909] font-semibold text-xs transition-colors
+              disabled:opacity-35 disabled:cursor-not-allowed cursor-pointer"
+          >
+            {isSubmitting ? (
+              <>
+                <Loader2 className="w-3.5 h-3.5 animate-spin shrink-0" />
+                <span>Linking...</span>
+              </>
+            ) : !isConnected ? (
+              <>
+                <Loader2 className="w-3.5 h-3.5 animate-spin shrink-0" />
+                <span>Starting agent...</span>
+              </>
+            ) : !isCloudConnected ? (
+              <>
+                <Loader2 className="w-3.5 h-3.5 animate-spin shrink-0" />
+                <span>Connecting...</span>
+              </>
+            ) : (
+              <>
+                <span>Pair this PC</span>
+                <ArrowRight className="w-3.5 h-3.5 shrink-0" />
+              </>
+            )}
+          </button>
 
+          {!isConnected ? (
             <button
               type="button"
-              title="Open Nexus Web Dashboard"
-              onClick={() =>
-                window.open("https://nexuspcai.vercel.app", "_blank")
-              }
-              className="shrink-0 inline-flex items-center justify-center gap-1.5 h-10 px-4 rounded-xl
-                bg-white/[0.06] border border-white/[0.1] text-xs font-medium text-zinc-200
-                hover:bg-white/[0.1] transition-colors cursor-pointer"
+              disabled={isStartingAgent}
+              onClick={() => void startAgent()}
+              className="inline-flex items-center gap-1.5 px-4 py-2 rounded-lg
+                bg-transparent border border-white/[0.1] text-xs font-medium text-zinc-300
+                hover:bg-white/[0.05] hover:text-white transition-colors cursor-pointer disabled:opacity-50"
             >
-              <span>Get Code</span>
-              <ArrowUpRight className="w-3.5 h-3.5 shrink-0 text-zinc-400" />
+              {isStartingAgent ? (
+                <Loader2 className="w-3.5 h-3.5 animate-spin shrink-0" />
+              ) : (
+                <Play className="w-3.5 h-3.5 shrink-0" />
+              )}
+              <span>Start agent</span>
             </button>
-          </div>
-        </form>
+          ) : (
+            <button
+              type="button"
+              onClick={() =>
+                window.open("https://nexuspcai.vercel.app/devices/add", "_blank")
+              }
+              className="inline-flex items-center gap-1.5 px-4 py-2 rounded-lg
+                bg-transparent border border-white/[0.1] text-xs font-medium text-zinc-300
+                hover:bg-white/[0.05] hover:text-white transition-colors cursor-pointer"
+            >
+              <span>Get code</span>
+              <ArrowUpRight className="w-3.5 h-3.5 shrink-0 text-zinc-500" />
+            </button>
+          )}
+        </div>
+      </form>
+
+      {/* ── Live Status Line ── */}
+      <div className="mt-5 flex items-center gap-2 text-xs text-zinc-400">
+        <span
+          className={`w-2 h-2 rounded-full shrink-0 ${
+            !isConnected
+              ? "bg-rose-500"
+              : !isCloudConnected
+                ? "bg-amber-400 animate-pulse"
+                : "bg-emerald-400"
+          }`}
+        />
+        <span>
+          {!isConnected
+            ? "Companion agent offline"
+            : !isCloudConnected
+              ? "Connecting to Nexus Cloud..."
+              : "Ready to pair with your account"}
+        </span>
       </div>
 
-      <p className="mt-5 text-xs text-zinc-500">
-        Generate a one-time pairing code from Devices in your Nexus web dashboard.
-      </p>
+      {/* ── Hairline Footer ── */}
+      <div className="mt-7 pt-5 border-t border-white/[0.06] text-[11px] text-zinc-500">
+        Generate a pairing code from{" "}
+        <button
+          type="button"
+          onClick={() =>
+            window.open("https://nexuspcai.vercel.app/devices/add", "_blank")
+          }
+          className="text-zinc-300 hover:text-white underline underline-offset-2 transition-colors cursor-pointer"
+        >
+          Devices → Add another device
+        </button>{" "}
+        on the web.
+      </div>
     </div>
   );
 };
