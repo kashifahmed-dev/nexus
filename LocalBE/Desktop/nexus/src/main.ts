@@ -44,12 +44,12 @@ const createWindow = () => {
   const isHidden = process.argv.includes("--hidden");
   const win = new BrowserWindow({
     show: !isHidden,
-    width: 920,
-    height: 660,
-    minWidth: 780,
-    maxWidth: 1080,
-    minHeight: 580,
-    maxHeight: 820,
+    width: 640,
+    height: 620,
+    minWidth: 560,
+    maxWidth: 680,
+    minHeight: 540,
+    maxHeight: 740,
     maximizable: false,
 
     icon: appIcon,
@@ -70,7 +70,7 @@ const createWindow = () => {
     {
       label: "Web Dashboard",
       click: () => {
-        shell.openExternal("https://nexuspcai.vercel.app");
+        shell.openExternal("https://nexuspcai.vercel.app/dashboard");
       },
     },
     { type: "separator" },
