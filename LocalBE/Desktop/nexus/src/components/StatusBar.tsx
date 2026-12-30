@@ -6,12 +6,11 @@ const StatusBar = () => {
   const isConnected = useNexusStore((state) => state.isConnected);
   const isCloudConnected = useNexusStore((state) => state.isCloudConnected);
   const isServiceEnabled = useNexusStore((state) => state.isServiceEnabled);
-  const ipAddress = useNexusStore((state) => state.ipAddress);
   const isAdmin = useNexusStore((state) => state.isAdmin);
-  const version = useNexusStore.getState().version;
+  const version = useNexusStore((state) => state.version);
 
   return (
-    <footer className="nx-statusbar flex items-center justify-between px-5 h-8 border-t border-white/6 bg-brand-surface/90 shrink-0 select-none">
+    <footer className="nx-statusbar flex items-center justify-between px-4 h-8 border-t border-white/6 bg-brand-surface/90 shrink-0 select-none">
       {/* Left: Connection Status */}
       <div className="flex items-center gap-2">
         {!isConnected ? (
@@ -32,23 +31,18 @@ const StatusBar = () => {
           <>
             <span className="w-2 h-2 rounded-full bg-amber-400 animate-pulse shrink-0" />
             <span className="text-[11px] font-medium text-amber-300">
-              Connecting to Cloud...
+              Connecting...
             </span>
           </>
         ) : (
           <>
             <Wifi className="w-3.5 h-3.5 text-emerald-400 shrink-0" />
             <span className="text-[11px] font-medium text-emerald-400">
-              Connected to Cloud
+              Cloud Connected
             </span>
           </>
         )}
       </div>
-
-      {/* Center: Local IP */}
-      <span className="text-[11px] font-mono text-zinc-500">
-        {isConnected ? ipAddress : "---.---.---.---"}
-      </span>
 
       {/* Right: Version + Elevation Pill */}
       <div className="flex items-center gap-2">

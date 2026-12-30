@@ -2,7 +2,6 @@ import React, { useEffect, useState } from 'react';
 import ReactDOM from 'react-dom/client';
 import './global.css';
 import Sidebar, { Tab } from './components/Sidebar';
-import StatusBar from './components/StatusBar';
 import Paired from './components/Paired';
 import DeviceUnpaired from './components/DeviceUnpaired';
 import PendingUnpair from './components/PendingUnpair';
@@ -31,26 +30,31 @@ const App = () => {
   }, [fetchCode, applyStatus]);
 
   return (
-    <div className="flex h-screen w-screen overflow-hidden bg-brand-base text-zinc-100">
-      {/* ── Left Sidebar ── */}
+    <div className="flex flex-col h-screen w-screen overflow-hidden bg-[#111113] text-zinc-100">
+      {/* ── Minimal Native Top Bar ── */}
       <Sidebar activeTab={activeTab} onTabChange={setActiveTab} />
 
-      {/* ── Main Content + Atmospheric Ambient Surface ── */}
-      <div className="nx-app-backdrop relative flex flex-col flex-1 overflow-hidden bg-brand-base">
-        <main className="flex-1 overflow-y-auto px-7 py-6">
-          {activeTab === 'device' &&
-            (isPendingUnpair ? (
-              <PendingUnpair />
-            ) : isPaired ? (
-              <Paired />
-            ) : (
-              <DeviceUnpaired />
-            ))}
-          {activeTab === 'activity' && <ActivityPanel />}
-          {activeTab === 'settings' && <SettingsPanel />}
-        </main>
-        <StatusBar />
-      </div>
+      {/* ── Spacious Main Content ── */}
+      <main className="flex-1 overflow-y-auto px-8 py-4 flex flex-col">
+        {activeTab === 'device' &&
+          (isPendingUnpair ? (
+            <PendingUnpair />
+          ) : isPaired ? (
+            <Paired />
+          ) : (
+            <DeviceUnpaired />
+          ))}
+        {activeTab === 'activity' && (
+          <div className="w-full max-w-2xl mx-auto">
+            <ActivityPanel />
+          </div>
+        )}
+        {activeTab === 'settings' && (
+          <div className="w-full max-w-2xl mx-auto">
+            <SettingsPanel />
+          </div>
+        )}
+      </main>
     </div>
   );
 };
