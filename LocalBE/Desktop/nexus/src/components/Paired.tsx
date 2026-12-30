@@ -1,17 +1,5 @@
 import React from 'react';
-import {
-  Laptop,
-  ArrowUpRight,
-  Play,
-  Loader2,
-  Lock,
-  Unlock,
-  Wifi,
-  WifiOff,
-  Shield,
-  ShieldCheck,
-  ShieldAlert,
-} from 'lucide-react';
+import { ArrowUpRight, Play, Loader2, Lock } from 'lucide-react';
 import { useNexusStore } from '../store/useNexusStore';
 
 const TOTAL_TOOLS = 11;
@@ -51,349 +39,205 @@ const Paired = () => {
     ? formatLockRemaining(sudoStatus.expiresAt, sudoStatus.remainingSeconds)
     : '';
   const enabledCount = Math.max(0, TOTAL_TOOLS - disabledTools.length);
-  const enabledPct = Math.round((enabledCount / TOTAL_TOOLS) * 100);
 
   const hero = !isConnected
     ? {
-        title: 'Agent is offline.',
-        subtitle: 'Start the background service to reconnect this PC with Nexus.',
-        stateLabel: 'Offline',
-        pill: 'bg-rose-500/10 text-rose-400 border-rose-500/20',
-        bar: 'bg-rose-500',
-        barPct: 0,
+        title: 'Agent is offline',
+        subtitle: 'Start the background service to reconnect this PC with your Nexus account.',
+        dot: 'bg-rose-500',
+        statusLine: 'Companion process not running',
       }
     : !isServiceEnabled
       ? {
-          title: 'Standing by.',
-          subtitle: 'Command execution is paused. Toggle it back on whenever you are ready.',
-          stateLabel: 'Paused',
-          pill: 'bg-zinc-500/15 text-zinc-300 border-zinc-500/25',
-          bar: 'bg-zinc-500',
-          barPct: 35,
+          title: 'Service paused',
+          subtitle: 'Command execution is suspended on this PC until you turn it back on.',
+          dot: 'bg-zinc-400',
+          statusLine: 'Paused locally · no commands accepted',
         }
       : isCloudConnected
         ? {
-            title: 'Ready to assist.',
-            subtitle: 'This PC is linked with Nexus and silently waiting for commands.',
-            stateLabel: 'Looking good',
-            pill: 'bg-emerald-500/10 text-emerald-400 border-emerald-500/20',
-            bar: 'bg-zinc-100',
-            barPct: enabledPct,
+            title: 'Ready to assist',
+            subtitle: 'This PC is linked with your account and quietly waiting for commands.',
+            dot: 'bg-emerald-400',
+            statusLine: 'Connected to Nexus Cloud',
           }
         : {
-            title: 'Connecting to Nexus.',
-            subtitle: 'The local agent is running and establishing a secure cloud link.',
-            stateLabel: 'Connecting',
-            pill: 'bg-amber-500/10 text-amber-300 border-amber-500/20',
-            bar: 'bg-amber-400',
-            barPct: 60,
+            title: 'Connecting...',
+            subtitle: 'The companion agent is running and establishing a secure cloud link.',
+            dot: 'bg-amber-400 animate-pulse',
+            statusLine: 'Reconnecting to Nexus Cloud...',
           };
 
+  const deviceSettingsUrl = sudoStatus?.deviceId
+    ? `https://nexuspcai.vercel.app/devices/${sudoStatus.deviceId}`
+    : 'https://nexuspcai.vercel.app/devices';
+
   return (
-    <div className="nx-page flex flex-col justify-center flex-1 w-full max-w-[680px] mx-auto py-4 select-none">
-      {/* ── Bold Minimal Hero Headline ── */}
-      <div className="mb-7">
-        <h1 className="text-[38px] leading-[1.1] font-bold tracking-tight text-white">
+    <div className="nx-page flex flex-col justify-center flex-1 w-full max-w-[540px] mx-auto py-4 select-none">
+      {/* ── Eyebrow + Heading (matches web frontend) ── */}
+      <div>
+        <p className="text-[11px] font-medium uppercase tracking-[0.14em] text-zinc-500">
+          {deviceName || 'NEXUS DESKTOP'}
+        </p>
+        <h1 className="text-[32px] leading-[1.12] font-bold tracking-tight text-white mt-2">
           {hero.title}
         </h1>
-        <p className="text-[14px] text-zinc-400 mt-2.5">
+        <p className="text-[13px] text-zinc-400 mt-2 leading-relaxed">
           {hero.subtitle}
         </p>
       </div>
 
-      {/* ── Primary Host Card (Roomy-style) ── */}
-      <div className="rounded-2xl bg-[#18181b] border border-white/[0.08] p-6">
-        <div className="flex items-start justify-between gap-4">
-          <div className="flex items-center gap-3.5 min-w-0">
-            <div className="w-11 h-11 rounded-xl bg-white/[0.05] border border-white/[0.07] flex items-center justify-center shrink-0">
-              <Laptop className="w-5 h-5 text-zinc-300" />
-            </div>
-            <div className="min-w-0">
-              <p className="text-[15px] font-semibold text-white truncate">
-                {deviceName || 'Nexus Desktop'}
-              </p>
-              <p className="text-xs text-zinc-500 mt-0.5">
-                Windows x64 · Agent {version}
-              </p>
-            </div>
-          </div>
-
-          <span
-            className={`px-3 py-1 rounded-full text-[11px] font-medium border shrink-0 ${hero.pill}`}
+      {/* ── Primary Actions ── */}
+      <div className="mt-6 flex items-center gap-2.5">
+        {!isConnected ? (
+          <button
+            type="button"
+            disabled={isStartingAgent}
+            onClick={() => void startAgent()}
+            className="inline-flex items-center gap-1.5 px-4 py-2 rounded-lg bg-white text-[#090909] text-xs font-semibold hover:bg-zinc-200 transition-colors cursor-pointer disabled:opacity-50 disabled:cursor-not-allowed"
           >
-            {hero.stateLabel}
-          </span>
-        </div>
-
-        {/* Big Headline Metric + Service Toggle */}
-        <div className="flex items-end justify-between gap-4 mt-7">
-          <div className="flex items-baseline gap-2.5">
-            <span className="text-[34px] leading-none font-bold tracking-tight text-white">
-              {enabledCount} / {TOTAL_TOOLS}
-            </span>
-            <span className="text-sm text-zinc-400">
-              tools enabled on this PC
-            </span>
-          </div>
-
-          <div className="flex items-center gap-2.5 pb-1 shrink-0">
-            <span className="text-xs text-zinc-400">
-              {isTogglingService
-                ? 'Updating...'
-                : isServiceEnabled
-                  ? 'Service on'
-                  : 'Paused'}
-            </span>
-            <button
-              type="button"
-              role="switch"
-              aria-checked={isServiceEnabled}
-              aria-label="Toggle Nexus background service"
-              disabled={isToggleDisabled}
-              onClick={toggleService}
-              className={`nx-switch relative inline-flex h-6 w-11 shrink-0 rounded-full transition-colors duration-200 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-white/40 ${
-                isToggleDisabled ? 'opacity-40 cursor-not-allowed' : 'cursor-pointer'
-              } ${isServiceEnabled ? 'bg-emerald-500' : 'bg-zinc-700'}`}
-            >
-              <span className="nx-switch-thumb inline-block h-[18px] w-[18px] my-auto rounded-full bg-white shadow-sm transition-transform duration-200" />
-            </button>
-          </div>
-        </div>
-
-        {/* Clean Horizontal Status Bar */}
-        <div className="mt-4 h-2 w-full rounded-full bg-white/[0.08] overflow-hidden">
-          <div
-            className={`h-full rounded-full transition-all duration-500 ${hero.bar}`}
-            style={{ width: `${hero.barPct}%` }}
-          />
-        </div>
-
-        <div className="mt-2.5 flex items-center justify-between text-[11px] text-zinc-500">
-          <span>
-            {disabledTools.length === 0
-              ? 'All permissions active'
-              : `Disabled: ${disabledTools.join(', ')}`}
-          </span>
-          <span>{hero.barPct}% ready</span>
-        </div>
-      </div>
-
-      {/* ── 4 Compact Status Sub-Cards ── */}
-      <div className="grid grid-cols-4 gap-3 mt-3.5">
-        {/* Cloud Sync */}
-        <div className="rounded-xl bg-[#18181b] border border-white/[0.07] hover:border-white/[0.13] transition-colors px-4 py-3.5 flex flex-col justify-between gap-3">
-          <div className="flex items-center justify-between gap-2">
-            <span className="text-[10px] font-semibold uppercase tracking-wider text-zinc-500">
-              Cloud
-            </span>
-            <span
-              className={`w-6 h-6 rounded-md flex items-center justify-center shrink-0 ${
-                !isConnected
-                  ? 'bg-rose-500/10 text-rose-400'
-                  : isCloudConnected
-                    ? 'bg-emerald-500/10 text-emerald-400'
-                    : 'bg-amber-500/10 text-amber-300'
-              }`}
-            >
-              {isCloudConnected && isConnected ? (
-                <Wifi className="w-3.5 h-3.5" />
-              ) : (
-                <WifiOff className="w-3.5 h-3.5" />
-              )}
-            </span>
-          </div>
-          <div>
-            <p className="text-[13px] font-semibold text-zinc-100 leading-tight truncate">
-              {!isConnected
-                ? 'Offline'
-                : isCloudConnected
-                  ? 'Connected'
-                  : 'Reconnecting'}
-            </p>
-            <p className="text-[11px] text-zinc-500 mt-0.5 truncate">
-              {!isConnected
-                ? 'No link'
-                : isCloudConnected
-                  ? 'WebSocket live'
-                  : 'Retrying'}
-            </p>
-          </div>
-        </div>
-
-        {/* Session Lock */}
-        <div className="rounded-xl bg-[#18181b] border border-white/[0.07] hover:border-white/[0.13] transition-colors px-4 py-3.5 flex flex-col justify-between gap-3">
-          <div className="flex items-center justify-between gap-2">
-            <span className="text-[10px] font-semibold uppercase tracking-wider text-zinc-500">
-              Session
-            </span>
-            <span
-              className={`w-6 h-6 rounded-md flex items-center justify-center shrink-0 ${
-                isUnlocked
-                  ? 'bg-amber-500/10 text-amber-300'
-                  : 'bg-emerald-500/10 text-emerald-400'
-              }`}
-            >
-              {isUnlocked ? (
-                <Unlock className="w-3.5 h-3.5" />
-              ) : (
-                <Lock className="w-3.5 h-3.5" />
-              )}
-            </span>
-          </div>
-          <div>
-            <p className="text-[13px] font-semibold text-zinc-100 leading-tight truncate">
-              {isUnlocked ? 'Unlocked' : 'Locked'}
-            </p>
-            <p className="text-[11px] text-zinc-500 mt-0.5 truncate">
-              {isUnlocked ? lockRemaining || 'Sudo active' : 'PIN protected'}
-            </p>
-          </div>
-        </div>
-
-        {/* Permissions */}
-        <div className="rounded-xl bg-[#18181b] border border-white/[0.07] hover:border-white/[0.13] transition-colors px-4 py-3.5 flex flex-col justify-between gap-3">
-          <div className="flex items-center justify-between gap-2">
-            <span className="text-[10px] font-semibold uppercase tracking-wider text-zinc-500">
-              Tools
-            </span>
-            <span
-              className={`w-6 h-6 rounded-md flex items-center justify-center shrink-0 ${
-                disabledTools.length === 0
-                  ? 'bg-white/[0.06] text-zinc-300'
-                  : 'bg-amber-500/10 text-amber-300'
-              }`}
-            >
-              <Shield className="w-3.5 h-3.5" />
-            </span>
-          </div>
-          <div>
-            <p className="text-[13px] font-semibold text-zinc-100 leading-tight truncate">
-              {enabledCount} / {TOTAL_TOOLS} on
-            </p>
-            <p className="text-[11px] text-zinc-500 mt-0.5 truncate">
-              {disabledTools.length === 0
-                ? 'All active'
-                : `${disabledTools.length} disabled`}
-            </p>
-          </div>
-        </div>
-
-        {/* Privilege Mode */}
-        <div className="rounded-xl bg-[#18181b] border border-white/[0.07] hover:border-white/[0.13] transition-colors px-4 py-3.5 flex flex-col justify-between gap-3">
-          <div className="flex items-center justify-between gap-2">
-            <span className="text-[10px] font-semibold uppercase tracking-wider text-zinc-500">
-              Mode
-            </span>
-            <span
-              className={`w-6 h-6 rounded-md flex items-center justify-center shrink-0 ${
-                !isConnected
-                  ? 'bg-white/[0.05] text-zinc-500'
-                  : isAdmin
-                    ? 'bg-brand/15 text-brand-glow'
-                    : 'bg-amber-500/10 text-amber-300'
-              }`}
-            >
-              {isAdmin ? (
-                <ShieldCheck className="w-3.5 h-3.5" />
-              ) : (
-                <ShieldAlert className="w-3.5 h-3.5" />
-              )}
-            </span>
-          </div>
-          <div>
-            <p className="text-[13px] font-semibold text-zinc-100 leading-tight truncate">
-              {!isConnected ? 'Unknown' : isAdmin ? 'Admin' : 'Standard'}
-            </p>
-            <p className="text-[11px] text-zinc-500 mt-0.5 truncate">
-              {!isConnected
-                ? 'Agent off'
-                : isAdmin
-                  ? 'Elevated'
-                  : 'User level'}
-            </p>
-          </div>
-        </div>
-      </div>
-
-      {/* ── Action Row ── */}
-      <div className="mt-5 flex items-center justify-between gap-4">
-        <div className="flex items-center gap-3">
-          {!isConnected ? (
-            <button
-              type="button"
-              disabled={isStartingAgent}
-              onClick={() => void startAgent()}
-              className="inline-flex items-center gap-1.5 px-3.5 py-1.5 rounded-lg bg-white/[0.08] border border-white/[0.12] text-zinc-100 text-xs font-medium hover:bg-white/[0.13] transition-colors cursor-pointer disabled:opacity-50 disabled:cursor-not-allowed shrink-0"
-            >
-              {isStartingAgent ? (
-                <>
-                  <Loader2 className="w-3.5 h-3.5 animate-spin" />
-                  <span>Starting...</span>
-                </>
-              ) : (
-                <>
-                  <Play className="w-3.5 h-3.5" />
-                  <span>Start Agent</span>
-                </>
-              )}
-            </button>
-          ) : isUnlocked ? (
-            <button
-              type="button"
-              disabled={isLockingDevice}
-              onClick={() => void lockDevice()}
-              className="inline-flex items-center gap-1.5 px-3.5 py-1.5 rounded-lg bg-white/[0.08] border border-white/[0.12] text-zinc-100 text-xs font-medium hover:bg-white/[0.13] transition-colors cursor-pointer disabled:opacity-50 disabled:cursor-not-allowed shrink-0"
-            >
-              {isLockingDevice ? (
+            {isStartingAgent ? (
+              <>
                 <Loader2 className="w-3.5 h-3.5 animate-spin" />
-              ) : (
-                <Lock className="w-3.5 h-3.5" />
-              )}
-              <span>Lock Session</span>
-            </button>
-          ) : (
-            <button
-              type="button"
-              onClick={() => window.open('https://nexuspcai.vercel.app', '_blank')}
-              className="inline-flex items-center gap-1.5 px-3.5 py-1.5 rounded-lg bg-white/[0.08] border border-white/[0.12] text-zinc-100 text-xs font-medium hover:bg-white/[0.13] transition-colors cursor-pointer shrink-0"
-            >
-              <span>Open Dashboard</span>
-              <ArrowUpRight className="w-3.5 h-3.5 text-zinc-400" />
-            </button>
-          )}
-
-          <p className="text-xs text-zinc-500">
-            {!isConnected
-              ? 'Launches the local companion quietly in the background.'
-              : isUnlocked
-                ? 'Clears sudo access and requires your PIN again.'
-                : 'Chat, run tasks, and manage tools on the web.'}
-          </p>
-        </div>
-      </div>
-
-      {/* ── Quiet Footer Meta Lines ── */}
-      <div className="mt-5 flex items-center justify-between gap-3 text-xs text-zinc-500">
-        <span>
-          {isUnlocked
-            ? `Unlocked on this PC${lockRemaining ? ` · ${lockRemaining}` : ''}`
-            : `Nexus ${version} · Running quietly in your system tray`}
-        </span>
+                <span>Starting...</span>
+              </>
+            ) : (
+              <>
+                <Play className="w-3.5 h-3.5" />
+                <span>Start agent</span>
+              </>
+            )}
+          </button>
+        ) : isUnlocked ? (
+          <button
+            type="button"
+            disabled={isLockingDevice}
+            onClick={() => void lockDevice()}
+            className="inline-flex items-center gap-1.5 px-4 py-2 rounded-lg bg-white text-[#090909] text-xs font-semibold hover:bg-zinc-200 transition-colors cursor-pointer disabled:opacity-50 disabled:cursor-not-allowed"
+          >
+            {isLockingDevice ? (
+              <Loader2 className="w-3.5 h-3.5 animate-spin" />
+            ) : (
+              <Lock className="w-3.5 h-3.5" />
+            )}
+            <span>Lock session</span>
+          </button>
+        ) : (
+          <button
+            type="button"
+            onClick={() => window.open('https://nexuspcai.vercel.app/dashboard', '_blank')}
+            className="inline-flex items-center gap-1.5 px-4 py-2 rounded-lg bg-white text-[#090909] text-xs font-semibold hover:bg-zinc-200 transition-colors cursor-pointer"
+          >
+            <span>Open dashboard</span>
+            <ArrowUpRight className="w-3.5 h-3.5" />
+          </button>
+        )}
 
         <button
           type="button"
-          onClick={() =>
-            window.open(
-              sudoStatus?.deviceId
-                ? `https://nexuspcai.vercel.app/devices/${sudoStatus.deviceId}`
-                : 'https://nexuspcai.vercel.app/devices',
-              '_blank',
-            )
-          }
-          className="text-zinc-400 hover:text-zinc-100 underline underline-offset-2 transition-colors cursor-pointer shrink-0"
+          onClick={() => window.open(deviceSettingsUrl, '_blank')}
+          className="inline-flex items-center gap-1.5 px-4 py-2 rounded-lg bg-transparent border border-white/[0.1] text-zinc-300 text-xs font-medium hover:bg-white/[0.05] hover:text-white transition-colors cursor-pointer"
         >
-          Device settings
+          <span>Device settings</span>
         </button>
+      </div>
+
+      {/* ── Live Status Line ── */}
+      <div className="mt-5 flex items-center gap-2 text-xs text-zinc-400">
+        <span className={`w-2 h-2 rounded-full shrink-0 ${hero.dot}`} />
+        <span>{hero.statusLine}</span>
+      </div>
+
+      {/* ── Hairline Divider ── */}
+      <div className="my-7 border-t border-white/[0.07]" />
+
+      {/* ── Flat, Non-Boxy Control & Status Rows ── */}
+      <div className="space-y-5">
+        {/* Service Toggle */}
+        <div className="flex items-center justify-between gap-4">
+          <div className="min-w-0">
+            <p className="text-[11px] font-medium uppercase tracking-[0.12em] text-zinc-500">
+              Background Service
+            </p>
+            <p className="text-[13px] text-zinc-200 mt-1">
+              {!isConnected
+                ? 'Start the agent to manage execution'
+                : isTogglingService
+                  ? 'Updating service status...'
+                  : isServiceEnabled
+                    ? 'Accepting commands from Nexus'
+                    : 'Suspended — all commands blocked'}
+            </p>
+          </div>
+          <button
+            type="button"
+            role="switch"
+            aria-checked={isServiceEnabled}
+            aria-label="Toggle Nexus background service"
+            disabled={isToggleDisabled}
+            onClick={toggleService}
+            className={`nx-switch relative inline-flex h-6 w-11 shrink-0 rounded-full ${
+              isToggleDisabled ? 'opacity-40 cursor-not-allowed' : 'cursor-pointer'
+            }`}
+          >
+            <span className="nx-switch-thumb" />
+          </button>
+        </div>
+
+        {/* Inline Metrics Strip (no boxes!) */}
+        <div className="grid grid-cols-4 gap-4 pt-2">
+          <div>
+            <p className="text-[10px] font-medium uppercase tracking-[0.12em] text-zinc-500">
+              Cloud
+            </p>
+            <p className="text-[13px] font-medium text-zinc-200 mt-1">
+              {!isConnected ? 'Offline' : isCloudConnected ? 'Live' : 'Syncing'}
+            </p>
+          </div>
+
+          <div>
+            <p className="text-[10px] font-medium uppercase tracking-[0.12em] text-zinc-500">
+              Session
+            </p>
+            <p
+              className={`text-[13px] font-medium mt-1 ${
+                isUnlocked ? 'text-amber-300' : 'text-zinc-200'
+              }`}
+            >
+              {isUnlocked ? lockRemaining || 'Unlocked' : 'Locked'}
+            </p>
+          </div>
+
+          <div>
+            <p className="text-[10px] font-medium uppercase tracking-[0.12em] text-zinc-500">
+              Tools
+            </p>
+            <p className="text-[13px] font-medium text-zinc-200 mt-1">
+              {enabledCount} / {TOTAL_TOOLS} on
+            </p>
+          </div>
+
+          <div>
+            <p className="text-[10px] font-medium uppercase tracking-[0.12em] text-zinc-500">
+              Mode
+            </p>
+            <p className="text-[13px] font-medium text-zinc-200 mt-1">
+              {!isConnected ? '—' : isAdmin ? 'Admin' : 'Standard'}
+            </p>
+          </div>
+        </div>
+
+        {disabledTools.length > 0 && (
+          <p className="text-[11px] text-zinc-500">
+            Disabled tools: <span className="font-mono text-zinc-400">{disabledTools.join(', ')}</span>
+          </p>
+        )}
+      </div>
+
+      {/* ── Quiet Footer ── */}
+      <div className="mt-7 pt-5 border-t border-white/[0.06] flex items-center justify-between text-[11px] text-zinc-500">
+        <span>Windows x64 · Nexus {version}</span>
+        <span>Running quietly in your system tray</span>
       </div>
     </div>
   );
