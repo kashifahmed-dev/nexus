@@ -85,6 +85,11 @@ public static class ProcessHandler
             });
             return Task.FromResult(JsonSerializer.Serialize(new { success = true, message = "Agent stopping..." }));
         };
+        handleFunctions["LOCK_DEVICE"] = static async (cmd) =>
+        {
+            await WebSocketClientService.BroadcastEventAsync(new {type = "lock_device"});
+            return JsonSerializer.Serialize(new { success = true });
+        };
 
     }
     private static object GetStatusObject()
@@ -110,6 +115,8 @@ public static class ProcessHandler
             isCloudConnected = isCloud,
             ipAddress = DeviceStateManager.GetLocalIpAddress(),
             isServiceEnabled = DeviceStateManager.IsServiceEnabled,
+            disabledTools = DeviceStateManager.GetDisabledTools(),
+            sudoStatus = DeviceStateManager.GetSudoStatus(),
             isAdmin
         };
     }

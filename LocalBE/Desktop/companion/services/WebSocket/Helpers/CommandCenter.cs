@@ -64,7 +64,7 @@ public static class CommandCenter
             );
             return true;
         }
-        if (DeviceStateManager.IsToolDisabled(action))
+        if (DeviceStateManager.IsToolDisabled(action,cmdNode))
         {
             await SendResponseAsync(
                 new CommandResponse

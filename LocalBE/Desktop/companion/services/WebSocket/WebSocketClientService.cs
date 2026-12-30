@@ -9,21 +9,28 @@ using Microsoft.Extensions.Hosting;
 using System.Text.Json.Nodes;
 using Nexus.Agent.Services.Websocket.Helpers;
 using Nexus.Agent.Services.Tools.Tasks;
+using System.Text.Json.Serialization;
 
 public class WebSocketClientService : BackgroundService
 {
     internal static string GetBackendWsUrl() =>
        Environment.GetEnvironmentVariable("NEXUS_BACKEND_URL")
        ?? (Environment.GetEnvironmentVariable("NEXUS_ENV") == "local" ||
-#if DEBUG
-   true
-#else
-    false
-#endif
+        #if DEBUG
+            true
+        #else
+            false   
+        #endif
    ? "ws://localhost:3100" : "wss://nexuspcai-backend.onrender.com");
 
     private readonly string _backendurl = GetBackendWsUrl();
-    internal static readonly JsonSerializerOptions _jsonOptions = new() { PropertyNameCaseInsensitive = true, PropertyNamingPolicy = JsonNamingPolicy.CamelCase };
+    internal static readonly JsonSerializerOptions _jsonOptions =
+        new() 
+        { 
+            PropertyNameCaseInsensitive = true,
+            PropertyNamingPolicy = JsonNamingPolicy.CamelCase,
+            DefaultIgnoreCondition= JsonIgnoreCondition.WhenWritingNull,
+        };
     private static ClientWebSocket? _activeWs;
 
     protected override async Task ExecuteAsync(CancellationToken stoppingToken)
@@ -205,11 +212,30 @@ public class WebSocketClientService : BackgroundService
                         .Where(s => !string.IsNullOrWhiteSpace(s))
                         .Select(s => s!) ?? Enumerable.Empty<string>();
                     DeviceStateManager.SetDisabledTools(tools);
+                    _ = ProcessHandler.PushStatusAsync();
                     continue;
                 }
                 else if (type == "RunCMD")
                 {
                     _ = Task.Run(() => CommandCenter.HandleRunCmdAsync(json));
+                }
+                else if(type == "sudo_status")
+                {
+                // JSON: {
+                //   "type": "sudo_status",
+                //   "sudo_state": {
+                //     "deviceId": "d492bd1c-78dd-4c39-adf3-d3d7c99a3b6c",
+                //     "isUnlocked": false,
+                //     "remainingSeconds": 0,
+                //     "expiresAt": null
+                //   }
+                // }
+
+                // Destructering the JSON node
+                    DeviceStateManager.SudoStatus? status = json?["sudo_state"]?.Deserialize<DeviceStateManager.SudoStatus>(DeviceStateManager.sudoStateJsonOptions);
+                    if(status == null) continue;
+                    DeviceStateManager.SetSudoStatus(status);
+                    _ = ProcessHandler.PushStatusAsync();
                 }
             }
             catch (Exception ex)
