@@ -13,6 +13,7 @@ export const registerIPCHandler = () => {
   ipcMain.handle("nexus-toggle-service", () =>
     sendPipeRequest("TOGGLE_SERVICE"),
   );
+  ipcMain.handle("nexus-lock-device", () => sendPipeRequest("LOCK_DEVICE"));
   ipcMain.handle("nexus-pair", (_event, code: string) =>
     sendPipeRequest(`SEND_CODE ${code}`, 6000),
   );

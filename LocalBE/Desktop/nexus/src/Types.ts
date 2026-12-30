@@ -1,9 +1,26 @@
+export type NotificationToolKey =
+  | "terminal"
+  | "capture_screen"
+  | "launch_app"
+  | "errors"
+  | "general";
+
 // Shared settings shape between Electron main process (disk/Registry) and React SettingsPanel
 export interface NexusSettings {
   autoStart: boolean; // Register HKCU\...\Run\NexusDesktopApp
   startMinimized: boolean; // Pass --hidden when auto-starting at Windows logon
   minimizeToTray: boolean; // Hide window instead of quitting when clicking X
   autoUpdate: boolean;
+  notificationsEnabled?: boolean;
+  mutedUntil?: number | null; // Epoch ms; notifications suppressed while Date.now() < mutedUntil
+  notificationTools?: Partial<Record<NotificationToolKey, boolean>>;
+}
+
+export interface SudoStatus {
+  deviceId: string;
+  isUnlocked: boolean;
+  remainingSeconds: number;
+  expiresAt: number | null;
 }
 
 export interface NexusStatusPayload {
@@ -12,6 +29,8 @@ export interface NexusStatusPayload {
   isCloudConnected?: boolean;
   ipAddress?: string;
   isServiceEnabled?: boolean;
+  disabledTools?: string[];
+  sudoStatus?: SudoStatus;
   isPaired?: boolean;
   isPendingUnpair?: boolean;
   isAdmin?: boolean;
@@ -24,6 +43,7 @@ export interface NexusAPI {
   getNexusStatus: () => Promise<string>;
   unpair: () => Promise<string>;
   toggleService: () => Promise<string>;
+  lockDevice: () => Promise<string>;
   startAgent: () => Promise<boolean>;
   getSettings: () => Promise<NexusSettings>;
   updateSettings: (partial: Partial<NexusSettings>) => Promise<NexusSettings>;

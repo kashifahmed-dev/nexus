@@ -4,7 +4,8 @@ import net from "node:net";
 import path from "node:path";
 import fs from "node:fs";
 import { exec } from "node:child_process";
-import type { NexusStatusPayload } from "./Types";
+import type { NexusStatusPayload, NotificationToolKey } from "./Types";
+import { currentSettings } from "./main/settings";
 
 const PIPE_NAME = "\\\\.\\pipe\\NexusAgentPipe";
 let pipeSocket: net.Socket | null = null;
@@ -40,32 +41,37 @@ const HandleEvent = (text: string): boolean => {
         showNotification(
           "Screen Captured",
           evt.data?.msg ?? "Nexus just captured your screen.",
+          "capture_screen",
         );
         break;
 
       case "TERMINAL": {
         const title = evt.data?.msg ?? "Using Terminal Command";
         const body = evt.data?.cmd ?? "";
-        showNotification(title, body);
+        showNotification(title, body, "terminal");
         break;
       }
       case "ERROR": {
         showNotification(
           "CRITICAL ERROR",
           evt?.data?.msg || "Something Went Wrong in Nexus Companion",
+          "errors",
         );
         break;
       }
       case "LAUNCHING_APP": {
         const title = evt.data?.msg ?? "Launching the app";
         const body = evt.data?.targetApp;
-        showNotification(title, body);
+        showNotification(title, body, "launch_app");
         break;
       }
       case "NOTIFICATION": {
         const title = evt.data?.msg ?? "Notification from Nexus";
-        const body = evt.data ?? "No Data Defined";
-        showNotification(title, body);
+        const body =
+          typeof evt.data === "string"
+            ? evt.data
+            : evt.data?.body ?? evt.data?.text ?? "No Data Defined";
+        showNotification(title, body, "general");
         break;
       }
       case "STATUS_CHANGED":
@@ -247,7 +253,18 @@ export const stopCompanionAgent = () => {
     } catch {}
   }
 };
-export function showNotification(title: string, bodyText: string) {
+export function showNotification(
+  title: string,
+  bodyText: string,
+  toolKey?: NotificationToolKey,
+) {
+  if (currentSettings.notificationsEnabled === false) return;
+  if (currentSettings.mutedUntil && Date.now() < currentSettings.mutedUntil) {
+    return;
+  }
+  if (toolKey && currentSettings.notificationTools?.[toolKey] === false) {
+    return;
+  }
   new Notification({
     title,
     body: bodyText ?? "Your background process has finished running.",

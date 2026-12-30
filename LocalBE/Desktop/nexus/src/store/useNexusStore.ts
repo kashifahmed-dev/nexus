@@ -1,5 +1,5 @@
 import { create } from "zustand";
-import { NexusSettings, NexusStatusPayload } from "../Types";
+import { NexusSettings, NexusStatusPayload, SudoStatus } from "../Types";
 
 const TOGGLE_SERVICE_COOLDOWN_MS = 2000;
 const START_AGENT_TIMEOUT_MS = 5000;
@@ -10,7 +10,10 @@ interface NexusState {
   isCloudConnected: boolean;
   ipAddress: string;
   isServiceEnabled: boolean;
+  disabledTools: string[];
+  sudoStatus: SudoStatus;
   isTogglingService: boolean;
+  isLockingDevice: boolean;
   isServiceCooldown: boolean;
   isStartingAgent: boolean;
   isPaired: boolean;
@@ -22,6 +25,7 @@ interface NexusState {
   applyStatus: (status: NexusStatusPayload) => void;
   fetchCode: () => Promise<void>;
   toggleService: () => Promise<void>;
+  lockDevice: () => Promise<void>;
   startAgent: () => Promise<void>;
   unpair: () => Promise<{ success: boolean; error?: string }>;
 }
@@ -32,7 +36,15 @@ export const useNexusStore = create<NexusState>((set, get) => ({
   isCloudConnected: false,
   ipAddress: "127.0.0.1",
   isServiceEnabled: true,
+  disabledTools: [],
+  sudoStatus: {
+    deviceId: "",
+    isUnlocked: false,
+    remainingSeconds: 0,
+    expiresAt: null,
+  },
   isTogglingService: false,
+  isLockingDevice: false,
   isServiceCooldown: false,
   isStartingAgent: false,
   isPaired: false,
@@ -68,6 +80,23 @@ export const useNexusStore = create<NexusState>((set, get) => ({
       setTimeout(() => {
         set({ isServiceCooldown: false });
       }, TOGGLE_SERVICE_COOLDOWN_MS);
+    }
+  },
+
+  lockDevice: async () => {
+    const { isConnected, isLockingDevice } = get();
+    if (!isConnected || isLockingDevice) return;
+
+    const api = window.nexusAPI;
+    if (!api?.lockDevice) return;
+
+    set({ isLockingDevice: true });
+    try {
+      await api.lockDevice();
+    } catch (e) {
+      console.error("Failed to lock device:", e);
+    } finally {
+      set({ isLockingDevice: false });
     }
   },
 
@@ -109,6 +138,10 @@ export const useNexusStore = create<NexusState>((set, get) => ({
       isCloudConnected: Boolean(json.isCloudConnected),
       ipAddress: json.ipAddress || "127.0.0.1",
       isServiceEnabled: json.isServiceEnabled ?? true,
+      disabledTools: Array.isArray(json.disabledTools)
+        ? json.disabledTools
+        : get().disabledTools,
+      sudoStatus: json.sudoStatus ?? get().sudoStatus,
       isAdmin: Boolean(json.isAdmin),
     });
   },

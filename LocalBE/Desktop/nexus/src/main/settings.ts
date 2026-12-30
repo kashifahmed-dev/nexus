@@ -2,11 +2,21 @@ import path from "node:path";
 import { NexusSettings } from "../Types";
 import fs from "node:fs";
 import { app } from "electron";
+const DEFAULT_NOTIFICATION_TOOLS = {
+  terminal: true,
+  capture_screen: true,
+  launch_app: true,
+  errors: true,
+  general: true,
+};
 const DEFAULT_SETTINGS: NexusSettings = {
   autoStart: true,
   startMinimized: true,
   minimizeToTray: true,
   autoUpdate: false,
+  notificationsEnabled: true,
+  mutedUntil: null,
+  notificationTools: { ...DEFAULT_NOTIFICATION_TOOLS },
 };
 export let currentSettings: NexusSettings = { ...DEFAULT_SETTINGS };
 const getSettingsPath = () =>
@@ -22,7 +32,14 @@ export const loadSettings = () => {
       const parsed = JSON.parse(
         fs.readFileSync(settingsPath, "utf8"),
       ) as Partial<NexusSettings>;
-      merged = { ...DEFAULT_SETTINGS, ...parsed };
+      merged = {
+        ...DEFAULT_SETTINGS,
+        ...parsed,
+        notificationTools: {
+          ...DEFAULT_NOTIFICATION_TOOLS,
+          ...parsed.notificationTools,
+        },
+      };
     } catch {}
   }
 
@@ -78,7 +95,15 @@ export const applyLoginItemSettings = (settings: NexusSettings) => {
 export const saveSettings = (
   partial: Partial<NexusSettings>,
 ): NexusSettings => {
-  currentSettings = { ...currentSettings, ...partial };
+  currentSettings = {
+    ...currentSettings,
+    ...partial,
+    notificationTools: {
+      ...DEFAULT_NOTIFICATION_TOOLS,
+      ...currentSettings.notificationTools,
+      ...partial.notificationTools,
+    },
+  };
   try {
     fs.mkdirSync(path.dirname(getSettingsPath()), { recursive: true });
     fs.writeFileSync(
