@@ -30,12 +30,12 @@ const App = () => {
   }, [fetchCode, applyStatus]);
 
   return (
-    <div className="flex flex-col h-screen w-screen overflow-hidden bg-[#111113] text-zinc-100">
+    <div className="flex flex-col h-screen w-screen overflow-hidden bg-[#090909] text-zinc-100">
       {/* ── Minimal Native Top Bar ── */}
       <Sidebar activeTab={activeTab} onTabChange={setActiveTab} />
 
-      {/* ── Spacious Main Content ── */}
-      <main className="flex-1 overflow-y-auto px-8 py-4 flex flex-col">
+      {/* ── Open Canvas Content ── */}
+      <main className="flex-1 overflow-y-auto px-8 py-6 flex flex-col">
         {activeTab === 'device' &&
           (isPendingUnpair ? (
             <PendingUnpair />
@@ -45,12 +45,12 @@ const App = () => {
             <DeviceUnpaired />
           ))}
         {activeTab === 'activity' && (
-          <div className="w-full max-w-2xl mx-auto">
+          <div className="w-full max-w-[600px] mx-auto">
             <ActivityPanel />
           </div>
         )}
         {activeTab === 'settings' && (
-          <div className="w-full max-w-2xl mx-auto">
+          <div className="w-full max-w-[600px] mx-auto">
             <SettingsPanel />
           </div>
         )}

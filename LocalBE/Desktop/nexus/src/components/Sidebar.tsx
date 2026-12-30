@@ -14,7 +14,7 @@ const Sidebar = ({ activeTab, onTabChange }: SidebarProps) => {
   const version = useNexusStore((state) => state.version);
 
   return (
-    <header className="flex items-center justify-between px-6 h-12 shrink-0 select-none">
+    <header className="flex items-center justify-between px-6 h-12 border-b border-white/[0.06] bg-[#090909] shrink-0 select-none">
       {/* Left: Minimal Brand or Back Button */}
       <div className="flex items-center gap-2.5 min-w-0">
         {activeTab !== "device" ? (
