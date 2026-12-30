@@ -3,6 +3,8 @@
 // Handled by `Helpers.ts` during handshake, or by `LocalBackend.ts` once connected.
 // ---------------------------------------------------------------------------
 
+import { DeviceStatusData } from "../../auth/sudo.service.js";
+
 /**
  * Initial pairing request sent by an unlinked Windows Companion PC using a 6-digit OTP code.
  * Handled by `Helpers.ts:registerDevice`.
@@ -177,6 +179,10 @@ export interface WSToolPermissionsMsg {
   disabledTools: string[];
 }
 
+export interface WSSudoLockStatus {
+  type: "sudo_status";
+  sudo_state: DeviceStatusData | null;
+}
 /**
  * Union of all outbound message types that can be delivered to companion devices.
  */
@@ -187,4 +193,5 @@ export type DeviceOutboundPayload =
   | WSPairingFailedMsg
   | WSDevicePongMsg
   | WSRevokeResponseMsg
-  | WSToolPermissionsMsg;
+  | WSToolPermissionsMsg
+  | WSSudoLockStatus;

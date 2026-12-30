@@ -2,7 +2,10 @@ import WebSocket from "ws";
 import { WebSocketService } from "./websocket.main.service.js";
 import { BaseWSSession } from "./BaseSession.js";
 import { PendingRequest } from "./Types/ws.server.types.js";
-import { deviceActionHandler } from "./helpers/ws.device.helper.js";
+import {
+  broadcastDeviceState,
+  deviceActionHandler,
+} from "./helpers/ws.device.helper.js";
 import {
   deviceClients,
   deviceDisconnectionTimers,
@@ -32,34 +35,29 @@ export class ClientDeviceSession extends BaseWSSession {
     if (options?.ipAddress) this.IpAddress = options.ipAddress;
     if (typeof options?.isService === "boolean")
       this.isService = options.isService;
+    this.disabledTools = options?.disabledTools || [];
     // Register into deviceClients only AFTER deviceId is assigned!
     this.initDevice();
   }
-  protected initDevice() {
+  protected async initDevice() {
     let userDevices = deviceClients.get(this.userId);
     if (!userDevices) {
       userDevices = new Map();
       deviceClients.set(this.userId, userDevices);
     }
+    // Terminating if two connections opens from savem device
     const existing = userDevices.get(this.deviceId);
     if (existing && existing !== this) {
       existing.ws.terminate();
     }
+    // Add to the userDevices list
     userDevices.set(this.deviceId, this);
+
+    // Resetting Disconnect timers
     const device_timer = deviceDisconnectionTimers.get(this.deviceId);
     if (device_timer) clearTimeout(device_timer);
     deviceDisconnectionTimers.delete(this.deviceId);
-    // Notify user's browser tabs that this device is online
-    WebSocketService.sendToClient(this.userId, {
-      type: "device_status",
-      device: {
-        id: this.deviceId,
-        deviceName: this.deviceName,
-        ipAddress: this.IpAddress,
-        service: this.isService,
-      },
-      online: true,
-    });
+    await broadcastDeviceState(this.userId, this.deviceId);
   }
   protected override async onMessage(data: any) {
     try {

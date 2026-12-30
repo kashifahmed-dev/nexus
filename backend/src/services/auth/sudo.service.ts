@@ -4,6 +4,7 @@ import { prisma } from "../../DB/connect.db.js";
 import { env } from "../../../configs/env.config.js";
 import { ReturnPayload } from "../../Types/Types.js";
 import { AppError } from "../../utils/customErrorClass.js";
+import { broadcastDeviceState } from "../websocket/helpers/ws.device.helper.js";
 
 /**
  * Real Params Comes from ENV
@@ -148,7 +149,7 @@ const UnlockDeviceSudo = async (
   }
 };
 
-type DeviceStatusData = {
+export type DeviceStatusData = {
   deviceId: string;
   isUnlocked: boolean;
   remainingSeconds: number;
@@ -242,7 +243,12 @@ const LockDeviceSudo = async (
     }
 
     await redis.del(`sudo:${userId}:${deviceId}`);
-
+    broadcastDeviceState(userId, deviceId, {
+      deviceId,
+      isUnlocked: false,
+      expiresAt: null,
+      remainingSeconds: 0,
+    });
     return {
       success: true,
       msg: "Device locked successfully.",

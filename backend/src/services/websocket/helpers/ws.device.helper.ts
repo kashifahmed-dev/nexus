@@ -6,6 +6,11 @@ import {
   pendingTasks,
 } from "../../../stores/ws.store.js";
 import {
+  CheckSudoStatus,
+  DeviceStatusData,
+  LockDeviceSudo,
+} from "../../auth/sudo.service.js";
+import {
   WSDevicePingPayload,
   WSDeviceStatusUpdatePayload,
   WSDeviceCmdResponsePayload,
@@ -29,7 +34,8 @@ type DeviceActions =
   | "daemon_stopped"
   | "daemon-stopped"
   | "task_promoted"
-  | "task-promoted";
+  | "task-promoted"
+  | "lock_device";
 
 const handlePing = (
   clientDevice: ClientDeviceSession,
@@ -41,6 +47,46 @@ const handlePing = (
   clientDevice.send({ type: "pong" });
 };
 
+export const broadcastDeviceState = async (
+  userId: string,
+  deviceId: string,
+  sudoState?: DeviceStatusData | null,
+) => {
+  const device = WebSocketService.getDevice(userId, deviceId);
+
+  let resolvedSudo = sudoState;
+  if (resolvedSudo === undefined) {
+    try {
+      const res = await CheckSudoStatus(userId, deviceId);
+      resolvedSudo = res.data;
+    } catch {
+      resolvedSudo = null;
+    }
+  }
+
+  if (device && resolvedSudo !== null) {
+    WebSocketService.sendToDevice(userId, deviceId, {
+      type: "sudo_status",
+      sudo_state: resolvedSudo,
+    });
+  }
+
+  WebSocketService.sendToClient(userId, {
+    type: "device_status",
+    device: {
+      id: deviceId,
+      deviceName: device?.deviceName ?? "",
+      ipAddress: device?.IpAddress,
+      service: device?.isService,
+    },
+    sudo_state: resolvedSudo,
+    disabledTools: device?.disabledTools,
+    online: Boolean(device),
+  });
+};
+const handleLockDevice = async (clientDevice: ClientDeviceSession) => {
+  await LockDeviceSudo(clientDevice.userId, clientDevice.deviceId);
+};
 const handleDeviceStatus = (
   clientDevice: ClientDeviceSession,
   payload: WSDeviceStatusUpdatePayload,
@@ -51,16 +97,7 @@ const handleDeviceStatus = (
   if (payload.ipAddress) {
     clientDevice.IpAddress = payload.ipAddress;
   }
-  WebSocketService.sendToClient(clientDevice.userId, {
-    type: "device_status",
-    device: {
-      id: clientDevice.deviceId,
-      deviceName: clientDevice.deviceName,
-      ipAddress: clientDevice.IpAddress,
-      service: clientDevice.isService,
-    },
-    online: true,
-  });
+  void broadcastDeviceState(clientDevice.userId, clientDevice.deviceId);
 };
 
 const handleRevokeDevice = async (clientDevice: ClientDeviceSession) => {
@@ -168,4 +205,5 @@ export const deviceActionHandler: Record<
   "daemon-stopped": handleTaskFinished,
   task_promoted: handleTaskPromotion,
   "task-promoted": handleTaskPromotion,
+  lock_device: handleLockDevice,
 };

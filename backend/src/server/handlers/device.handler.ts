@@ -11,6 +11,7 @@ import { ResetDeviceSecret } from "../../DB/Device.db.js";
 import { prisma } from "../../DB/connect.db.js";
 import redis from "../../DB/redis.db.js";
 import { WebSocketService } from "../../services/websocket/websocket.main.service.js";
+import { broadcastDeviceState } from "../../services/websocket/helpers/ws.device.helper.js";
 import { Device } from "../../services/websocket/Types/ws.frontend.types.js";
 import {
   CheckSudoStatus,
@@ -116,7 +117,19 @@ export const setDevicePinHandler = async (req: AuthRequest, res: Response) => {
   const result = await ResetDeviceSecret(deviceId, req.userId!, String(pin));
   if (result.success) {
     await redis.del(`pending_pin:${req.userId!}`);
-    await UnlockDeviceSudo(req.userId!, deviceId, pin);
+    const unlockRes = await UnlockDeviceSudo(req.userId!, deviceId, pin);
+    if (
+      unlockRes.success &&
+      unlockRes.data &&
+      "expiresInSeconds" in unlockRes.data
+    ) {
+      await broadcastDeviceState(req.userId!, deviceId, {
+        deviceId,
+        isUnlocked: true,
+        remainingSeconds: unlockRes.data.expiresInSeconds ?? 0,
+        expiresAt: unlockRes.data.expiresAt ?? null,
+      });
+    }
   }
   return normalResponse(res, result.success ? 200 : 400, result);
 };
@@ -181,6 +194,18 @@ export const unlockDeviceHandler = async (req: AuthRequest, res: Response) => {
     secretpin,
   );
   const isError = !unlockResponse.success || !unlockResponse.data;
+  if (
+    unlockResponse.success &&
+    unlockResponse.data &&
+    "expiresInSeconds" in unlockResponse.data
+  ) {
+    await broadcastDeviceState(req.userId!, device.id, {
+      deviceId: device.id,
+      isUnlocked: true,
+      remainingSeconds: unlockResponse.data.expiresInSeconds ?? 0,
+      expiresAt: unlockResponse.data.expiresAt ?? null,
+    });
+  }
   return normalResponse(res, isError ? 403 : 200, unlockResponse);
 };
 
@@ -196,6 +221,14 @@ export const lockDeviceHandler = async (req: AuthRequest, res: Response) => {
 
   const lockResponse = await LockDeviceSudo(req.userId!, device.id);
   const isError = !lockResponse.success || !lockResponse.data;
+  if (lockResponse.success) {
+    await broadcastDeviceState(req.userId!, device.id, {
+      deviceId: device.id,
+      isUnlocked: false,
+      remainingSeconds: 0,
+      expiresAt: null,
+    });
+  }
   return normalResponse(res, isError ? 400 : 200, lockResponse);
 };
 
@@ -264,6 +297,18 @@ export const resetForgotPinHandler = async (
     deviceId,
     String(newPin),
   );
+  if (
+    unlockResponse.success &&
+    unlockResponse.data &&
+    "expiresInSeconds" in unlockResponse.data
+  ) {
+    await broadcastDeviceState(req.userId!, deviceId, {
+      deviceId,
+      isUnlocked: true,
+      remainingSeconds: unlockResponse.data.expiresInSeconds ?? 0,
+      expiresAt: unlockResponse.data.expiresAt ?? null,
+    });
+  }
   return normalResponse(res, unlockResponse.success ? 200 : 400, {
     ...unlockResponse,
     msg: "Device PIN reset and unlocked successfully!",

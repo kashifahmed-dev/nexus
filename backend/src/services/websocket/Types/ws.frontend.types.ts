@@ -1,4 +1,5 @@
 import { WorkingOnStep } from "../../../stores/workingonStore.store.js";
+import { DeviceStatusData } from "../../auth/sudo.service.js";
 
 /**
  * High-level lifecycle state machine for user request progression.
@@ -178,6 +179,8 @@ export interface WSDeviceStatusMsg {
     service?: boolean;
   };
   online: boolean;
+  sudo_state?: DeviceStatusData | null;
+  disabledTools?: string[];
   status?: "online" | "offline" | "reconnecting";
 }
 
