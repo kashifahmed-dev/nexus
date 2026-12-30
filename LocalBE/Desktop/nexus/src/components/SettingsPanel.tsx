@@ -1,5 +1,5 @@
 import React, { useEffect, useState } from 'react';
-import { AlertCircle, Bell, BellOff, Clock, Info, LogOut } from 'lucide-react';
+import { AlertCircle, LogOut } from 'lucide-react';
 import { NexusSettings, NotificationToolKey } from '../Types';
 import { useNexusStore } from '../store/useNexusStore';
 
@@ -62,19 +62,6 @@ const SettingsPanel = () => {
 
   const [isUnpairing, setIsUnpairing] = useState(false);
   const [unpairError, setUnpairError] = useState<string | null>(null);
-
-  const handleUnpair = async () => {
-    setIsUnpairing(true);
-    setUnpairError(null);
-    try {
-      const result = await unpair();
-      if (!result.success) {
-        setUnpairError(result.error || 'Failed to unpair device');
-      }
-    } finally {
-      setIsUnpairing(false);
-    }
-  };
 
   const [autoStart, setAutoStart] = useState(true);
   const [startMinimized, setStartMinimized] = useState(true);
@@ -168,6 +155,19 @@ const SettingsPanel = () => {
     void updateSettings(buildCurrentSettings({ notificationTools: nextTools }));
   };
 
+  const handleUnpair = async () => {
+    setIsUnpairing(true);
+    setUnpairError(null);
+    try {
+      const result = await unpair();
+      if (!result.success) {
+        setUnpairError(result.error || 'Failed to unpair device');
+      }
+    } finally {
+      setIsUnpairing(false);
+    }
+  };
+
   const settings: SettingsType[] = [
     {
       id: 'autoStart',
@@ -211,28 +211,31 @@ const SettingsPanel = () => {
       : 'Standard User';
 
   return (
-    <div className="nx-page flex flex-col w-full max-w-[680px] mx-auto pb-8 select-none">
-      {/* ── Clean Native Header ── */}
-      <div className="mb-6 pt-2">
-        <h1 className="text-[30px] leading-tight font-bold tracking-tight text-white">
+    <div className="nx-page flex flex-col w-full max-w-[540px] mx-auto pb-8 select-none">
+      {/* ── Eyebrow + Heading ── */}
+      <div className="pt-2">
+        <p className="text-[11px] font-medium uppercase tracking-[0.14em] text-zinc-500">
+          Preferences
+        </p>
+        <h1 className="text-[30px] leading-tight font-bold tracking-tight text-white mt-2">
           Settings
         </h1>
         <p className="text-[13px] text-zinc-400 mt-1.5">
-          Configure startup, notifications, and how Nexus runs in the background.
+          Configure startup, notifications, and how Nexus runs on this PC.
         </p>
       </div>
 
-      {/* ── General Section ── */}
-      <section className="mb-6">
-        <h2 className="text-[10px] font-semibold uppercase tracking-wider text-zinc-500 px-1 mb-2.5">
+      {/* ── General (open hairline list, no outer box) ── */}
+      <section className="mt-7 pt-5 border-t border-white/[0.07]">
+        <h2 className="text-[10px] font-medium uppercase tracking-[0.14em] text-zinc-500 mb-3">
           General
         </h2>
-        <div className="rounded-2xl bg-[#18181b] border border-white/[0.08] divide-y divide-white/[0.06] overflow-hidden">
+        <div className="divide-y divide-white/[0.05]">
           {settings.map((s) => (
             <div
               key={s.id}
-              className={`nx-control-row flex items-center justify-between px-5 py-3.5 gap-4 transition-opacity duration-150 ${
-                s.nested ? 'pl-9 bg-white/[0.015]' : ''
+              className={`nx-control-row flex items-center justify-between py-3.5 gap-4 transition-opacity ${
+                s.nested ? 'pl-5' : ''
               } ${s.disabled ? 'opacity-45' : ''}`}
             >
               <div className="min-w-0">
@@ -245,7 +248,6 @@ const SettingsPanel = () => {
                 aria-checked={s.value}
                 aria-label={s.label}
                 disabled={s.disabled}
-                title={s.value ? `Disable ${s.label}` : `Enable ${s.label}`}
                 onClick={s.toggle}
                 className={`nx-switch relative inline-flex h-6 w-11 shrink-0 rounded-full ${
                   s.disabled ? 'opacity-50 cursor-not-allowed' : 'cursor-pointer'
@@ -258,38 +260,22 @@ const SettingsPanel = () => {
         </div>
       </section>
 
-      {/* ── Notifications Section ── */}
-      <section className="mb-6">
-        <h2 className="text-[10px] font-semibold uppercase tracking-wider text-zinc-500 px-1 mb-2.5">
+      {/* ── Notifications ── */}
+      <section className="mt-6 pt-5 border-t border-white/[0.07]">
+        <h2 className="text-[10px] font-medium uppercase tracking-[0.14em] text-zinc-500 mb-3">
           Notifications
         </h2>
-        <div className="rounded-2xl bg-[#18181b] border border-white/[0.08] divide-y divide-white/[0.06] overflow-hidden">
-          {/* Master Toggle */}
-          <div className="flex items-center justify-between px-5 py-3.5 gap-4">
-            <div className="flex items-center gap-3 min-w-0">
-              <span
-                className={`w-8 h-8 rounded-lg flex items-center justify-center shrink-0 ${
-                  notificationsEnabled && !isSnoozed
-                    ? 'bg-white/[0.06] text-zinc-200'
-                    : 'bg-white/[0.04] text-zinc-500'
-                }`}
-              >
-                {notificationsEnabled && !isSnoozed ? (
-                  <Bell className="w-4 h-4" />
-                ) : (
-                  <BellOff className="w-4 h-4" />
-                )}
-              </span>
-              <div className="min-w-0">
-                <p className="text-[13px] font-medium text-zinc-100">
-                  Desktop notifications
-                </p>
-                <p className="text-[12px] text-zinc-500 mt-0.5">
-                  {isSnoozed && mutedUntil
-                    ? `Snoozed · ${formatRemaining(mutedUntil)}`
-                    : 'Show native Windows alerts for Nexus activity'}
-                </p>
-              </div>
+        <div className="divide-y divide-white/[0.05]">
+          <div className="flex items-center justify-between py-3.5 gap-4">
+            <div className="min-w-0">
+              <p className="text-[13px] font-medium text-zinc-100">
+                Desktop notifications
+              </p>
+              <p className="text-[12px] text-zinc-500 mt-0.5">
+                {isSnoozed && mutedUntil
+                  ? `Snoozed · ${formatRemaining(mutedUntil)}`
+                  : 'Show native Windows alerts for Nexus activity'}
+              </p>
             </div>
             <button
               type="button"
@@ -303,17 +289,13 @@ const SettingsPanel = () => {
             </button>
           </div>
 
-          {/* Snooze Presets */}
           <div
-            className={`flex flex-wrap items-center justify-between gap-3 px-5 py-3.5 transition-opacity ${
+            className={`flex flex-wrap items-center justify-between gap-3 py-3.5 transition-opacity ${
               !notificationsEnabled ? 'opacity-45 pointer-events-none' : ''
             }`}
           >
-            <div className="flex items-center gap-2 text-[12px] text-zinc-400">
-              <Clock className="w-3.5 h-3.5 text-zinc-500 shrink-0" />
-              <span>Snooze alerts</span>
-            </div>
-            <div className="inline-flex items-center gap-1 p-1 rounded-xl bg-black/30 border border-white/[0.06]">
+            <span className="text-[12px] text-zinc-400">Snooze alerts</span>
+            <div className="inline-flex items-center gap-1">
               {SNOOZE_PRESETS.map((preset) => {
                 const isActive =
                   preset.ms === null
@@ -324,10 +306,10 @@ const SettingsPanel = () => {
                     key={preset.label}
                     type="button"
                     onClick={() => setSnooze(preset.label, preset.ms)}
-                    className={`cursor-pointer rounded-lg px-2.5 py-1 text-[11px] font-medium transition-colors ${
+                    className={`cursor-pointer rounded-lg px-2.5 py-1 text-[11px] font-medium border transition-colors ${
                       isActive
-                        ? 'bg-white text-[#111113]'
-                        : 'text-zinc-400 hover:text-zinc-100 hover:bg-white/[0.06]'
+                        ? 'bg-white text-[#090909] border-white'
+                        : 'bg-transparent text-zinc-400 border-white/[0.08] hover:text-zinc-100 hover:border-white/[0.18]'
                     }`}
                   >
                     {preset.label}
@@ -337,13 +319,12 @@ const SettingsPanel = () => {
             </div>
           </div>
 
-          {/* Per-tool Toggles */}
           {NOTIFICATION_TOOL_ITEMS.map((item) => {
             const enabled = notificationsEnabled && notificationTools[item.key];
             return (
               <div
                 key={item.key}
-                className={`nx-control-row flex items-center justify-between px-5 py-3 pl-9 gap-4 bg-white/[0.015] transition-opacity ${
+                className={`nx-control-row flex items-center justify-between py-3 pl-5 gap-4 transition-opacity ${
                   !notificationsEnabled ? 'opacity-45' : ''
                 }`}
               >
@@ -359,9 +340,7 @@ const SettingsPanel = () => {
                   disabled={!notificationsEnabled}
                   onClick={() => toggleNotificationTool(item.key)}
                   className={`nx-switch relative inline-flex h-6 w-11 shrink-0 rounded-full ${
-                    !notificationsEnabled
-                      ? 'opacity-50 cursor-not-allowed'
-                      : 'cursor-pointer'
+                    !notificationsEnabled ? 'opacity-50 cursor-not-allowed' : 'cursor-pointer'
                   }`}
                 >
                   <span className="nx-switch-thumb" />
@@ -372,45 +351,36 @@ const SettingsPanel = () => {
         </div>
       </section>
 
-      {/* ── System Section ── */}
-      <section>
-        <h2 className="text-[10px] font-semibold uppercase tracking-wider text-zinc-500 px-1 mb-2.5">
+      {/* ── System ── */}
+      <section className="mt-6 pt-5 border-t border-white/[0.07]">
+        <h2 className="text-[10px] font-medium uppercase tracking-[0.14em] text-zinc-500 mb-3">
           System
         </h2>
-        <div className="rounded-2xl bg-[#18181b] border border-white/[0.08] px-5 py-4">
-          <div className="flex items-center gap-2 text-[11px] font-medium text-zinc-400 mb-3">
-            <Info className="w-3.5 h-3.5 text-zinc-500 shrink-0" />
-            <span>About this companion</span>
-          </div>
-          <div className="grid grid-cols-3 gap-3">
-            {[
-              { label: 'Version', value: version },
-              { label: 'Platform', value: 'Windows x64' },
-              { label: 'Privilege', value: privilegeLabel },
-            ].map(({ label, value }) => (
-              <div
-                key={label}
-                className="rounded-xl bg-white/[0.03] border border-white/[0.06] px-3 py-2.5"
-              >
-                <p className="text-[10px] uppercase tracking-wider text-zinc-500">
-                  {label}
-                </p>
-                <p className="text-[12px] font-mono text-zinc-200 mt-1 truncate">
-                  {value}
-                </p>
-              </div>
-            ))}
-          </div>
+        <div className="grid grid-cols-3 gap-4 py-1">
+          {[
+            { label: 'Version', value: version },
+            { label: 'Platform', value: 'Windows x64' },
+            { label: 'Privilege', value: privilegeLabel },
+          ].map(({ label, value }) => (
+            <div key={label}>
+              <p className="text-[10px] uppercase tracking-[0.12em] text-zinc-500">
+                {label}
+              </p>
+              <p className="text-[13px] font-mono text-zinc-200 mt-1 truncate">
+                {value}
+              </p>
+            </div>
+          ))}
         </div>
       </section>
 
-      {/* ── Unpair Device Section ── */}
+      {/* ── Device ── */}
       {isPaired && (
-        <section className="mt-6">
-          <h2 className="text-[10px] font-semibold uppercase tracking-wider text-zinc-500 px-1 mb-2.5">
+        <section className="mt-6 pt-5 border-t border-white/[0.07]">
+          <h2 className="text-[10px] font-medium uppercase tracking-[0.14em] text-zinc-500 mb-3">
             Device
           </h2>
-          <div className="rounded-2xl bg-[#18181b] border border-white/[0.08] px-5 py-4 flex items-center justify-between gap-4">
+          <div className="flex items-center justify-between gap-4 py-1">
             <div className="min-w-0">
               <p className="text-[13px] font-medium text-zinc-100">
                 Unpair this device
@@ -423,15 +393,15 @@ const SettingsPanel = () => {
               type="button"
               disabled={isUnpairing || !isConnected}
               onClick={handleUnpair}
-              className="inline-flex items-center gap-1.5 px-3.5 py-1.5 rounded-lg bg-rose-500/10 border border-rose-500/25 text-xs font-medium text-rose-300 hover:bg-rose-500/20 hover:border-rose-500/40 transition-colors cursor-pointer disabled:opacity-40 disabled:cursor-not-allowed shrink-0"
+              className="inline-flex items-center gap-1.5 px-3.5 py-1.5 rounded-lg bg-transparent border border-rose-500/30 text-xs font-medium text-rose-400 hover:bg-rose-500/10 transition-colors cursor-pointer disabled:opacity-40 disabled:cursor-not-allowed shrink-0"
             >
               <LogOut className="w-3.5 h-3.5" />
               <span>{isUnpairing ? 'Unpairing...' : 'Unpair'}</span>
             </button>
           </div>
           {unpairError && (
-            <div className="mt-3 flex items-center gap-2 px-3.5 py-2.5 rounded-xl bg-rose-500/10 border border-rose-500/25 text-xs text-rose-300">
-              <AlertCircle className="w-4 h-4 shrink-0 text-rose-400" />
+            <div className="mt-3 flex items-center gap-2 text-xs text-rose-400">
+              <AlertCircle className="w-4 h-4 shrink-0" />
               <span>{unpairError}</span>
             </div>
           )}
