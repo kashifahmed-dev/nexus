@@ -1,18 +1,11 @@
-import emailjs from "@emailjs/nodejs";
 import { env } from "../../../configs/env.config.js";
 import redis from "../../DB/redis.db.js";
 import crypto from "crypto";
 import { prisma } from "../../DB/connect.db.js";
 import { AppError } from "../../utils/customErrorClass.js";
-type ReturnPayload = {
-  success: boolean;
-  msg: string;
-  data: any | null;
-};
+import { ReturnPayload } from "./sudo.service.js";
 
-const OTP_CHARS = "1234567890";
 const OTP_TTL_SECONDS = 15 * 60; // 15 minutes (900s)
-const RETRY_SECONDS = 60 * 1000; //Calcualte at first runtime
 /**
  * Helper to dispatch the EmailJS template
  */
@@ -62,40 +55,6 @@ const sendEmail = async (toEmail: string, otp: string) => {
     };
   }
 };
-// const sendEmail = async (
-//   toEmail: string,
-//   otp: string,
-// ): Promise<ReturnPayload> => {
-//   try {
-//     const templateParams = {
-//       email: toEmail,
-//       passcode: otp,
-//     };
-
-//     const response = await emailjs.send(
-//       env.EMAILJS_SERVICE_ID!,
-//       env.EMAILJS_OTP_TEMPLATE_ID!,
-//       templateParams,
-//       {
-//         publicKey: env.EMAILJS_PUBLIC_KEY!,
-//         privateKey: env.EMAILJS_PRIVATE_KEY!,
-//       },
-//     );
-
-//     return {
-//       success: true,
-//       msg: "OTP sent successfully to your email!",
-//       data: response,
-//     };
-//   } catch (error: any) {
-//     console.error("[EMAIL SERVICE] Error sending email:", error);
-//     return {
-//       success: false,
-//       msg: error.message || "Failed to send email. Please try again.",
-//       data: null,
-//     };
-//   }
-// };
 
 /**
  * 1. Generates a 6-digit OTP, stores it in Redis with 15-minute TTL, and sends the email

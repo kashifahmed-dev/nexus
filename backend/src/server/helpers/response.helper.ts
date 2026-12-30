@@ -1,10 +1,5 @@
 import { Response } from "express";
-type ReturnPayload = {
-  success: boolean;
-  msg: string;
-  error?: string;
-  data: any;
-};
+import { ReturnPayload } from "../../Types/Types.js";
 /**
  * Helper To Response Back
  * @param res
