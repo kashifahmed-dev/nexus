@@ -14,7 +14,6 @@ interface NexusState {
   sudoStatus: SudoStatus;
   isTogglingService: boolean;
   isLockingDevice: boolean;
-  isUnlockingDevice: boolean;
   isServiceCooldown: boolean;
   isStartingAgent: boolean;
   isPaired: boolean;
@@ -27,7 +26,6 @@ interface NexusState {
   fetchCode: () => Promise<void>;
   toggleService: () => Promise<void>;
   lockDevice: () => Promise<void>;
-  unlockDevice: (pin: string) => Promise<{ success: boolean; msg: string }>;
   startAgent: () => Promise<void>;
   unpair: () => Promise<{ success: boolean; error?: string }>;
 }
@@ -47,7 +45,6 @@ export const useNexusStore = create<NexusState>((set, get) => ({
   },
   isTogglingService: false,
   isLockingDevice: false,
-  isUnlockingDevice: false,
   isServiceCooldown: false,
   isStartingAgent: false,
   isPaired: false,
@@ -100,37 +97,6 @@ export const useNexusStore = create<NexusState>((set, get) => ({
       console.error("Failed to lock device:", e);
     } finally {
       set({ isLockingDevice: false });
-    }
-  },
-
-  unlockDevice: async (pin: string) => {
-    const { isConnected, isUnlockingDevice } = get();
-    if (!isConnected || isUnlockingDevice) {
-      return { success: false, msg: "Agent is offline." };
-    }
-
-    const api = window.nexusAPI;
-    if (!api?.unlockDevice) {
-      return { success: false, msg: "Unlock not supported by this build." };
-    }
-
-    set({ isUnlockingDevice: true });
-    try {
-      const raw = await api.unlockDevice(pin);
-      const parsed = typeof raw === "string" ? JSON.parse(raw) : raw;
-      return {
-        success: Boolean(parsed?.success),
-        msg:
-          parsed?.msg ||
-          (parsed?.success ? "Device unlocked." : "Invalid PIN."),
-      };
-    } catch (e: unknown) {
-      return {
-        success: false,
-        msg: e instanceof Error ? e.message : "Failed to unlock device.",
-      };
-    } finally {
-      set({ isUnlockingDevice: false });
     }
   },
 

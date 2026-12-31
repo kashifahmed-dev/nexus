@@ -25,7 +25,6 @@ contextBridge.exposeInMainWorld("nexusAPI", {
   unpair: () => ipcRenderer.invoke("nexus-unpair"),
   toggleService: () => ipcRenderer.invoke("nexus-toggle-service"),
   lockDevice: () => ipcRenderer.invoke("nexus-lock-device"),
-  unlockDevice: (pin: string) => ipcRenderer.invoke("nexus-unlock-device", pin),
   startAgent: () => ipcRenderer.invoke("nexus-start-agent"),
   getSettings: () => ipcRenderer.invoke("nexus-get-settings"),
   updateSettings: (partial: Partial<NexusSettings>) =>

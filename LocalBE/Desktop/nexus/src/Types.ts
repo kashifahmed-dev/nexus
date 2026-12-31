@@ -44,7 +44,6 @@ export interface NexusAPI {
   unpair: () => Promise<string>;
   toggleService: () => Promise<string>;
   lockDevice: () => Promise<string>;
-  unlockDevice: (pin: string) => Promise<string>;
   startAgent: () => Promise<boolean>;
   getSettings: () => Promise<NexusSettings>;
   updateSettings: (partial: Partial<NexusSettings>) => Promise<NexusSettings>;
