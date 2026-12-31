@@ -1,5 +1,9 @@
 import { contextBridge, ipcRenderer } from "electron";
-import { NexusSettings, NexusStatusPayload } from "./Types";
+import {
+  NexusSettings,
+  NexusStatusPayload,
+  UpdateStatusPayload,
+} from "./Types";
 
 contextBridge.exposeInMainWorld("nexusAPI", {
   onLog: (callback: (log: string) => void) => {
@@ -30,4 +34,17 @@ contextBridge.exposeInMainWorld("nexusAPI", {
   getSettings: () => ipcRenderer.invoke("nexus-get-settings"),
   updateSettings: (partial: Partial<NexusSettings>) =>
     ipcRenderer.invoke("nexus-update-settings", partial),
+  checkForUpdates: () => ipcRenderer.invoke("nexus-check-updates"),
+  downloadAndInstallUpdate: () => ipcRenderer.invoke("nexus-install-update"),
+  getUpdateStatus: () => ipcRenderer.invoke("nexus-get-update-status"),
+  onUpdateStatus: (callback: (status: UpdateStatusPayload) => void) => {
+    const handler = (
+      _event: Electron.IpcRendererEvent,
+      status: UpdateStatusPayload,
+    ) => callback(status);
+    ipcRenderer.on("nexus-update-status", handler);
+    return () => {
+      ipcRenderer.removeListener("nexus-update-status", handler);
+    };
+  },
 });

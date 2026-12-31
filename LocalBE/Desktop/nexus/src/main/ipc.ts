@@ -6,6 +6,11 @@ import {
 } from "../helpers";
 import { currentSettings, saveSettings } from "./settings";
 import { NexusSettings } from "../Types";
+import {
+  checkForUpdates,
+  downloadAndInstallUpdate,
+  getUpdateStatus,
+} from "./updater";
 
 export const registerIPCHandler = () => {
   ipcMain.handle("nexus-ping", () => sendPipeRequest("PING"));
@@ -40,4 +45,7 @@ export const registerIPCHandler = () => {
     "nexus-update-settings",
     (_event, partial: Partial<NexusSettings>) => saveSettings(partial),
   );
+  ipcMain.handle("nexus-check-updates", () => checkForUpdates());
+  ipcMain.handle("nexus-install-update", () => downloadAndInstallUpdate());
+  ipcMain.handle("nexus-get-update-status", () => getUpdateStatus());
 };

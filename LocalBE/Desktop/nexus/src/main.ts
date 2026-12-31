@@ -13,6 +13,7 @@ import { initPipeClient, stopCompanionAgent } from "./helpers";
 import { currentSettings, loadSettings } from "./main/settings";
 import { getAppIcon, initTray } from "./main/tray";
 import { registerIPCHandler } from "./main/ipc";
+import { initAutoUpdater } from "./main/updater";
 if (started) {
   app.quit();
 }
@@ -83,6 +84,7 @@ const createWindow = () => {
     },
   ];
   initTray(win, trayItems, appIcon);
+  initAutoUpdater(win);
   // Handle window close -> hide to system tray instead of quitting
   win.on("close", (event) => {
     if (!isQuitting && currentSettings.minimizeToTray) {
