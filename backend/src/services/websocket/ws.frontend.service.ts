@@ -3,6 +3,8 @@ import { WebSocketService } from "./websocket.main.service.js";
 import { BaseWSSession } from "./BaseSession.js";
 import { frontendActionHandlers } from "./helpers/ws.frontend.helper.js";
 import { userClients } from "../../stores/ws.store.js";
+import { isDevMode } from "../../../configs/env.config.js";
+import { logInfo } from "../../utils/helper.logs.js";
 
 export class ClientSession extends BaseWSSession {
   constructor(ws: WebSocket, userId: string) {
@@ -54,7 +56,7 @@ export class ClientSession extends BaseWSSession {
   }
 
   protected onClose() {
-    console.log(`Web Client Disconected (${this.userId})`);
+    if (isDevMode) logInfo("WS", `Web Client Disconected (${this.userId})`);
     const tabs = userClients.get(this.userId);
     if (tabs) {
       tabs.delete(this);
