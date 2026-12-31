@@ -122,6 +122,9 @@ public static class ProcessHandler
         };
 
     }
+    private static readonly string ServiceVersion =
+        typeof(ProcessHandler).Assembly.GetName().Version?.ToString(3) ?? "0.0.0";
+
     private static object GetStatusObject()
     {
         var tokenState = TokenService.LoadState();
@@ -147,7 +150,8 @@ public static class ProcessHandler
             isServiceEnabled = DeviceStateManager.IsServiceEnabled,
             disabledTools = DeviceStateManager.GetDisabledTools(),
             sudoStatus = DeviceStateManager.GetSudoStatus(),
-            isAdmin
+            isAdmin,
+            serviceVersion = ServiceVersion
         };
     }
 
