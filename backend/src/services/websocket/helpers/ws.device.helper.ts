@@ -9,6 +9,7 @@ import {
   CheckSudoStatus,
   DeviceStatusData,
   LockDeviceSudo,
+  UnlockDeviceSudo,
 } from "../../auth/sudo.service.js";
 import {
   WSDevicePingPayload,
@@ -35,7 +36,8 @@ type DeviceActions =
   | "daemon-stopped"
   | "task_promoted"
   | "task-promoted"
-  | "lock_device";
+  | "lock_device"
+  | "unlock_device";
 
 const handlePing = (
   clientDevice: ClientDeviceSession,
@@ -99,7 +101,43 @@ const handleDeviceStatus = (
   }
   void broadcastDeviceState(clientDevice.userId, clientDevice.deviceId);
 };
+const handleUnlockDevice = async (
+  clientDevice: ClientDeviceSession,
+  payload: { pin?: string; requestId?: string },
+) => {
+  const requestId = payload?.requestId;
+  const pin = String(payload?.pin || "").trim();
+  if (!pin) {
+    return clientDevice.send({
+      type: "unlock_response",
+      requestId,
+      success: false,
+      msg: "PIN is required.",
+    });
+  }
 
+  try {
+    const res = await UnlockDeviceSudo(
+      clientDevice.userId,
+      clientDevice.deviceId,
+      pin,
+    );
+    clientDevice.send({
+      type: "unlock_response",
+      requestId,
+      success: Boolean(res.success),
+      msg: res.msg || (res.success ? "Device unlocked." : "Invalid PIN."),
+      data: res.data ?? null,
+    });
+  } catch (err: any) {
+    clientDevice.send({
+      type: "unlock_response",
+      requestId,
+      success: false,
+      msg: err?.message || "Failed to unlock device.",
+    });
+  }
+};
 const handleRevokeDevice = async (clientDevice: ClientDeviceSession) => {
   try {
     await prisma.device.deleteMany({
@@ -206,4 +244,5 @@ export const deviceActionHandler: Record<
   task_promoted: handleTaskPromotion,
   "task-promoted": handleTaskPromotion,
   lock_device: handleLockDevice,
+  unlock_device: handleUnlockDevice,
 };
