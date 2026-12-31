@@ -22,6 +22,25 @@ export interface UpdateStatus {
 
 let status: UpdateStatus = { state: "idle" };
 let lastChecked = 0;
+let currentServiceVersion: string | null = null;
+
+export const setCurrentServiceVersion = (version?: string) => {
+  if (!version) return;
+  currentServiceVersion = version;
+  if (
+    status.state === "available" &&
+    status.kind === "service" &&
+    status.version &&
+    !isNewer(status.version, version)
+  ) {
+    status = { state: "up-to-date", version: `v${app.getVersion()}` };
+    for (const win of BrowserWindow.getAllWindows()) {
+      if (!win.isDestroyed()) {
+        win.webContents.send("nexus-update-status", status);
+      }
+    }
+  }
+};
 
 const isNewer = (remote: string, current: string) => {
   const p = (v: string) => v.replace(/^v/i, "").split(".").map(Number);
@@ -46,6 +65,7 @@ export const checkForUpdates = async (
     if (!res.ok) throw new Error(`HTTP ${res.status}`);
     const data = (await res.json()) as LatestManifest;
     const current = app.getVersion();
+    const currentService = currentServiceVersion ?? current;
 
     if (isNewer(data.version, current)) {
       status = {
@@ -55,7 +75,7 @@ export const checkForUpdates = async (
         url: data.appUrl,
         notes: data.notes,
       };
-    } else if (isNewer(data.serviceVersion, current)) {
+    } else if (isNewer(data.serviceVersion, currentService)) {
       status = {
         state: "available",
         kind: "service",
