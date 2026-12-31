@@ -23,20 +23,6 @@ export interface SudoStatus {
   expiresAt: number | null;
 }
 
-export interface UpdateStatusPayload {
-  state:
-    | "idle"
-    | "checking"
-    | "up-to-date"
-    | "available"
-    | "downloading"
-    | "installing"
-    | "error";
-  version?: string;
-  progress?: number;
-  error?: string;
-}
-
 export interface NexusStatusPayload {
   deviceName?: string;
   isConnected?: boolean;
@@ -62,12 +48,6 @@ export interface NexusAPI {
   startAgent: () => Promise<boolean>;
   getSettings: () => Promise<NexusSettings>;
   updateSettings: (partial: Partial<NexusSettings>) => Promise<NexusSettings>;
-  checkForUpdates: () => Promise<UpdateStatusPayload>;
-  downloadAndInstallUpdate: () => Promise<boolean>;
-  getUpdateStatus: () => Promise<UpdateStatusPayload>;
-  onUpdateStatus: (
-    callback: (status: UpdateStatusPayload) => void,
-  ) => () => void;
 }
 
 declare global {
