@@ -9,6 +9,7 @@ using Microsoft.Extensions.Hosting;
 using System.Text.Json.Nodes;
 using Nexus.Agent.Services.Websocket.Helpers;
 using Nexus.Agent.Services.Tools.Tasks;
+using System.Collections.Concurrent;
 using System.Text.Json.Serialization;
 
 public class WebSocketClientService : BackgroundService
@@ -32,6 +33,7 @@ public class WebSocketClientService : BackgroundService
             DefaultIgnoreCondition= JsonIgnoreCondition.WhenWritingNull,
         };
     private static ClientWebSocket? _activeWs;
+    private static readonly ConcurrentDictionary<string, TaskCompletionSource<string>> _pendingRequests = new();
 
     protected override async Task ExecuteAsync(CancellationToken stoppingToken)
     {
@@ -221,21 +223,19 @@ public class WebSocketClientService : BackgroundService
                 }
                 else if(type == "sudo_status")
                 {
-                // JSON: {
-                //   "type": "sudo_status",
-                //   "sudo_state": {
-                //     "deviceId": "d492bd1c-78dd-4c39-adf3-d3d7c99a3b6c",
-                //     "isUnlocked": false,
-                //     "remainingSeconds": 0,
-                //     "expiresAt": null
-                //   }
-                // }
-
                 // Destructering the JSON node
                     DeviceStateManager.SudoStatus? status = json?["sudo_state"]?.Deserialize<DeviceStateManager.SudoStatus>(DeviceStateManager.sudoStateJsonOptions);
                     if(status == null) continue;
                     DeviceStateManager.SetSudoStatus(status);
                     _ = ProcessHandler.PushStatusAsync();
+                }
+                else if (type == "unlock_response")
+                {
+                    if (!string.IsNullOrEmpty(requestId) && _pendingRequests.TryRemove(requestId, out var tcs))
+                    {
+                        tcs.TrySetResult(raw);
+                    }
+                    continue;
                 }
             }
             catch (Exception ex)
@@ -258,6 +258,61 @@ public class WebSocketClientService : BackgroundService
                     }, ct);
                 }
             }
+        }
+    }
+
+    public static void CancelRequest(string requestId)
+    {
+        if (!string.IsNullOrWhiteSpace(requestId) && _pendingRequests.TryRemove(requestId, out var tcs))
+        {
+            tcs.TrySetResult(JsonSerializer.Serialize(new
+            {
+                success = false,
+                cancelled = true,
+                msg = "Cancelled."
+            }));
+        }
+    }
+
+    public static async Task<string> SendRequestAsync(object payload, string? requestId = null, int timeoutMs = 30000)
+    {
+        if (_activeWs == null || _activeWs.State != WebSocketState.Open)
+            return JsonSerializer.Serialize(new { success = false, msg = "Not connected to Nexus Cloud." });
+
+        string id = string.IsNullOrWhiteSpace(requestId) ? Guid.NewGuid().ToString("N") : requestId.Trim();
+        var tcs = new TaskCompletionSource<string>(TaskCreationOptions.RunContinuationsAsynchronously);
+        _pendingRequests[id] = tcs;
+
+        using var cts = new CancellationTokenSource(timeoutMs);
+        using var reg = cts.Token.Register(() =>
+            tcs.TrySetResult(JsonSerializer.Serialize(new
+            {
+                success = false,
+                msg = "Request timed out. Check your internet connection."
+            })));
+
+        try
+        {
+            var node = JsonSerializer.SerializeToNode(payload, _jsonOptions)?.AsObject() ?? new JsonObject();
+            node["requestId"] = id;
+
+            bool sent = await SendJsonAsync(_activeWs, node, cts.Token);
+            if (!sent)
+                return JsonSerializer.Serialize(new { success = false, msg = "Failed to reach Nexus Cloud." });
+
+            return await tcs.Task;
+        }
+        catch (OperationCanceledException)
+        {
+            return JsonSerializer.Serialize(new
+            {
+                success = false,
+                msg = "Request timed out. Check your internet connection."
+            });
+        }
+        finally
+        {
+            _pendingRequests.TryRemove(id, out _);
         }
     }
 
