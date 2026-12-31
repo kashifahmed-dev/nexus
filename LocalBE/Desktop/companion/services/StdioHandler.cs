@@ -94,6 +94,32 @@ public static class ProcessHandler
             await WebSocketClientService.BroadcastEventAsync(new {type = "lock_device"});
             return JsonSerializer.Serialize(new { success = true });
         };
+        handleFunctions["UNLOCK_DEVICE"] = static async (arg) =>
+        {
+            // Accepts either "<pin>" or "<requestId> <pin>" so the UI can cancel a pending unlock.
+            string trimmed = arg.Trim();
+            if (string.IsNullOrWhiteSpace(trimmed))
+                return JsonSerializer.Serialize(new { success = false, msg = "PIN is required." });
+
+            string? requestId = null;
+            string pin = trimmed;
+            int spaceIdx = trimmed.IndexOf(' ');
+            if (spaceIdx > 0)
+            {
+                requestId = trimmed[..spaceIdx].Trim();
+                pin = trimmed[(spaceIdx + 1)..].Trim();
+            }
+
+            if (string.IsNullOrWhiteSpace(pin))
+                return JsonSerializer.Serialize(new { success = false, msg = "PIN is required." });
+
+            return await WebSocketClientService.SendRequestAsync(new { type = "unlock_device", pin }, requestId);
+        };
+        handleFunctions["CANCEL_REQUEST"] = static (requestId) =>
+        {
+            WebSocketClientService.CancelRequest(requestId.Trim());
+            return Task.FromResult(JsonSerializer.Serialize(new { success = true }));
+        };
 
     }
     private static object GetStatusObject()
