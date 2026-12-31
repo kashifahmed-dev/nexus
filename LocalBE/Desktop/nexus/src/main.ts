@@ -13,6 +13,7 @@ import { initPipeClient, stopCompanionAgent } from "./helpers";
 import { currentSettings, loadSettings } from "./main/settings";
 import { getAppIcon, initTray } from "./main/tray";
 import { registerIPCHandler } from "./main/ipc";
+import { checkForUpdates } from "./main/updater";
 if (started) {
   app.quit();
 }
@@ -65,6 +66,7 @@ const createWindow = () => {
       click: () => {
         win.show();
         win.focus();
+        void checkForUpdates(win, false);
       },
     },
     {
@@ -83,6 +85,9 @@ const createWindow = () => {
     },
   ];
   initTray(win, trayItems, appIcon);
+  if (currentSettings.autoUpdate) {
+    setTimeout(() => void checkForUpdates(win, true), 5000);
+  }
   // Handle window close -> hide to system tray instead of quitting
   win.on("close", (event) => {
     if (!isQuitting && currentSettings.minimizeToTray) {

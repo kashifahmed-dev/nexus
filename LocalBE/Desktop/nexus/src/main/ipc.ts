@@ -1,4 +1,4 @@
-import { ipcMain } from "electron";
+import { BrowserWindow, ipcMain } from "electron";
 import {
   isPipeConnected,
   sendPipeRequest,
@@ -6,6 +6,11 @@ import {
 } from "../helpers";
 import { currentSettings, saveSettings } from "./settings";
 import { NexusSettings } from "../Types";
+import {
+  checkForUpdates,
+  getUpdateStatus,
+  openUpdateDownload,
+} from "./updater";
 
 export const registerIPCHandler = () => {
   ipcMain.handle("nexus-ping", () => sendPipeRequest("PING"));
@@ -48,4 +53,9 @@ export const registerIPCHandler = () => {
     "nexus-update-settings",
     (_event, partial: Partial<NexusSettings>) => saveSettings(partial),
   );
+  ipcMain.handle("nexus-check-updates", () =>
+    checkForUpdates(BrowserWindow.getAllWindows()[0], true),
+  );
+  ipcMain.handle("nexus-open-update", () => openUpdateDownload());
+  ipcMain.handle("nexus-get-update-status", () => getUpdateStatus());
 };
