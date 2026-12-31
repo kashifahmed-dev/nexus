@@ -133,7 +133,13 @@ const UnlockDeviceSudo = async (
     // 4. Success: Clear failed attempts & start 30-min Sudo session
     await redis.del(failKey, lockKey);
     await redis.set(sudoKey, "active", { ex: SUDO_TTL_SECONDS });
-
+    const expiresAt = Date.now() + SUDO_TTL_SECONDS * 1000;
+    void broadcastDeviceState(userId, deviceId, {
+      deviceId,
+      isUnlocked: true,
+      remainingSeconds: SUDO_TTL_SECONDS,
+      expiresAt,
+    });
     return {
       success: true,
       msg: "Device successfully unlocked for 30 minutes if device remaine idle! (Refresh on Each command)",
