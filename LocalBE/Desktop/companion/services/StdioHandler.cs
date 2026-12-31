@@ -94,6 +94,12 @@ public static class ProcessHandler
             await WebSocketClientService.BroadcastEventAsync(new {type = "lock_device"});
             return JsonSerializer.Serialize(new { success = true });
         };
+        handleFunctions["UNLOCK_DEVICE"] = static async (pin) =>
+        {
+            if (string.IsNullOrWhiteSpace(pin))
+                return JsonSerializer.Serialize(new { success = false, msg = "PIN is required." });
+            return await WebSocketClientService.SendUnlockRequestAsync(pin.Trim());
+        };
 
     }
     private static object GetStatusObject()

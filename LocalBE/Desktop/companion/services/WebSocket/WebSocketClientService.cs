@@ -9,6 +9,7 @@ using Microsoft.Extensions.Hosting;
 using System.Text.Json.Nodes;
 using Nexus.Agent.Services.Websocket.Helpers;
 using Nexus.Agent.Services.Tools.Tasks;
+using System.Collections.Concurrent;
 using System.Text.Json.Serialization;
 
 public class WebSocketClientService : BackgroundService
@@ -32,6 +33,7 @@ public class WebSocketClientService : BackgroundService
             DefaultIgnoreCondition= JsonIgnoreCondition.WhenWritingNull,
         };
     private static ClientWebSocket? _activeWs;
+    private static readonly ConcurrentDictionary<string, TaskCompletionSource<string>> _pendingUnlocks = new();
 
     protected override async Task ExecuteAsync(CancellationToken stoppingToken)
     {
@@ -237,6 +239,14 @@ public class WebSocketClientService : BackgroundService
                     DeviceStateManager.SetSudoStatus(status);
                     _ = ProcessHandler.PushStatusAsync();
                 }
+                else if (type == "unlock_response")
+                {
+                    if (!string.IsNullOrEmpty(requestId) && _pendingUnlocks.TryRemove(requestId, out var tcs))
+                    {
+                        tcs.TrySetResult(raw);
+                    }
+                    continue;
+                }
             }
             catch (Exception ex)
             {
@@ -258,6 +268,45 @@ public class WebSocketClientService : BackgroundService
                     }, ct);
                 }
             }
+        }
+    }
+
+    public static async Task<string> SendUnlockRequestAsync(string pin, int timeoutMs = 10000)
+    {
+        if (_activeWs == null || _activeWs.State != WebSocketState.Open)
+        {
+            return JsonSerializer.Serialize(new { success = false, msg = "Not connected to Nexus Cloud." });
+        }
+
+        string requestId = Guid.NewGuid().ToString("N");
+        var tcs = new TaskCompletionSource<string>(TaskCreationOptions.RunContinuationsAsynchronously);
+        _pendingUnlocks[requestId] = tcs;
+
+        try
+        {
+            bool sent = await SendJsonAsync(_activeWs, new
+            {
+                type = "unlock_device",
+                requestId,
+                pin
+            }, CancellationToken.None);
+
+            if (!sent)
+            {
+                return JsonSerializer.Serialize(new { success = false, msg = "Failed to reach Nexus Cloud." });
+            }
+
+            var completed = await Task.WhenAny(tcs.Task, Task.Delay(timeoutMs));
+            if (completed != tcs.Task)
+            {
+                return JsonSerializer.Serialize(new { success = false, msg = "Unlock request timed out. Check your internet connection." });
+            }
+
+            return await tcs.Task;
+        }
+        finally
+        {
+            _pendingUnlocks.TryRemove(requestId, out _);
         }
     }
 
