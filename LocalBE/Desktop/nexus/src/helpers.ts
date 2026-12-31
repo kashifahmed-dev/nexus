@@ -6,6 +6,7 @@ import fs from "node:fs";
 import { exec } from "node:child_process";
 import type { NexusStatusPayload, NotificationToolKey } from "./Types";
 import { currentSettings } from "./main/settings";
+import { setCurrentServiceVersion } from "./main/updater";
 
 const PIPE_NAME = "\\\\.\\pipe\\NexusAgentPipe";
 let pipeSocket: net.Socket | null = null;
@@ -76,6 +77,9 @@ const HandleEvent = (text: string): boolean => {
       }
       case "STATUS_CHANGED":
         if (evt.data && typeof evt.data === "object") {
+          if (typeof evt.data.serviceVersion === "string") {
+            setCurrentServiceVersion(evt.data.serviceVersion);
+          }
           broadcastStatus({ ...evt.data, isConnected: true });
         }
         break;
