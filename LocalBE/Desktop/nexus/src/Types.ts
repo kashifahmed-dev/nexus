@@ -43,6 +43,7 @@ export interface NexusStatusPayload {
   isPaired?: boolean;
   isPendingUnpair?: boolean;
   isAdmin?: boolean;
+  serviceVersion?: string;
 }
 
 export interface NexusAPI {
