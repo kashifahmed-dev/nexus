@@ -1,6 +1,7 @@
-import React, { useState } from "react";
+import React, { useEffect, useState } from "react";
 import { Play, Loader2, Lock, Unlock, AlertCircle } from "lucide-react";
 import { useNexusStore } from "../store/useNexusStore";
+import { UpdateStatus } from "../Types";
 
 const TOTAL_TOOLS = 11;
 
@@ -43,6 +44,19 @@ const Paired = () => {
   const [pin, setPin] = useState("");
   const [pinError, setPinError] = useState<string | null>(null);
   const [isHoveringLockBtn, setIsHoveringLockBtn] = useState(false);
+  const [updateStatus, setUpdateStatus] = useState<UpdateStatus>({
+    state: "idle",
+  });
+
+  useEffect(() => {
+    void window.nexusAPI?.getUpdateStatus?.().then((s) => {
+      if (s) setUpdateStatus(s);
+    });
+    const unsub = window.nexusAPI?.onUpdateStatus?.((s) => setUpdateStatus(s));
+    return () => {
+      unsub?.();
+    };
+  }, []);
 
   const handleUnlockSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
@@ -371,9 +385,20 @@ const Paired = () => {
       </div>
 
       {/* ── Quiet Footer ── */}
-      <div className="mt-7 pt-5 border-t border-white/[0.06] flex items-center justify-between text-[11px] text-zinc-500">
+      <div className="mt-7 pt-5 border-t border-white/[0.06] flex items-center justify-between gap-3 text-[11px] text-zinc-500">
         <span>Windows x64 · Nexus {version}</span>
-        <span>Running quietly in your system tray</span>
+        {updateStatus.state === "available" ? (
+          <button
+            type="button"
+            onClick={() => void window.nexusAPI?.openUpdateDownload?.()}
+            className="text-emerald-400 hover:text-emerald-300 underline underline-offset-2 transition-colors cursor-pointer"
+          >
+            {updateStatus.kind === "service" ? "Service update" : "Update"}{" "}
+            {updateStatus.version} available · Download
+          </button>
+        ) : (
+          <span>Running quietly in your system tray</span>
+        )}
       </div>
     </div>
   );
