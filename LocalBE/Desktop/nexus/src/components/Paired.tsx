@@ -1,14 +1,17 @@
-import React from 'react';
-import { ArrowUpRight, Play, Loader2, Lock } from 'lucide-react';
-import { useNexusStore } from '../store/useNexusStore';
+import React, { useState } from "react";
+import { Play, Loader2, Lock, Unlock, AlertCircle } from "lucide-react";
+import { useNexusStore } from "../store/useNexusStore";
 
 const TOTAL_TOOLS = 11;
 
-const formatLockRemaining = (expiresAt: number | null, remainingSeconds: number): string => {
+const formatLockRemaining = (
+  expiresAt: number | null,
+  remainingSeconds: number,
+): string => {
   const secs = expiresAt
     ? Math.max(0, Math.floor((expiresAt - Date.now()) / 1000))
     : Math.max(0, Math.floor(remainingSeconds));
-  if (secs <= 0) return '';
+  if (secs <= 0) return "";
   const mins = Math.ceil(secs / 60);
   if (mins < 60) return `${mins}m left`;
   const hrs = Math.floor(mins / 60);
@@ -27,57 +30,89 @@ const Paired = () => {
   const sudoStatus = useNexusStore((s) => s.sudoStatus);
   const lockDevice = useNexusStore((s) => s.lockDevice);
   const isLockingDevice = useNexusStore((s) => s.isLockingDevice);
+  const unlockDevice = useNexusStore((s) => s.unlockDevice);
+  const cancelUnlock = useNexusStore((s) => s.cancelUnlock);
+  const isUnlockingDevice = useNexusStore((s) => s.isUnlockingDevice);
   const disabledTools = useNexusStore((s) => s.disabledTools);
   const isAdmin = useNexusStore((s) => s.isAdmin);
   const startAgent = useNexusStore((s) => s.startAgent);
   const isStartingAgent = useNexusStore((s) => s.isStartingAgent);
   const version = useNexusStore((s) => s.version);
 
-  const isToggleDisabled = !isConnected || isTogglingService || isServiceCooldown;
+  const [showPinInput, setShowPinInput] = useState(false);
+  const [pin, setPin] = useState("");
+  const [pinError, setPinError] = useState<string | null>(null);
+  const [isHoveringLockBtn, setIsHoveringLockBtn] = useState(false);
+
+  const handleUnlockSubmit = async (e: React.FormEvent) => {
+    e.preventDefault();
+    const trimmed = pin.trim();
+    if (!trimmed) {
+      setPinError("Enter your device PIN");
+      return;
+    }
+    setPinError(null);
+    const res = await unlockDevice(trimmed);
+    if (res.cancelled) return;
+    if (res.success) {
+      setPin("");
+      setShowPinInput(false);
+    } else {
+      setPinError(res.msg || "Invalid PIN");
+      setPin("");
+    }
+  };
+
+  const isToggleDisabled =
+    !isConnected || isTogglingService || isServiceCooldown;
   const isUnlocked = Boolean(sudoStatus?.isUnlocked);
   const lockRemaining = isUnlocked
     ? formatLockRemaining(sudoStatus.expiresAt, sudoStatus.remainingSeconds)
-    : '';
+    : "";
   const enabledCount = Math.max(0, TOTAL_TOOLS - disabledTools.length);
 
   const hero = !isConnected
     ? {
-        title: 'Agent is offline',
-        subtitle: 'Start the background service to reconnect this PC with your Nexus account.',
-        dot: 'bg-rose-500',
-        statusLine: 'Companion process not running',
+        title: "Agent is offline",
+        subtitle:
+          "Start the background service to reconnect this PC with your Nexus account.",
+        dot: "bg-rose-500",
+        statusLine: "Companion process not running",
       }
     : !isServiceEnabled
       ? {
-          title: 'Service paused',
-          subtitle: 'Command execution is suspended on this PC until you turn it back on.',
-          dot: 'bg-zinc-400',
-          statusLine: 'Paused locally · no commands accepted',
+          title: "Service paused",
+          subtitle:
+            "Command execution is suspended on this PC until you turn it back on.",
+          dot: "bg-zinc-400",
+          statusLine: "Paused locally · no commands accepted",
         }
       : isCloudConnected
         ? {
-            title: 'Ready to assist',
-            subtitle: 'This PC is linked with your account and quietly waiting for commands.',
-            dot: 'bg-emerald-400',
-            statusLine: 'Connected to Nexus Cloud',
+            title: "Ready to assist",
+            subtitle:
+              "This PC is linked with your account and quietly waiting for commands.",
+            dot: "bg-emerald-400",
+            statusLine: "Connected to Nexus Cloud",
           }
         : {
-            title: 'Connecting...',
-            subtitle: 'The companion agent is running and establishing a secure cloud link.',
-            dot: 'bg-amber-400 animate-pulse',
-            statusLine: 'Reconnecting to Nexus Cloud...',
+            title: "Connecting...",
+            subtitle:
+              "The companion agent is running and establishing a secure cloud link.",
+            dot: "bg-amber-400 animate-pulse",
+            statusLine: "Reconnecting to Nexus Cloud...",
           };
 
   const deviceSettingsUrl = sudoStatus?.deviceId
     ? `https://nexuspcai.vercel.app/devices/${sudoStatus.deviceId}`
-    : 'https://nexuspcai.vercel.app/devices';
+    : "https://nexuspcai.vercel.app/devices";
 
   return (
     <div className="nx-page flex flex-col justify-center flex-1 w-full max-w-[540px] mx-auto py-4 select-none">
       {/* ── Eyebrow + Heading (matches web frontend) ── */}
       <div>
         <p className="text-[11px] font-medium uppercase tracking-[0.14em] text-zinc-500">
-          {deviceName || 'NEXUS DESKTOP'}
+          {deviceName || "NEXUS DESKTOP"}
         </p>
         <h1 className="text-[32px] leading-[1.12] font-bold tracking-tight text-white mt-2">
           {hero.title}
@@ -87,7 +122,7 @@ const Paired = () => {
         </p>
       </div>
 
-      {/* ── Primary Actions ── */}
+      {/* ── Primary Actions (state-aware Lock / Unlock) ── */}
       <div className="mt-6 flex items-center gap-2.5">
         {!isConnected ? (
           <button
@@ -112,35 +147,131 @@ const Paired = () => {
           <button
             type="button"
             disabled={isLockingDevice}
-            onClick={() => void lockDevice()}
-            className="inline-flex items-center gap-1.5 px-4 py-2 rounded-lg bg-white text-[#090909] text-xs font-semibold hover:bg-zinc-200 transition-colors cursor-pointer disabled:opacity-50 disabled:cursor-not-allowed"
+            title="Session is currently unlocked — click to lock"
+            onMouseEnter={() => setIsHoveringLockBtn(true)}
+            onMouseLeave={() => setIsHoveringLockBtn(false)}
+            onClick={() => {
+              setIsHoveringLockBtn(false);
+              void lockDevice();
+            }}
+            className="inline-flex items-center gap-1.5 px-4 py-2 rounded-lg border text-xs font-semibold transition-colors cursor-pointer disabled:opacity-50 disabled:cursor-not-allowed bg-amber-500/15 border-amber-500/35 text-amber-200 hover:bg-rose-500/15 hover:border-rose-500/35 hover:text-rose-200 min-w-[122px] justify-center"
           >
             {isLockingDevice ? (
-              <Loader2 className="w-3.5 h-3.5 animate-spin" />
+              <>
+                <Loader2 className="w-3.5 h-3.5 animate-spin" />
+                <span>Locking...</span>
+              </>
+            ) : isHoveringLockBtn ? (
+              <>
+                <Lock className="w-3.5 h-3.5" />
+                <span>Lock now</span>
+              </>
             ) : (
-              <Lock className="w-3.5 h-3.5" />
+              <>
+                <Unlock className="w-3.5 h-3.5" />
+                <span>Unlocked</span>
+              </>
             )}
-            <span>Lock session</span>
           </button>
         ) : (
           <button
             type="button"
-            onClick={() => window.open('https://nexuspcai.vercel.app/dashboard', '_blank')}
-            className="inline-flex items-center gap-1.5 px-4 py-2 rounded-lg bg-white text-[#090909] text-xs font-semibold hover:bg-zinc-200 transition-colors cursor-pointer"
+            title="Session is currently locked — click to unlock with your PIN"
+            onMouseEnter={() => setIsHoveringLockBtn(true)}
+            onMouseLeave={() => setIsHoveringLockBtn(false)}
+            onClick={() => {
+              setShowPinInput((v) => !v);
+              setPinError(null);
+            }}
+            className="inline-flex items-center gap-1.5 px-4 py-2 rounded-lg border text-xs font-semibold transition-colors cursor-pointer bg-white/[0.06] border-white/[0.12] text-zinc-200 hover:bg-white hover:text-[#090909] hover:border-white min-w-[122px] justify-center"
           >
-            <span>Open dashboard</span>
-            <ArrowUpRight className="w-3.5 h-3.5" />
+            {isHoveringLockBtn || showPinInput ? (
+              <>
+                <Unlock className="w-3.5 h-3.5" />
+                <span>Unlock</span>
+              </>
+            ) : (
+              <>
+                <Lock className="w-3.5 h-3.5" />
+                <span>Locked</span>
+              </>
+            )}
           </button>
         )}
 
         <button
           type="button"
-          onClick={() => window.open(deviceSettingsUrl, '_blank')}
+          onClick={() => window.open(deviceSettingsUrl, "_blank")}
           className="inline-flex items-center gap-1.5 px-4 py-2 rounded-lg bg-transparent border border-white/[0.1] text-zinc-300 text-xs font-medium hover:bg-white/[0.05] hover:text-white transition-colors cursor-pointer"
         >
           <span>Device settings</span>
         </button>
       </div>
+
+      {/* ── Inline PIN Unlock Input (open theme, no modal) ── */}
+      {isConnected && !isUnlocked && showPinInput && (
+        <form
+          onSubmit={handleUnlockSubmit}
+          className="mt-4 flex flex-col gap-2"
+        >
+          <div className="flex items-center gap-2">
+            <input
+              type="password"
+              inputMode="numeric"
+              autoFocus
+              value={pin}
+              disabled={isUnlockingDevice}
+              onChange={(e) => {
+                setPin(e.target.value);
+                if (pinError) setPinError(null);
+              }}
+              onKeyDown={(e) => {
+                if (e.key === "Escape") {
+                  setShowPinInput(false);
+                  setPin("");
+                  setPinError(null);
+                }
+              }}
+              placeholder="Enter device PIN"
+              className="w-44 h-9 px-3 rounded-lg bg-white/[0.03] border border-white/[0.12] text-xs font-mono text-white placeholder:text-zinc-500 outline-none focus:border-white/35 transition-colors disabled:opacity-50"
+            />
+            <button
+              type="submit"
+              disabled={isUnlockingDevice || !pin.trim()}
+              className="inline-flex items-center gap-1.5 h-9 px-3.5 rounded-lg bg-white text-[#090909] text-xs font-semibold hover:bg-zinc-200 transition-colors cursor-pointer disabled:opacity-40 disabled:cursor-not-allowed"
+            >
+              {isUnlockingDevice ? (
+                <>
+                  <Loader2 className="w-3.5 h-3.5 animate-spin" />
+                  <span>Unlocking...</span>
+                </>
+              ) : (
+                <span>Confirm</span>
+              )}
+            </button>
+            <button
+              type="button"
+              onClick={() => {
+                if (isUnlockingDevice) {
+                  cancelUnlock();
+                }
+                setShowPinInput(false);
+                setPin("");
+                setPinError(null);
+              }}
+              className="h-9 px-2.5 rounded-lg text-xs text-zinc-400 hover:text-zinc-100 transition-colors cursor-pointer"
+            >
+              Cancel
+            </button>
+          </div>
+          {pinError && (
+            <div className="flex items-center gap-1.5 text-xs text-rose-400">
+              <AlertCircle className="w-3.5 h-3.5 shrink-0" />
+              <span>{pinError}</span>
+            </div>
+          )}
+        </form>
+      )}
 
       {/* ── Live Status Line ── */}
       <div className="mt-5 flex items-center gap-2 text-xs text-zinc-400">
@@ -161,12 +292,12 @@ const Paired = () => {
             </p>
             <p className="text-[13px] text-zinc-200 mt-1">
               {!isConnected
-                ? 'Start the agent to manage execution'
+                ? "Start the agent to manage execution"
                 : isTogglingService
-                  ? 'Updating service status...'
+                  ? "Updating service status..."
                   : isServiceEnabled
-                    ? 'Accepting commands from Nexus'
-                    : 'Suspended — all commands blocked'}
+                    ? "Accepting commands from Nexus"
+                    : "Suspended — all commands blocked"}
             </p>
           </div>
           <button
@@ -177,7 +308,9 @@ const Paired = () => {
             disabled={isToggleDisabled}
             onClick={toggleService}
             className={`nx-switch relative inline-flex h-6 w-11 shrink-0 rounded-full ${
-              isToggleDisabled ? 'opacity-40 cursor-not-allowed' : 'cursor-pointer'
+              isToggleDisabled
+                ? "opacity-40 cursor-not-allowed"
+                : "cursor-pointer"
             }`}
           >
             <span className="nx-switch-thumb" />
@@ -191,7 +324,7 @@ const Paired = () => {
               Cloud
             </p>
             <p className="text-[13px] font-medium text-zinc-200 mt-1">
-              {!isConnected ? 'Offline' : isCloudConnected ? 'Live' : 'Syncing'}
+              {!isConnected ? "Offline" : isCloudConnected ? "Live" : "Syncing"}
             </p>
           </div>
 
@@ -201,10 +334,10 @@ const Paired = () => {
             </p>
             <p
               className={`text-[13px] font-medium mt-1 ${
-                isUnlocked ? 'text-amber-300' : 'text-zinc-200'
+                isUnlocked ? "text-amber-300" : "text-zinc-200"
               }`}
             >
-              {isUnlocked ? lockRemaining || 'Unlocked' : 'Locked'}
+              {isUnlocked ? lockRemaining || "Unlocked" : "Locked"}
             </p>
           </div>
 
@@ -222,14 +355,17 @@ const Paired = () => {
               Mode
             </p>
             <p className="text-[13px] font-medium text-zinc-200 mt-1">
-              {!isConnected ? '—' : isAdmin ? 'Admin' : 'Standard'}
+              {!isConnected ? "—" : isAdmin ? "Admin" : "Standard"}
             </p>
           </div>
         </div>
 
         {disabledTools.length > 0 && (
           <p className="text-[11px] text-zinc-500">
-            Disabled tools: <span className="font-mono text-zinc-400">{disabledTools.join(', ')}</span>
+            Disabled tools:{" "}
+            <span className="font-mono text-zinc-400">
+              {disabledTools.join(", ")}
+            </span>
           </p>
         )}
       </div>
