@@ -168,7 +168,7 @@ const Paired = () => {
               setIsHoveringLockBtn(false);
               void lockDevice();
             }}
-            className="inline-flex items-center gap-1.5 px-4 py-2 rounded-lg border text-xs font-semibold transition-colors cursor-pointer disabled:opacity-50 disabled:cursor-not-allowed bg-amber-500/15 border-amber-500/35 text-amber-200 hover:bg-rose-500/15 hover:border-rose-500/35 hover:text-rose-200 min-w-[122px] justify-center"
+            className="inline-flex items-center gap-1.5 px-4 py-2 rounded-lg border text-xs font-semibold transition-colors cursor-pointer disabled:opacity-50 disabled:cursor-not-allowed bg-white border-white text-[#090909] hover:bg-zinc-200 hover:border-zinc-200 min-w-[122px] justify-center"
           >
             {isLockingDevice ? (
               <>
