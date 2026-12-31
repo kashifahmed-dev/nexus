@@ -218,10 +218,10 @@ export const startCompanionAgent = (force: boolean = false): void => {
     if (taskErr) {
       // Fallback to direct spawn if scheduled task does not exist (e.g. during development)
       const possiblePaths = [
-        path.join(process.resourcesPath, "nexus-agent.exe"),
-        path.join(process.resourcesPath, "resources", "nexus-agent.exe"),
+        path.join(process.resourcesPath, "nexus-service.exe"),
+        path.join(process.resourcesPath, "resources", "nexus-service.exe"),
         path.resolve(__dirname, "../../companion/dist/nexus.exe"),
-        path.resolve(__dirname, "../../companion/dist/nexus-agent.exe"),
+        path.resolve(__dirname, "../../companion/dist/nexus-service.exe"),
       ];
       const agentExe = possiblePaths.find((p) => fs.existsSync(p));
       if (agentExe) {

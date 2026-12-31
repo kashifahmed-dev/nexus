@@ -1,5 +1,5 @@
 write-output "Building the Agent.."
-Stop-Process -Name "nexus-agent", "nexus" -Force -ErrorAction SilentlyContinue
+Stop-Process -Name "nexus-service", "nexus-agent", "nexus" -Force -ErrorAction SilentlyContinue
 Start-Sleep -Milliseconds 500
 set-location companion
 Start-Sleep 5

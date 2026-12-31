@@ -1,5 +1,5 @@
 #define MyAppName "Nexus"
-#define MyAppVersion "4.3.0"
+#define MyAppVersion "4.3.1"
 #define MyAppPublisher "Nexus Team"
 #define MyAppURL "https://nexuspcai.vercel.app"
 #define MyAppExeName "nexus.exe"
@@ -47,8 +47,8 @@ Name: "desktopicon"; Description: "{cm:CreateDesktopIcon}"; GroupDescription: "{
 [Files]
 ; 1. Package all Electron Desktop App files from build_output into {app}
 Source: "nexus\build_output\nexus-win32-x64\*"; DestDir: "{app}"; Flags: ignoreversion recursesubdirs createallsubdirs
-; 2. Package the C# Background Companion Daemon into {app}\resources\nexus-agent.exe
-Source: "companion\dist\nexus.exe"; DestDir: "{app}\resources"; DestName: "nexus-agent.exe"; Flags: ignoreversion
+; 2. Package the C# Background Service Daemon into {app}\resources\nexus-service.exe
+Source: "companion\dist\nexus.exe"; DestDir: "{app}\resources"; DestName: "nexus-service.exe"; Flags: ignoreversion
 
 [Icons]
 Name: "{group}\{#MyAppName}"; Filename: "{app}\{#MyAppExeName}"
@@ -78,8 +78,8 @@ procedure KillNexusProcessesAndDrivers();
 var
   ResultCode: Integer;
 begin
-  Exec('taskkill.exe', '/F /IM nexus-agent.exe /IM nexus.exe', '', SW_HIDE, ewWaitUntilTerminated, ResultCode);
-  Exec('cmd.exe', '/c sc.exe stop R0nexus-agent & sc.exe delete R0nexus-agent & sc.exe stop R0nexus & sc.exe delete R0nexus', '', SW_HIDE, ewWaitUntilTerminated, ResultCode);
+  Exec('taskkill.exe', '/F /IM nexus-service.exe /IM nexus-agent.exe /IM nexus.exe', '', SW_HIDE, ewWaitUntilTerminated, ResultCode);
+  Exec('cmd.exe', '/c sc.exe stop R0nexus-service & sc.exe delete R0nexus-service & sc.exe stop R0nexus-agent & sc.exe delete R0nexus-agent & sc.exe stop R0nexus & sc.exe delete R0nexus', '', SW_HIDE, ewWaitUntilTerminated, ResultCode);
   Sleep(600);
 end;
 
@@ -110,7 +110,7 @@ begin
   else
     UserId := UserName;
 
-  AgentExe := ExpandConstant('{app}\resources\nexus-agent.exe');
+  AgentExe := ExpandConstant('{app}\resources\nexus-service.exe');
 
   XmlText :=
     '<?xml version="1.0" encoding="UTF-16"?>' + #13#10 +
@@ -313,7 +313,7 @@ begin
     // 1. Revoke pairing with Nexus Cloud BEFORE stopping processes or wiping DeviceToken.dat
     if ShouldWipeUserData then
     begin
-      AgentExe := ExpandConstant('{app}\resources\nexus-agent.exe');
+      AgentExe := ExpandConstant('{app}\resources\nexus-service.exe');
       if FileExists(AgentExe) then
       begin
         ExecOk := Exec(AgentExe, '--unpair', '', SW_HIDE, ewWaitUntilTerminated, ResultCode);
