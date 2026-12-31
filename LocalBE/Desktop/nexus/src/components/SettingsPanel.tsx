@@ -1,6 +1,6 @@
 import React, { useEffect, useState } from 'react';
-import { AlertCircle, LogOut } from 'lucide-react';
-import { NexusSettings, NotificationToolKey } from '../Types';
+import { AlertCircle, Download, Loader2, LogOut, RefreshCw } from 'lucide-react';
+import { NexusSettings, NotificationToolKey, UpdateStatusPayload } from '../Types';
 import { useNexusStore } from '../store/useNexusStore';
 
 const NOTIFICATION_TOOL_ITEMS: {
@@ -62,6 +62,19 @@ const SettingsPanel = () => {
 
   const [isUnpairing, setIsUnpairing] = useState(false);
   const [unpairError, setUnpairError] = useState<string | null>(null);
+  const [updateStatus, setUpdateStatus] = useState<UpdateStatusPayload>({
+    state: 'idle',
+  });
+
+  useEffect(() => {
+    void window.nexusAPI?.getUpdateStatus?.().then((s) => {
+      if (s) setUpdateStatus(s);
+    });
+    const unsub = window.nexusAPI?.onUpdateStatus?.((s) => setUpdateStatus(s));
+    return () => {
+      unsub?.();
+    };
+  }, []);
 
   const [autoStart, setAutoStart] = useState(true);
   const [startMinimized, setStartMinimized] = useState(true);
@@ -371,6 +384,79 @@ const SettingsPanel = () => {
               </p>
             </div>
           ))}
+        </div>
+
+        {/* Software Updates Row */}
+        <div className="mt-5 pt-4 border-t border-white/[0.05] flex items-center justify-between gap-4">
+          <div className="min-w-0">
+            <p className="text-[13px] font-medium text-zinc-100">
+              {updateStatus.state === 'available'
+                ? `Update available (${updateStatus.version})`
+                : updateStatus.state === 'downloading'
+                  ? `Downloading ${updateStatus.version}... ${updateStatus.progress ?? 0}%`
+                  : updateStatus.state === 'installing'
+                    ? `Installing ${updateStatus.version}...`
+                    : updateStatus.state === 'up-to-date'
+                      ? 'You are up to date'
+                      : updateStatus.state === 'error'
+                        ? 'Update check failed'
+                        : 'Software updates'}
+            </p>
+            <p className="text-[12px] text-zinc-500 mt-0.5 truncate">
+              {updateStatus.state === 'error'
+                ? updateStatus.error
+                : updateStatus.state === 'downloading'
+                  ? 'App will restart automatically once finished.'
+                  : 'Checks GitHub Releases for the latest installer.'}
+            </p>
+            {updateStatus.state === 'downloading' && (
+              <div className="mt-2 h-1.5 w-full rounded-full bg-white/[0.08] overflow-hidden">
+                <div
+                  className="h-full rounded-full bg-white transition-all duration-200"
+                  style={{ width: `${updateStatus.progress ?? 0}%` }}
+                />
+              </div>
+            )}
+          </div>
+
+          {updateStatus.state === 'available' ? (
+            <button
+              type="button"
+              onClick={() => void window.nexusAPI?.downloadAndInstallUpdate?.()}
+              className="inline-flex items-center gap-1.5 px-3.5 py-1.5 rounded-lg bg-white text-[#090909] text-xs font-semibold hover:bg-zinc-200 transition-colors cursor-pointer shrink-0"
+            >
+              <Download className="w-3.5 h-3.5" />
+              <span>Update now</span>
+            </button>
+          ) : (
+            <button
+              type="button"
+              disabled={
+                updateStatus.state === 'checking' ||
+                updateStatus.state === 'downloading' ||
+                updateStatus.state === 'installing'
+              }
+              onClick={() => void window.nexusAPI?.checkForUpdates?.()}
+              className="inline-flex items-center gap-1.5 px-3.5 py-1.5 rounded-lg bg-transparent border border-white/[0.1] text-xs font-medium text-zinc-300 hover:bg-white/[0.05] hover:text-white transition-colors cursor-pointer disabled:opacity-45 disabled:cursor-not-allowed shrink-0"
+            >
+              {updateStatus.state === 'checking' ||
+              updateStatus.state === 'downloading' ||
+              updateStatus.state === 'installing' ? (
+                <Loader2 className="w-3.5 h-3.5 animate-spin" />
+              ) : (
+                <RefreshCw className="w-3.5 h-3.5" />
+              )}
+              <span>
+                {updateStatus.state === 'checking'
+                  ? 'Checking...'
+                  : updateStatus.state === 'downloading'
+                    ? `${updateStatus.progress ?? 0}%`
+                    : updateStatus.state === 'installing'
+                      ? 'Installing...'
+                      : 'Check for updates'}
+              </span>
+            </button>
+          )}
         </div>
       </section>
 
