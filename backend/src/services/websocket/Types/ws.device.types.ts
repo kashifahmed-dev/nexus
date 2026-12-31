@@ -183,14 +183,6 @@ export interface WSSudoLockStatus {
   type: "sudo_status";
   sudo_state: DeviceStatusData | null;
 }
-
-export interface WSUnlockResponseMsg {
-  type: "unlock_response";
-  requestId?: string;
-  success: boolean;
-  msg: string;
-  data?: unknown;
-}
 /**
  * Union of all outbound message types that can be delivered to companion devices.
  */
@@ -202,5 +194,4 @@ export type DeviceOutboundPayload =
   | WSDevicePongMsg
   | WSRevokeResponseMsg
   | WSToolPermissionsMsg
-  | WSSudoLockStatus
-  | WSUnlockResponseMsg;
+  | WSSudoLockStatus;

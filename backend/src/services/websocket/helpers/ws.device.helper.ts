@@ -9,7 +9,6 @@ import {
   CheckSudoStatus,
   DeviceStatusData,
   LockDeviceSudo,
-  UnlockDeviceSudo,
 } from "../../auth/sudo.service.js";
 import {
   WSDevicePingPayload,
@@ -36,8 +35,7 @@ type DeviceActions =
   | "daemon-stopped"
   | "task_promoted"
   | "task-promoted"
-  | "lock_device"
-  | "unlock_device";
+  | "lock_device";
 
 const handlePing = (
   clientDevice: ClientDeviceSession,
@@ -88,52 +86,6 @@ export const broadcastDeviceState = async (
 };
 const handleLockDevice = async (clientDevice: ClientDeviceSession) => {
   await LockDeviceSudo(clientDevice.userId, clientDevice.deviceId);
-};
-const handleUnlockDevice = async (
-  clientDevice: ClientDeviceSession,
-  payload: { pin?: string; requestId?: string },
-) => {
-  const requestId = payload?.requestId;
-  const pin = String(payload?.pin || "").trim();
-  if (!pin) {
-    clientDevice.send({
-      type: "unlock_response",
-      requestId,
-      success: false,
-      msg: "PIN is required.",
-    });
-    return;
-  }
-
-  try {
-    const res = await UnlockDeviceSudo(
-      clientDevice.userId,
-      clientDevice.deviceId,
-      pin,
-    );
-    if (res.success && res.data && "expiresInSeconds" in res.data) {
-      await broadcastDeviceState(clientDevice.userId, clientDevice.deviceId, {
-        deviceId: clientDevice.deviceId,
-        isUnlocked: true,
-        remainingSeconds: res.data.expiresInSeconds ?? 0,
-        expiresAt: res.data.expiresAt ?? null,
-      });
-    }
-    clientDevice.send({
-      type: "unlock_response",
-      requestId,
-      success: Boolean(res.success),
-      msg: res.msg || (res.success ? "Device unlocked." : "Invalid PIN."),
-      data: res.data ?? null,
-    });
-  } catch (err: any) {
-    clientDevice.send({
-      type: "unlock_response",
-      requestId,
-      success: false,
-      msg: err?.message || "Failed to unlock device.",
-    });
-  }
 };
 const handleDeviceStatus = (
   clientDevice: ClientDeviceSession,
@@ -254,5 +206,4 @@ export const deviceActionHandler: Record<
   task_promoted: handleTaskPromotion,
   "task-promoted": handleTaskPromotion,
   lock_device: handleLockDevice,
-  unlock_device: handleUnlockDevice,
 };
