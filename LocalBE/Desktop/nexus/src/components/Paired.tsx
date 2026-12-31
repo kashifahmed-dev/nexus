@@ -1,7 +1,6 @@
-import React, { useEffect, useState } from 'react';
+import React, { useState } from 'react';
 import { Play, Loader2, Lock, Unlock, AlertCircle } from 'lucide-react';
 import { useNexusStore } from '../store/useNexusStore';
-import { UpdateStatusPayload } from '../Types';
 
 const TOTAL_TOOLS = 11;
 
@@ -40,19 +39,6 @@ const Paired = () => {
   const [pin, setPin] = useState('');
   const [pinError, setPinError] = useState<string | null>(null);
   const [isHoveringLockBtn, setIsHoveringLockBtn] = useState(false);
-  const [updateStatus, setUpdateStatus] = useState<UpdateStatusPayload>({
-    state: 'idle',
-  });
-
-  useEffect(() => {
-    void window.nexusAPI?.getUpdateStatus?.().then((s) => {
-      if (s) setUpdateStatus(s);
-    });
-    const unsub = window.nexusAPI?.onUpdateStatus?.((s) => setUpdateStatus(s));
-    return () => {
-      unsub?.();
-    };
-  }, []);
 
   const handleUnlockSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
@@ -365,25 +351,9 @@ const Paired = () => {
       </div>
 
       {/* ── Quiet Footer ── */}
-      <div className="mt-7 pt-5 border-t border-white/[0.06] flex items-center justify-between gap-3 text-[11px] text-zinc-500">
+      <div className="mt-7 pt-5 border-t border-white/[0.06] flex items-center justify-between text-[11px] text-zinc-500">
         <span>Windows x64 · Nexus {version}</span>
-        {updateStatus.state === 'available' ? (
-          <button
-            type="button"
-            onClick={() => void window.nexusAPI?.downloadAndInstallUpdate?.()}
-            className="text-emerald-400 hover:text-emerald-300 underline underline-offset-2 transition-colors cursor-pointer"
-          >
-            Update {updateStatus.version} available · Install
-          </button>
-        ) : updateStatus.state === 'downloading' ? (
-          <span className="text-zinc-300 font-mono">
-            Downloading {updateStatus.version} ({updateStatus.progress ?? 0}%)
-          </span>
-        ) : updateStatus.state === 'installing' ? (
-          <span className="text-zinc-300">Installing {updateStatus.version}...</span>
-        ) : (
-          <span>Running quietly in your system tray</span>
-        )}
+        <span>Running quietly in your system tray</span>
       </div>
     </div>
   );
