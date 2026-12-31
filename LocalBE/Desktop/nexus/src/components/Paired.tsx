@@ -1,5 +1,5 @@
-import React from 'react';
-import { ArrowUpRight, Play, Loader2, Lock } from 'lucide-react';
+import React, { useState } from 'react';
+import { Play, Loader2, Lock, Unlock, AlertCircle } from 'lucide-react';
 import { useNexusStore } from '../store/useNexusStore';
 
 const TOTAL_TOOLS = 11;
@@ -27,11 +27,36 @@ const Paired = () => {
   const sudoStatus = useNexusStore((s) => s.sudoStatus);
   const lockDevice = useNexusStore((s) => s.lockDevice);
   const isLockingDevice = useNexusStore((s) => s.isLockingDevice);
+  const unlockDevice = useNexusStore((s) => s.unlockDevice);
+  const isUnlockingDevice = useNexusStore((s) => s.isUnlockingDevice);
   const disabledTools = useNexusStore((s) => s.disabledTools);
   const isAdmin = useNexusStore((s) => s.isAdmin);
   const startAgent = useNexusStore((s) => s.startAgent);
   const isStartingAgent = useNexusStore((s) => s.isStartingAgent);
   const version = useNexusStore((s) => s.version);
+
+  const [showPinInput, setShowPinInput] = useState(false);
+  const [pin, setPin] = useState('');
+  const [pinError, setPinError] = useState<string | null>(null);
+  const [isHoveringLockBtn, setIsHoveringLockBtn] = useState(false);
+
+  const handleUnlockSubmit = async (e: React.FormEvent) => {
+    e.preventDefault();
+    const trimmed = pin.trim();
+    if (!trimmed) {
+      setPinError('Enter your device PIN');
+      return;
+    }
+    setPinError(null);
+    const res = await unlockDevice(trimmed);
+    if (res.success) {
+      setPin('');
+      setShowPinInput(false);
+    } else {
+      setPinError(res.msg || 'Invalid PIN');
+      setPin('');
+    }
+  };
 
   const isToggleDisabled = !isConnected || isTogglingService || isServiceCooldown;
   const isUnlocked = Boolean(sudoStatus?.isUnlocked);
@@ -87,7 +112,7 @@ const Paired = () => {
         </p>
       </div>
 
-      {/* ── Primary Actions ── */}
+      {/* ── Primary Actions (state-aware Lock / Unlock) ── */}
       <div className="mt-6 flex items-center gap-2.5">
         {!isConnected ? (
           <button
@@ -112,24 +137,55 @@ const Paired = () => {
           <button
             type="button"
             disabled={isLockingDevice}
-            onClick={() => void lockDevice()}
-            className="inline-flex items-center gap-1.5 px-4 py-2 rounded-lg bg-white text-[#090909] text-xs font-semibold hover:bg-zinc-200 transition-colors cursor-pointer disabled:opacity-50 disabled:cursor-not-allowed"
+            title="Session is currently unlocked — click to lock"
+            onMouseEnter={() => setIsHoveringLockBtn(true)}
+            onMouseLeave={() => setIsHoveringLockBtn(false)}
+            onClick={() => {
+              setIsHoveringLockBtn(false);
+              void lockDevice();
+            }}
+            className="inline-flex items-center gap-1.5 px-4 py-2 rounded-lg border text-xs font-semibold transition-colors cursor-pointer disabled:opacity-50 disabled:cursor-not-allowed bg-amber-500/15 border-amber-500/35 text-amber-200 hover:bg-rose-500/15 hover:border-rose-500/35 hover:text-rose-200 min-w-[122px] justify-center"
           >
             {isLockingDevice ? (
-              <Loader2 className="w-3.5 h-3.5 animate-spin" />
+              <>
+                <Loader2 className="w-3.5 h-3.5 animate-spin" />
+                <span>Locking...</span>
+              </>
+            ) : isHoveringLockBtn ? (
+              <>
+                <Lock className="w-3.5 h-3.5" />
+                <span>Lock now</span>
+              </>
             ) : (
-              <Lock className="w-3.5 h-3.5" />
+              <>
+                <Unlock className="w-3.5 h-3.5" />
+                <span>Unlocked</span>
+              </>
             )}
-            <span>Lock session</span>
           </button>
         ) : (
           <button
             type="button"
-            onClick={() => window.open('https://nexuspcai.vercel.app/dashboard', '_blank')}
-            className="inline-flex items-center gap-1.5 px-4 py-2 rounded-lg bg-white text-[#090909] text-xs font-semibold hover:bg-zinc-200 transition-colors cursor-pointer"
+            title="Session is currently locked — click to unlock with your PIN"
+            onMouseEnter={() => setIsHoveringLockBtn(true)}
+            onMouseLeave={() => setIsHoveringLockBtn(false)}
+            onClick={() => {
+              setShowPinInput((v) => !v);
+              setPinError(null);
+            }}
+            className="inline-flex items-center gap-1.5 px-4 py-2 rounded-lg border text-xs font-semibold transition-colors cursor-pointer bg-white/[0.06] border-white/[0.12] text-zinc-200 hover:bg-white hover:text-[#090909] hover:border-white min-w-[122px] justify-center"
           >
-            <span>Open dashboard</span>
-            <ArrowUpRight className="w-3.5 h-3.5" />
+            {isHoveringLockBtn || showPinInput ? (
+              <>
+                <Unlock className="w-3.5 h-3.5" />
+                <span>Unlock</span>
+              </>
+            ) : (
+              <>
+                <Lock className="w-3.5 h-3.5" />
+                <span>Locked</span>
+              </>
+            )}
           </button>
         )}
 
@@ -141,6 +197,66 @@ const Paired = () => {
           <span>Device settings</span>
         </button>
       </div>
+
+      {/* ── Inline PIN Unlock Input (open theme, no modal) ── */}
+      {isConnected && !isUnlocked && showPinInput && (
+        <form onSubmit={handleUnlockSubmit} className="mt-4 flex flex-col gap-2">
+          <div className="flex items-center gap-2">
+            <input
+              type="password"
+              inputMode="numeric"
+              autoFocus
+              value={pin}
+              disabled={isUnlockingDevice}
+              onChange={(e) => {
+                setPin(e.target.value);
+                if (pinError) setPinError(null);
+              }}
+              onKeyDown={(e) => {
+                if (e.key === 'Escape') {
+                  setShowPinInput(false);
+                  setPin('');
+                  setPinError(null);
+                }
+              }}
+              placeholder="Enter device PIN"
+              className="w-44 h-9 px-3 rounded-lg bg-white/[0.03] border border-white/[0.12] text-xs font-mono text-white placeholder:text-zinc-500 outline-none focus:border-white/35 transition-colors disabled:opacity-50"
+            />
+            <button
+              type="submit"
+              disabled={isUnlockingDevice || !pin.trim()}
+              className="inline-flex items-center gap-1.5 h-9 px-3.5 rounded-lg bg-white text-[#090909] text-xs font-semibold hover:bg-zinc-200 transition-colors cursor-pointer disabled:opacity-40 disabled:cursor-not-allowed"
+            >
+              {isUnlockingDevice ? (
+                <>
+                  <Loader2 className="w-3.5 h-3.5 animate-spin" />
+                  <span>Unlocking...</span>
+                </>
+              ) : (
+                <span>Confirm</span>
+              )}
+            </button>
+            <button
+              type="button"
+              disabled={isUnlockingDevice}
+              onClick={() => {
+                setShowPinInput(false);
+                setPin('');
+                setPinError(null);
+              }}
+              className="h-9 px-2.5 rounded-lg text-xs text-zinc-400 hover:text-zinc-100 transition-colors cursor-pointer disabled:opacity-40"
+            >
+              Cancel
+            </button>
+          </div>
+          {pinError && (
+            <div className="flex items-center gap-1.5 text-xs text-rose-400">
+              <AlertCircle className="w-3.5 h-3.5 shrink-0" />
+              <span>{pinError}</span>
+            </div>
+          )}
+        </form>
+      )}
 
       {/* ── Live Status Line ── */}
       <div className="mt-5 flex items-center gap-2 text-xs text-zinc-400">

@@ -14,6 +14,9 @@ export const registerIPCHandler = () => {
     sendPipeRequest("TOGGLE_SERVICE"),
   );
   ipcMain.handle("nexus-lock-device", () => sendPipeRequest("LOCK_DEVICE"));
+  ipcMain.handle("nexus-unlock-device", (_event, pin: string) =>
+    sendPipeRequest(`UNLOCK_DEVICE ${pin}`, 12000),
+  );
   ipcMain.handle("nexus-pair", (_event, code: string) =>
     sendPipeRequest(`SEND_CODE ${code}`, 6000),
   );
