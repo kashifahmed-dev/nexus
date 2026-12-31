@@ -1,0 +1,7 @@
+{
+  "version": "4.3.1",
+  "serviceVersion": "4.3.1",
+  "appUrl": "https://github.com/kashifahmed-dev/nexus/releases/download/v4.3.1/nexus-setup.exe",
+  "serviceUrl": "https://github.com/kashifahmed-dev/nexus/releases/download/v4.3.1/nexus-service-setup.exe",
+  "notes": "In-app PIN unlock with cancel support, nexus-service.exe rename, and latest.json update checker."
+}
