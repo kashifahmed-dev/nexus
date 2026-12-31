@@ -14,6 +14,8 @@ interface NexusState {
   sudoStatus: SudoStatus;
   isTogglingService: boolean;
   isLockingDevice: boolean;
+  isUnlockingDevice: boolean;
+  activeUnlockRequestId: string | null;
   isServiceCooldown: boolean;
   isStartingAgent: boolean;
   isPaired: boolean;
@@ -26,6 +28,10 @@ interface NexusState {
   fetchCode: () => Promise<void>;
   toggleService: () => Promise<void>;
   lockDevice: () => Promise<void>;
+  unlockDevice: (
+    pin: string,
+  ) => Promise<{ success: boolean; cancelled?: boolean; msg: string }>;
+  cancelUnlock: () => void;
   startAgent: () => Promise<void>;
   unpair: () => Promise<{ success: boolean; error?: string }>;
 }
@@ -45,6 +51,8 @@ export const useNexusStore = create<NexusState>((set, get) => ({
   },
   isTogglingService: false,
   isLockingDevice: false,
+  isUnlockingDevice: false,
+  activeUnlockRequestId: null,
   isServiceCooldown: false,
   isStartingAgent: false,
   isPaired: false,
@@ -97,6 +105,53 @@ export const useNexusStore = create<NexusState>((set, get) => ({
       console.error("Failed to lock device:", e);
     } finally {
       set({ isLockingDevice: false });
+    }
+  },
+
+  unlockDevice: async (pin: string) => {
+    const { isConnected, isUnlockingDevice } = get();
+    if (!isConnected || isUnlockingDevice) {
+      return { success: false, msg: "Agent is offline." };
+    }
+
+    const api = window.nexusAPI;
+    if (!api?.unlockDevice) {
+      return { success: false, msg: "Unlock not supported by this build." };
+    }
+
+    const requestId =
+      typeof crypto !== "undefined" && "randomUUID" in crypto
+        ? crypto.randomUUID().replace(/-/g, "")
+        : `${Date.now()}${Math.random().toString(16).slice(2)}`;
+
+    set({ isUnlockingDevice: true, activeUnlockRequestId: requestId });
+    try {
+      const raw = await api.unlockDevice(pin, requestId);
+      const parsed = typeof raw === "string" ? JSON.parse(raw) : raw;
+      return {
+        success: Boolean(parsed?.success),
+        cancelled: Boolean(parsed?.cancelled),
+        msg:
+          parsed?.msg ||
+          (parsed?.success ? "Device unlocked." : "Invalid PIN."),
+      };
+    } catch (e: unknown) {
+      return {
+        success: false,
+        msg: e instanceof Error ? e.message : "Failed to unlock device.",
+      };
+    } finally {
+      if (get().activeUnlockRequestId === requestId) {
+        set({ isUnlockingDevice: false, activeUnlockRequestId: null });
+      }
+    }
+  },
+
+  cancelUnlock: () => {
+    const reqId = get().activeUnlockRequestId;
+    set({ isUnlockingDevice: false, activeUnlockRequestId: null });
+    if (reqId) {
+      void window.nexusAPI?.cancelRequest?.(reqId);
     }
   },
 
