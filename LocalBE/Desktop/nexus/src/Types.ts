@@ -38,12 +38,16 @@ export interface NexusStatusPayload {
 
 export interface NexusAPI {
   onLog: (callback: (log: string) => void) => () => void;
-  onStatusChange: (callback: (status: NexusStatusPayload) => void) => () => void;
+  onStatusChange: (
+    callback: (status: NexusStatusPayload) => void,
+  ) => () => void;
   pairWithCode: (code: string) => Promise<string>;
   getNexusStatus: () => Promise<string>;
   unpair: () => Promise<string>;
   toggleService: () => Promise<string>;
   lockDevice: () => Promise<string>;
+  unlockDevice: (pin: string, requestId?: string) => Promise<string>;
+  cancelRequest: (requestId: string) => Promise<string>;
   startAgent: () => Promise<boolean>;
   getSettings: () => Promise<NexusSettings>;
   updateSettings: (partial: Partial<NexusSettings>) => Promise<NexusSettings>;
