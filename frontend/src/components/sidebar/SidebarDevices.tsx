@@ -10,6 +10,7 @@ import {
 } from "@tabler/icons-react";
 import type { Device } from "@/store/types/deviceStore.types";
 import { formatUnlockRemaining } from "@/utils/formatUnlockRemaining";
+import { useNow } from "@/hooks/useNow";
 
 interface Props {
   devices: Device[];
@@ -45,7 +46,10 @@ function DeviceRow({
   onSettings: () => void;
 }) {
   const name = d.deviceName || d.name || "Nexus Device";
-  const locked = Boolean(d.hasPin && !d.isUnlocked);
+  const now = useNow(Boolean(d.isUnlocked && d.unlockedUntil));
+  const isUnlockedLive =
+    Boolean(d.isUnlocked) && (!d.unlockedUntil || d.unlockedUntil > now);
+  const locked = Boolean(d.hasPin && !isUnlockedLive);
   const isReconnecting = !d.online && d.status === "reconnecting";
 
   return (
@@ -114,7 +118,7 @@ function DeviceRow({
               ? "Unlock device"
               : d.hasPin
                 ? (() => {
-                    const rem = formatUnlockRemaining(d.unlockedUntil);
+                    const rem = formatUnlockRemaining(d.unlockedUntil, now);
                     return rem ? `Device unlocked · ${rem}` : "Device unlocked";
                   })()
                 : "No device PIN"
