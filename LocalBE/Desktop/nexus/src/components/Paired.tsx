@@ -8,16 +8,22 @@ const TOTAL_TOOLS = 11;
 const formatLockRemaining = (
   expiresAt: number | null,
   remainingSeconds: number,
+  now: number,
 ): string => {
   const secs = expiresAt
-    ? Math.max(0, Math.floor((expiresAt - Date.now()) / 1000))
+    ? Math.max(0, Math.floor((expiresAt - now) / 1000))
     : Math.max(0, Math.floor(remainingSeconds));
   if (secs <= 0) return "";
-  const mins = Math.ceil(secs / 60);
-  if (mins < 60) return `${mins}m left`;
-  const hrs = Math.floor(mins / 60);
-  const rem = mins % 60;
-  return rem > 0 ? `${hrs}h ${rem}m left` : `${hrs}h left`;
+  const mins = Math.floor(secs / 60);
+  const remSecs = secs % 60;
+  if (mins >= 60) {
+    const hrs = Math.floor(mins / 60);
+    const remMins = mins % 60;
+    return remMins > 0 ? `${hrs}h ${remMins}m left` : `${hrs}h left`;
+  }
+  return mins > 0
+    ? `${mins}m ${String(remSecs).padStart(2, "0")}s`
+    : `${remSecs}s left`;
 };
 
 const Paired = () => {
@@ -43,10 +49,20 @@ const Paired = () => {
   const [showPinInput, setShowPinInput] = useState(false);
   const [pin, setPin] = useState("");
   const [pinError, setPinError] = useState<string | null>(null);
-  const [isHoveringLockBtn, setIsHoveringLockBtn] = useState(false);
   const [updateStatus, setUpdateStatus] = useState<UpdateStatus>({
     state: "idle",
   });
+  const [now, setNow] = useState(() => Date.now());
+
+  const expiresAt = sudoStatus?.expiresAt ?? null;
+  const rawUnlocked = Boolean(sudoStatus?.isUnlocked);
+
+  useEffect(() => {
+    if (!rawUnlocked || !expiresAt) return;
+    setNow(Date.now());
+    const id = setInterval(() => setNow(Date.now()), 1000);
+    return () => clearInterval(id);
+  }, [rawUnlocked, expiresAt]);
 
   useEffect(() => {
     void window.nexusAPI?.getUpdateStatus?.().then((s) => {
@@ -79,9 +95,9 @@ const Paired = () => {
 
   const isToggleDisabled =
     !isConnected || isTogglingService || isServiceCooldown;
-  const isUnlocked = Boolean(sudoStatus?.isUnlocked);
+  const isUnlocked = rawUnlocked && (!expiresAt || expiresAt > now);
   const lockRemaining = isUnlocked
-    ? formatLockRemaining(sudoStatus.expiresAt, sudoStatus.remainingSeconds)
+    ? formatLockRemaining(expiresAt, sudoStatus.remainingSeconds, now)
     : "";
   const enabledCount = Math.max(0, TOTAL_TOOLS - disabledTools.length);
 
@@ -136,7 +152,7 @@ const Paired = () => {
         </p>
       </div>
 
-      {/* ── Primary Actions (state-aware Lock / Unlock) ── */}
+      {/* ── Primary Actions (honest action labels, proper visual weight) ── */}
       <div className="mt-6 flex items-center gap-2.5">
         {!isConnected ? (
           <button
@@ -161,62 +177,41 @@ const Paired = () => {
           <button
             type="button"
             disabled={isLockingDevice}
-            title="Session is currently unlocked — click to lock"
-            onMouseEnter={() => setIsHoveringLockBtn(true)}
-            onMouseLeave={() => setIsHoveringLockBtn(false)}
-            onClick={() => {
-              setIsHoveringLockBtn(false);
-              void lockDevice();
-            }}
-            className="inline-flex items-center gap-1.5 px-4 py-2 rounded-lg border text-xs font-semibold transition-colors cursor-pointer disabled:opacity-50 disabled:cursor-not-allowed bg-white border-white text-[#090909] hover:bg-zinc-200 hover:border-zinc-200 min-w-[122px] justify-center"
+            title="Lock this PC session immediately"
+            onClick={() => void lockDevice()}
+            className="inline-flex items-center gap-1.5 px-4 py-2 rounded-lg border border-white/[0.12] bg-white/[0.03] text-zinc-200 text-xs font-medium hover:bg-rose-500/10 hover:border-rose-500/35 hover:text-rose-300 transition-colors cursor-pointer disabled:opacity-50 disabled:cursor-not-allowed"
           >
             {isLockingDevice ? (
               <>
                 <Loader2 className="w-3.5 h-3.5 animate-spin" />
                 <span>Locking...</span>
               </>
-            ) : isHoveringLockBtn ? (
-              <>
-                <Lock className="w-3.5 h-3.5" />
-                <span>Lock now</span>
-              </>
             ) : (
               <>
-                <Unlock className="w-3.5 h-3.5" />
-                <span>Unlocked</span>
+                <Lock className="w-3.5 h-3.5" />
+                <span>Lock session</span>
               </>
             )}
           </button>
         ) : (
           <button
             type="button"
-            title="Session is currently locked — click to unlock with your PIN"
-            onMouseEnter={() => setIsHoveringLockBtn(true)}
-            onMouseLeave={() => setIsHoveringLockBtn(false)}
+            title="Unlock this PC session with your PIN"
             onClick={() => {
               setShowPinInput((v) => !v);
               setPinError(null);
             }}
-            className="inline-flex items-center gap-1.5 px-4 py-2 rounded-lg border text-xs font-semibold transition-colors cursor-pointer bg-white/[0.06] border-white/[0.12] text-zinc-200 hover:bg-white hover:text-[#090909] hover:border-white min-w-[122px] justify-center"
+            className="inline-flex items-center gap-1.5 px-4 py-2 rounded-lg bg-white border border-white text-[#090909] text-xs font-semibold hover:bg-zinc-200 hover:border-zinc-200 transition-colors cursor-pointer"
           >
-            {isHoveringLockBtn || showPinInput ? (
-              <>
-                <Unlock className="w-3.5 h-3.5" />
-                <span>Unlock</span>
-              </>
-            ) : (
-              <>
-                <Lock className="w-3.5 h-3.5" />
-                <span>Locked</span>
-              </>
-            )}
+            <Unlock className="w-3.5 h-3.5" />
+            <span>{showPinInput ? "Hide PIN" : "Unlock session"}</span>
           </button>
         )}
 
         <button
           type="button"
           onClick={() => window.open(deviceSettingsUrl, "_blank")}
-          className="inline-flex items-center gap-1.5 px-4 py-2 rounded-lg bg-transparent border border-white/[0.1] text-zinc-300 text-xs font-medium hover:bg-white/[0.05] hover:text-white transition-colors cursor-pointer"
+          className="inline-flex items-center gap-1.5 px-4 py-2 rounded-lg bg-transparent border border-white/[0.08] text-zinc-400 text-xs font-medium hover:bg-white/[0.04] hover:border-white/[0.14] hover:text-zinc-100 transition-colors cursor-pointer"
         >
           <span>Device settings</span>
         </button>
@@ -288,9 +283,34 @@ const Paired = () => {
       )}
 
       {/* ── Live Status Line ── */}
-      <div className="mt-5 flex items-center gap-2 text-xs text-zinc-400">
-        <span className={`w-2 h-2 rounded-full shrink-0 ${hero.dot}`} />
-        <span>{hero.statusLine}</span>
+      <div className="mt-5 flex items-center gap-2.5 text-xs text-zinc-400">
+        <span className="inline-flex items-center gap-2">
+          <span className={`w-2 h-2 rounded-full shrink-0 ${hero.dot}`} />
+          <span>{hero.statusLine}</span>
+        </span>
+        {isConnected && (
+          <>
+            <span className="text-zinc-700">·</span>
+            <span
+              className={`inline-flex items-center gap-1.5 font-medium ${
+                isUnlocked ? "text-emerald-400" : "text-zinc-400"
+              }`}
+            >
+              {isUnlocked ? (
+                <Unlock className="w-3 h-3" />
+              ) : (
+                <Lock className="w-3 h-3" />
+              )}
+              <span>
+                {isUnlocked
+                  ? lockRemaining
+                    ? `Unlocked (${lockRemaining})`
+                    : "Unlocked"
+                  : "Locked"}
+              </span>
+            </span>
+          </>
+        )}
       </div>
 
       {/* ── Hairline Divider ── */}
@@ -347,8 +367,8 @@ const Paired = () => {
               Session
             </p>
             <p
-              className={`text-[13px] font-medium mt-1 ${
-                isUnlocked ? "text-amber-300" : "text-zinc-200"
+              className={`text-[13px] font-medium mt-1 tabular-nums ${
+                isUnlocked ? "text-emerald-400" : "text-zinc-400"
               }`}
             >
               {isUnlocked ? lockRemaining || "Unlocked" : "Locked"}
