@@ -16,6 +16,7 @@ import {
 import { CheckSudoStatus, RefreshSudoSession } from "../auth/sudo.service.js";
 import { DeviceOutboundPayload } from "./Types/ws.device.types.js";
 import { classifyCommand, toolApproval } from "../../AI/guards/tool.guard.js";
+import { broadcastDeviceState } from "./helpers/ws.device.helper.js";
 
 export class WebSocketService {
   private static wss: WebSocketServer;
@@ -340,16 +341,14 @@ export class WebSocketService {
         );
       }
       if (status.refreshed) {
-        this.sendToClient(userId, {
-          type: "device_status",
-          device: {
-            id: selectedDeviceId,
-            deviceName: selected_device.deviceName,
-            isUnlocked: true,
-            unlockedUntil: status.expiresAt,
-          },
-          online: true,
-          status: "online",
+        const remainingSeconds = status.expiresAt
+          ? Math.max(0, Math.floor((status.expiresAt - Date.now()) / 1000))
+          : 0;
+        void broadcastDeviceState(userId, selectedDeviceId, {
+          deviceId: selectedDeviceId,
+          isUnlocked: true,
+          remainingSeconds,
+          expiresAt: status.expiresAt,
         });
       }
 
