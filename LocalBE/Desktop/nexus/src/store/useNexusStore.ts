@@ -58,7 +58,7 @@ export const useNexusStore = create<NexusState>((set, get) => ({
   isPaired: false,
   isPendingUnpair: false,
   isAdmin: false,
-  version: "v4.3.1",
+  version: "v4.3.2",
 
   fetchSettings: async () =>
     (await window.nexusAPI?.getSettings()) as NexusSettings,

@@ -1,7 +1,7 @@
 {
-  "version": "4.3.1",
+  "version": "4.3.2",
   "serviceVersion": "4.3.1",
-  "appUrl": "https://github.com/kashifahmed-dev/nexus/releases/download/v4.3.1/nexus-setup.exe",
+  "appUrl": "https://github.com/kashifahmed-dev/nexus/releases/download/v4.3.2/nexus-setup.exe",
   "serviceUrl": "https://github.com/kashifahmed-dev/nexus/releases/download/v4.3.1/nexus-service-setup.exe",
-  "notes": "In-app PIN unlock with cancel support, nexus-service.exe rename, and latest.json update checker."
+  "notes": "Live sudo countdown across desktop and web, synced refresh broadcasts, redesigned Session Access layout, and Check for updates setting."
 }

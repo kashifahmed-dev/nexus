@@ -1,5 +1,5 @@
 #define MyAppName "Nexus"
-#define MyAppVersion "4.3.1"
+#define MyAppVersion "4.3.2"
 #define MyAppPublisher "Nexus Team"
 #define MyAppURL "https://nexuspcai.vercel.app"
 #define MyAppExeName "nexus.exe"
