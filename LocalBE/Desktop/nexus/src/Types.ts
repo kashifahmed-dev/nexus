@@ -10,7 +10,7 @@ export interface NexusSettings {
   autoStart: boolean; // Register HKCU\...\Run\NexusDesktopApp
   startMinimized: boolean; // Pass --hidden when auto-starting at Windows logon
   minimizeToTray: boolean; // Hide window instead of quitting when clicking X
-  autoUpdate: boolean;
+  checkUpdates: boolean;
   notificationsEnabled?: boolean;
   mutedUntil?: number | null; // Epoch ms; notifications suppressed while Date.now() < mutedUntil
   notificationTools?: Partial<Record<NotificationToolKey, boolean>>;

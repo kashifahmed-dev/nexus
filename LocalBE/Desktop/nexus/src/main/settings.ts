@@ -13,7 +13,7 @@ const DEFAULT_SETTINGS: NexusSettings = {
   autoStart: true,
   startMinimized: true,
   minimizeToTray: true,
-  autoUpdate: false,
+  checkUpdates: true,
   notificationsEnabled: true,
   mutedUntil: null,
   notificationTools: { ...DEFAULT_NOTIFICATION_TOOLS },

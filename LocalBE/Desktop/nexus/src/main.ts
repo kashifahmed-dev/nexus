@@ -66,7 +66,9 @@ const createWindow = () => {
       click: () => {
         win.show();
         win.focus();
-        void checkForUpdates(win, false);
+        if (currentSettings.checkUpdates) {
+          void checkForUpdates(win, false);
+        }
       },
     },
     {
@@ -85,7 +87,7 @@ const createWindow = () => {
     },
   ];
   initTray(win, trayItems, appIcon);
-  if (currentSettings.autoUpdate) {
+  if (currentSettings.checkUpdates) {
     setTimeout(() => void checkForUpdates(win, true), 5000);
   }
   // Handle window close -> hide to system tray instead of quitting

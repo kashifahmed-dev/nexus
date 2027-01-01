@@ -1,5 +1,11 @@
 import React, { useEffect, useState } from "react";
-import { AlertCircle, Download, Loader2, LogOut, RefreshCw } from "lucide-react";
+import {
+  AlertCircle,
+  Download,
+  Loader2,
+  LogOut,
+  RefreshCw,
+} from "lucide-react";
 import { NexusSettings, NotificationToolKey, UpdateStatus } from "../Types";
 import { useNexusStore } from "../store/useNexusStore";
 
@@ -99,7 +105,7 @@ const SettingsPanel = () => {
   const [autoStart, setAutoStart] = useState(true);
   const [startMinimized, setStartMinimized] = useState(true);
   const [minimizeToTray, setMinimizeToTray] = useState(true);
-  const [autoUpdate, setAutoUpdate] = useState(false);
+  const [checkUpdates, setCheckUpdates] = useState(true);
   const [notificationsEnabled, setNotificationsEnabled] = useState(true);
   const [mutedUntil, setMutedUntil] = useState<number | null>(null);
   const [activeSnooze, setActiveSnooze] = useState<string>("Off");
@@ -115,7 +121,7 @@ const SettingsPanel = () => {
         setAutoStart(loaded.autoStart);
         setStartMinimized(loaded.startMinimized);
         setMinimizeToTray(loaded.minimizeToTray);
-        setAutoUpdate(loaded.autoUpdate);
+        setCheckUpdates(loaded.checkUpdates);
         setNotificationsEnabled(loaded.notificationsEnabled ?? true);
         const loadedMuted = loaded.mutedUntil ?? null;
         setMutedUntil(loadedMuted);
@@ -152,7 +158,7 @@ const SettingsPanel = () => {
     autoStart,
     startMinimized,
     minimizeToTray,
-    autoUpdate,
+    checkUpdates,
     notificationsEnabled,
     mutedUntil,
     notificationTools,
@@ -160,7 +166,7 @@ const SettingsPanel = () => {
   });
 
   const toggleSetting = (
-    key: "autoStart" | "startMinimized" | "minimizeToTray" | "autoUpdate",
+    key: "autoStart" | "startMinimized" | "minimizeToTray" | "checkUpdates",
   ) => {
     const current = buildCurrentSettings();
     const next = buildCurrentSettings({ [key]: !current[key] });
@@ -168,7 +174,7 @@ const SettingsPanel = () => {
     setAutoStart(next.autoStart);
     setStartMinimized(next.startMinimized);
     setMinimizeToTray(next.minimizeToTray);
-    setAutoUpdate(next.autoUpdate);
+    setCheckUpdates(next.checkUpdates);
     void updateSettings(next);
   };
 
@@ -237,11 +243,11 @@ const SettingsPanel = () => {
       toggle: () => toggleSetting("minimizeToTray"),
     },
     {
-      id: "autoUpdate",
-      label: "Auto update",
-      description: "Automatically download companion updates when available",
-      value: autoUpdate,
-      toggle: () => toggleSetting("autoUpdate"),
+      id: "checkUpdates",
+      label: "Check for updates",
+      description: "Notify when a new Nexus version is available on launch",
+      value: checkUpdates,
+      toggle: () => toggleSetting("checkUpdates"),
     },
   ];
 
