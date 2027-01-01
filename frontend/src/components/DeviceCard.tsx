@@ -4,12 +4,13 @@ import { IconLock, IconLockOpen } from "@tabler/icons-react";
 import { formatUnlockRemaining } from "@/utils/formatUnlockRemaining";
 import { useRouter } from "next/navigation";
 import { useState } from "react";
+import { useNow } from "@/hooks/useNow";
 
 function DeviceCard({ device }: { device: Device }) {
   const router = useRouter();
   const [copied, setCopied] = useState(false);
   const setUnlockingDevice = useDeviceStore((s) => s.setUnlockingDevice);
-
+  const now = useNow(Boolean(device.isUnlocked && device.unlockedUntil));
   const handleCopyId = () => {
     navigator.clipboard.writeText(device.id);
     setCopied(true);
@@ -127,7 +128,10 @@ function DeviceCard({ device }: { device: Device }) {
             >
               {device.isUnlocked
                 ? (() => {
-                    const rem = formatUnlockRemaining(device.unlockedUntil);
+                    const rem = formatUnlockRemaining(
+                      device.unlockedUntil,
+                      now,
+                    );
                     return rem ? `Unlocked · ${rem}` : "Unlocked";
                   })()
                 : "Locked"}
