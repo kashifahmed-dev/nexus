@@ -4,13 +4,19 @@
  */
 export function formatUnlockRemaining(
   unlockedUntil?: number | null,
+  now = Date.now(),
 ): string {
   if (typeof unlockedUntil !== "number") return "";
-  const diffMs = unlockedUntil - Date.now();
-  if (diffMs <= 0) return "";
-  const mins = Math.ceil(diffMs / 60000);
-  if (mins < 60) return `${mins}m left`;
-  const hrs = Math.floor(mins / 60);
-  const rem = mins % 60;
-  return rem > 0 ? `${hrs}h ${rem}m left` : `${hrs}h left`;
+  const secs = Math.max(0, Math.floor((unlockedUntil - now) / 1000));
+  if (secs <= 0) return "";
+  const mins = Math.floor(secs / 60);
+  const remSecs = secs % 60;
+  if (mins >= 60) {
+    const hrs = Math.floor(mins / 60);
+    const remMins = mins % 60;
+    return remMins > 0 ? `${hrs}h ${remMins}m left` : `${hrs}h left`;
+  }
+  return mins > 0
+    ? `${mins}m ${String(remSecs).padStart(2, "0")}s`
+    : `${remSecs}s left`;
 }
