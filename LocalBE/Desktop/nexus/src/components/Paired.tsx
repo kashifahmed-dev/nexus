@@ -1,5 +1,12 @@
 import React, { useEffect, useState } from "react";
-import { Play, Loader2, Lock, Unlock, AlertCircle } from "lucide-react";
+import {
+  Play,
+  Loader2,
+  Lock,
+  Unlock,
+  AlertCircle,
+  ExternalLink,
+} from "lucide-react";
 import { useNexusStore } from "../store/useNexusStore";
 import { UpdateStatus } from "../Types";
 
@@ -139,22 +146,28 @@ const Paired = () => {
 
   return (
     <div className="nx-page flex flex-col justify-center flex-1 w-full max-w-[540px] mx-auto py-4 select-none">
-      {/* ── Eyebrow + Heading (matches web frontend) ── */}
+      {/* ── Eyebrow (state) + Heading (PC name, matches web dashboard) ── */}
       <div>
         <p className="text-[11px] font-medium uppercase tracking-[0.14em] text-zinc-500">
-          {deviceName || "NEXUS DESKTOP"}
+          {hero.title}
         </p>
         <h1 className="text-[32px] leading-[1.12] font-bold tracking-tight text-white mt-2">
-          {hero.title}
+          {deviceName || "Nexus Desktop"}
         </h1>
         <p className="text-[13px] text-zinc-400 mt-2 leading-relaxed">
           {hero.subtitle}
         </p>
       </div>
 
-      {/* ── Primary Actions (honest action labels, proper visual weight) ── */}
-      <div className="mt-6 flex items-center gap-2.5">
-        {!isConnected ? (
+      {/* ── Live Status Line (quiet, no duplicate timer) ── */}
+      <div className="mt-4 flex items-center gap-2 text-xs text-zinc-400">
+        <span className={`w-2 h-2 rounded-full shrink-0 ${hero.dot}`} />
+        <span>{hero.statusLine}</span>
+      </div>
+
+      {/* ── Hero Action (calm: Start agent when offline + Open dashboard link) ── */}
+      <div className="mt-6 flex items-center gap-3">
+        {!isConnected && (
           <button
             type="button"
             disabled={isStartingAgent}
@@ -173,144 +186,16 @@ const Paired = () => {
               </>
             )}
           </button>
-        ) : isUnlocked ? (
-          <button
-            type="button"
-            disabled={isLockingDevice}
-            title="Lock this PC session immediately"
-            onClick={() => void lockDevice()}
-            className="inline-flex items-center gap-1.5 px-4 py-2 rounded-lg border border-white/[0.12] bg-white/[0.03] text-zinc-200 text-xs font-medium hover:bg-rose-500/10 hover:border-rose-500/35 hover:text-rose-300 transition-colors cursor-pointer disabled:opacity-50 disabled:cursor-not-allowed"
-          >
-            {isLockingDevice ? (
-              <>
-                <Loader2 className="w-3.5 h-3.5 animate-spin" />
-                <span>Locking...</span>
-              </>
-            ) : (
-              <>
-                <Lock className="w-3.5 h-3.5" />
-                <span>Lock session</span>
-              </>
-            )}
-          </button>
-        ) : (
-          <button
-            type="button"
-            title="Unlock this PC session with your PIN"
-            onClick={() => {
-              setShowPinInput((v) => !v);
-              setPinError(null);
-            }}
-            className="inline-flex items-center gap-1.5 px-4 py-2 rounded-lg bg-white border border-white text-[#090909] text-xs font-semibold hover:bg-zinc-200 hover:border-zinc-200 transition-colors cursor-pointer"
-          >
-            <Unlock className="w-3.5 h-3.5" />
-            <span>{showPinInput ? "Hide PIN" : "Unlock session"}</span>
-          </button>
         )}
 
         <button
           type="button"
           onClick={() => window.open(deviceSettingsUrl, "_blank")}
-          className="inline-flex items-center gap-1.5 px-4 py-2 rounded-lg bg-transparent border border-white/[0.08] text-zinc-400 text-xs font-medium hover:bg-white/[0.04] hover:border-white/[0.14] hover:text-zinc-100 transition-colors cursor-pointer"
+          className="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-lg bg-transparent border border-white/[0.1] text-zinc-300 text-xs font-medium hover:bg-white/[0.05] hover:border-white/[0.18] hover:text-white transition-colors cursor-pointer"
         >
-          <span>Device settings</span>
+          <span>Open dashboard</span>
+          <ExternalLink className="w-3 h-3 text-zinc-500" />
         </button>
-      </div>
-
-      {/* ── Inline PIN Unlock Input (open theme, no modal) ── */}
-      {isConnected && !isUnlocked && showPinInput && (
-        <form
-          onSubmit={handleUnlockSubmit}
-          className="mt-4 flex flex-col gap-2"
-        >
-          <div className="flex items-center gap-2">
-            <input
-              type="password"
-              inputMode="numeric"
-              autoFocus
-              value={pin}
-              disabled={isUnlockingDevice}
-              onChange={(e) => {
-                setPin(e.target.value);
-                if (pinError) setPinError(null);
-              }}
-              onKeyDown={(e) => {
-                if (e.key === "Escape") {
-                  setShowPinInput(false);
-                  setPin("");
-                  setPinError(null);
-                }
-              }}
-              placeholder="Enter device PIN"
-              className="w-44 h-9 px-3 rounded-lg bg-white/[0.03] border border-white/[0.12] text-xs font-mono text-white placeholder:text-zinc-500 outline-none focus:border-white/35 transition-colors disabled:opacity-50"
-            />
-            <button
-              type="submit"
-              disabled={isUnlockingDevice || !pin.trim()}
-              className="inline-flex items-center gap-1.5 h-9 px-3.5 rounded-lg bg-white text-[#090909] text-xs font-semibold hover:bg-zinc-200 transition-colors cursor-pointer disabled:opacity-40 disabled:cursor-not-allowed"
-            >
-              {isUnlockingDevice ? (
-                <>
-                  <Loader2 className="w-3.5 h-3.5 animate-spin" />
-                  <span>Unlocking...</span>
-                </>
-              ) : (
-                <span>Confirm</span>
-              )}
-            </button>
-            <button
-              type="button"
-              onClick={() => {
-                if (isUnlockingDevice) {
-                  cancelUnlock();
-                }
-                setShowPinInput(false);
-                setPin("");
-                setPinError(null);
-              }}
-              className="h-9 px-2.5 rounded-lg text-xs text-zinc-400 hover:text-zinc-100 transition-colors cursor-pointer"
-            >
-              Cancel
-            </button>
-          </div>
-          {pinError && (
-            <div className="flex items-center gap-1.5 text-xs text-rose-400">
-              <AlertCircle className="w-3.5 h-3.5 shrink-0" />
-              <span>{pinError}</span>
-            </div>
-          )}
-        </form>
-      )}
-
-      {/* ── Live Status Line ── */}
-      <div className="mt-5 flex items-center gap-2.5 text-xs text-zinc-400">
-        <span className="inline-flex items-center gap-2">
-          <span className={`w-2 h-2 rounded-full shrink-0 ${hero.dot}`} />
-          <span>{hero.statusLine}</span>
-        </span>
-        {isConnected && (
-          <>
-            <span className="text-zinc-700">·</span>
-            <span
-              className={`inline-flex items-center gap-1.5 font-medium ${
-                isUnlocked ? "text-emerald-400" : "text-zinc-400"
-              }`}
-            >
-              {isUnlocked ? (
-                <Unlock className="w-3 h-3" />
-              ) : (
-                <Lock className="w-3 h-3" />
-              )}
-              <span>
-                {isUnlocked
-                  ? lockRemaining
-                    ? `Unlocked (${lockRemaining})`
-                    : "Unlocked"
-                  : "Locked"}
-              </span>
-            </span>
-          </>
-        )}
       </div>
 
       {/* ── Hairline Divider ── */}
@@ -351,27 +236,144 @@ const Paired = () => {
           </button>
         </div>
 
-        {/* Inline Metrics Strip (no boxes!) */}
-        <div className="grid grid-cols-4 gap-4 pt-2">
+        {/* Session Access Row (both Lock and Unlock live in the exact same spot) */}
+        <div className="space-y-3">
+          <div className="flex items-center justify-between gap-4">
+            <div className="min-w-0">
+              <p className="text-[11px] font-medium uppercase tracking-[0.12em] text-zinc-500">
+                Session Access
+              </p>
+              <p
+                className={`text-[13px] mt-1 inline-flex items-center gap-1.5 tabular-nums ${
+                  !isConnected
+                    ? "text-zinc-500"
+                    : isUnlocked
+                      ? "text-emerald-400 font-medium"
+                      : "text-zinc-400"
+                }`}
+              >
+                {isConnected &&
+                  (isUnlocked ? (
+                    <Unlock className="w-3.5 h-3.5" />
+                  ) : (
+                    <Lock className="w-3.5 h-3.5" />
+                  ))}
+                <span>
+                  {!isConnected
+                    ? "Unavailable while offline"
+                    : isUnlocked
+                      ? lockRemaining
+                        ? `Unlocked · ${lockRemaining}`
+                        : "Unlocked"
+                      : "Locked — PIN required for commands"}
+                </span>
+              </p>
+            </div>
+            {isConnected &&
+              (isUnlocked ? (
+                <button
+                  type="button"
+                  disabled={isLockingDevice}
+                  title="Lock this PC session immediately"
+                  onClick={() => void lockDevice()}
+                  className="inline-flex items-center justify-center gap-1.5 h-8 min-w-[84px] px-3 shrink-0 rounded-lg border border-white/[0.12] bg-transparent text-zinc-300 text-xs font-medium hover:bg-red-600 hover:border-red-600 hover:text-white transition-colors cursor-pointer disabled:opacity-50 disabled:cursor-not-allowed"
+                >
+                  {isLockingDevice ? (
+                    <Loader2 className="w-3 h-3 animate-spin" />
+                  ) : (
+                    <Lock className="w-3 h-3" />
+                  )}
+                  <span>{isLockingDevice ? "Locking..." : "Lock"}</span>
+                </button>
+              ) : (
+                <button
+                  type="button"
+                  title="Unlock this PC session with your PIN"
+                  onClick={() => {
+                    setShowPinInput((v) => !v);
+                    setPinError(null);
+                  }}
+                  className="inline-flex items-center justify-center gap-1.5 h-8 min-w-[84px] px-3 shrink-0 rounded-lg bg-white border border-white text-[#090909] text-xs font-semibold hover:bg-zinc-200 hover:border-zinc-200 transition-colors cursor-pointer"
+                >
+                  <Unlock className="w-3 h-3" />
+                  <span>{showPinInput ? "Hide" : "Unlock"}</span>
+                </button>
+              ))}
+          </div>
+
+          {isConnected && !isUnlocked && showPinInput && (
+            <form
+              onSubmit={handleUnlockSubmit}
+              className="flex flex-col gap-2 pt-1"
+            >
+              <div className="flex items-center gap-2">
+                <input
+                  type="password"
+                  inputMode="numeric"
+                  autoFocus
+                  value={pin}
+                  disabled={isUnlockingDevice}
+                  onChange={(e) => {
+                    setPin(e.target.value);
+                    if (pinError) setPinError(null);
+                  }}
+                  onKeyDown={(e) => {
+                    if (e.key === "Escape") {
+                      setShowPinInput(false);
+                      setPin("");
+                      setPinError(null);
+                    }
+                  }}
+                  placeholder="Enter device PIN"
+                  className="w-44 h-8 px-3 rounded-lg bg-white/[0.03] border border-white/[0.12] text-xs font-mono text-white placeholder:text-zinc-500 outline-none focus:border-white/35 transition-colors disabled:opacity-50"
+                />
+                <button
+                  type="submit"
+                  disabled={isUnlockingDevice || !pin.trim()}
+                  className="inline-flex items-center gap-1.5 h-8 px-3.5 rounded-lg bg-white text-[#090909] text-xs font-semibold hover:bg-zinc-200 transition-colors cursor-pointer disabled:opacity-40 disabled:cursor-not-allowed"
+                >
+                  {isUnlockingDevice ? (
+                    <>
+                      <Loader2 className="w-3 h-3 animate-spin" />
+                      <span>Unlocking...</span>
+                    </>
+                  ) : (
+                    <span>Confirm</span>
+                  )}
+                </button>
+                <button
+                  type="button"
+                  onClick={() => {
+                    if (isUnlockingDevice) {
+                      cancelUnlock();
+                    }
+                    setShowPinInput(false);
+                    setPin("");
+                    setPinError(null);
+                  }}
+                  className="h-8 px-2.5 rounded-lg text-xs text-zinc-400 hover:text-zinc-100 transition-colors cursor-pointer"
+                >
+                  Cancel
+                </button>
+              </div>
+              {pinError && (
+                <div className="flex items-center gap-1.5 text-xs text-rose-400">
+                  <AlertCircle className="w-3.5 h-3.5 shrink-0" />
+                  <span>{pinError}</span>
+                </div>
+              )}
+            </form>
+          )}
+        </div>
+
+        {/* Inline Metrics Strip (no duplicate Session!) */}
+        <div className="grid grid-cols-3 gap-4 pt-2">
           <div>
             <p className="text-[10px] font-medium uppercase tracking-[0.12em] text-zinc-500">
               Cloud
             </p>
             <p className="text-[13px] font-medium text-zinc-200 mt-1">
               {!isConnected ? "Offline" : isCloudConnected ? "Live" : "Syncing"}
-            </p>
-          </div>
-
-          <div>
-            <p className="text-[10px] font-medium uppercase tracking-[0.12em] text-zinc-500">
-              Session
-            </p>
-            <p
-              className={`text-[13px] font-medium mt-1 tabular-nums ${
-                isUnlocked ? "text-emerald-400" : "text-zinc-400"
-              }`}
-            >
-              {isUnlocked ? lockRemaining || "Unlocked" : "Locked"}
             </p>
           </div>
 
