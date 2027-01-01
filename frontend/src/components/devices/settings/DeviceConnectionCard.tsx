@@ -3,6 +3,7 @@
 import { IconCheck, IconCopy } from "@tabler/icons-react";
 import type { Device } from "@/store/types/deviceStore.types";
 import { formatUnlockRemaining } from "@/utils/formatUnlockRemaining";
+import { useNow } from "@/hooks/useNow";
 
 interface DeviceConnectionCardProps {
   device: Device;
@@ -17,6 +18,11 @@ export default function DeviceConnectionCard({
   copied,
   onCopyId,
 }: DeviceConnectionCardProps) {
+  const now = useNow(Boolean(device.isUnlocked && device.unlockedUntil));
+  const isUnlockedLive =
+    Boolean(device.isUnlocked) &&
+    (!device.unlockedUntil || device.unlockedUntil > now);
+
   return (
     <section className="rounded-2xl border border-brand-border/50 bg-brand-surface p-5">
       <h2 className="mb-4 text-sm font-semibold text-brand-glow">
@@ -54,10 +60,10 @@ export default function DeviceConnectionCard({
 
         <div className="rounded-xl border border-brand-border/40 bg-brand-card p-3.5">
           <span className="text-brand-glow/65">Sudo Session</span>
-          <p className="mt-1.5 text-brand-glow/90">
-            {device.isUnlocked
+          <p className="mt-1.5 text-brand-glow/90 tabular-nums">
+            {isUnlockedLive
               ? (() => {
-                  const rem = formatUnlockRemaining(device.unlockedUntil);
+                  const rem = formatUnlockRemaining(device.unlockedUntil, now);
                   return rem ? `Active · ${rem}` : "Active";
                 })()
               : "Locked"}
