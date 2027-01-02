@@ -9,7 +9,8 @@ import { broadcastDeviceState } from "../websocket/helpers/ws.device.helper.js";
 /**
  * Real Params Comes from ENV
  */
-const SUDO_TTL_SECONDS = env.SUDO_TTL_SECONDS || 20 * 60;
+const SUDO_TTL_SECONDS = env.SUDO_TTL_SECONDS || 30 * 60;
+const SUDO_ABSOLUTE_TTL_SECONDS = env.SUDO_ABSOLUTE_TTL_SECONDS || 2 * 60 * 60;
 const PIN_LOCK_SECONDS = env.PIN_LOCK_SECONDS || 2 * 60;
 const MAX_PIN_ATTEMPTS = env.MAX_PIN_ATTEMPTS || 2;
 const SUDO_REFRESH_THRESHOLD = env.SUDO_REFRESH_THRESHOLD || 25 * 60;
@@ -130,24 +131,27 @@ const UnlockDeviceSudo = async (
       };
     }
 
-    // 4. Success: Clear failed attempts & start 30-min Sudo session
+    // 4. Success: Clear failed attempts & start Dual-TTL Sudo session (idle + hard cap)
+    const now = Date.now();
+    const initialTtl = Math.min(SUDO_TTL_SECONDS, SUDO_ABSOLUTE_TTL_SECONDS);
+    const hardExpiresAt = now + SUDO_ABSOLUTE_TTL_SECONDS * 1000;
+    const expiresAt = now + initialTtl * 1000;
     await redis.del(failKey, lockKey);
-    await redis.set(sudoKey, "active", { ex: SUDO_TTL_SECONDS });
-    const expiresAt = Date.now() + SUDO_TTL_SECONDS * 1000;
+    await redis.set(sudoKey, String(hardExpiresAt), { ex: initialTtl });
     void broadcastDeviceState(userId, deviceId, {
       deviceId,
       isUnlocked: true,
-      remainingSeconds: SUDO_TTL_SECONDS,
+      remainingSeconds: initialTtl,
       expiresAt,
     });
     return {
       success: true,
-      msg: "Device successfully unlocked for 30 minutes if device remaine idle! (Refresh on Each command)",
+      msg: `Device unlocked for ${Math.round(initialTtl / 60)}m idle (${Math.round(SUDO_ABSOLUTE_TTL_SECONDS / 60)}m max).`,
       data: {
         deviceId,
         isUnlocked: true,
-        expiresInSeconds: SUDO_TTL_SECONDS,
-        expiresAt: Date.now() + SUDO_TTL_SECONDS * 1000,
+        expiresInSeconds: initialTtl,
+        expiresAt,
       },
     };
   } catch (error: any) {
@@ -212,16 +216,33 @@ const CheckSudoStatus = async (
  * @param deviceId
  */
 const RefreshSudoSession = async (userId: string, deviceId: string) => {
+  const sudoKey = `sudo:${userId}:${deviceId}`;
   const status = await CheckSudoStatus(userId, deviceId);
   if (!status.success || !status.data?.isUnlocked) {
     return { isUnlocked: false, refreshed: false, expiresAt: null };
   }
+
+  const raw = await redis.get<string | number>(sudoKey);
+  const now = Date.now();
+  const parsedHard = Number(raw);
+  const hardExpiresAt =
+    Number.isFinite(parsedHard) && parsedHard > 0
+      ? parsedHard
+      : now + SUDO_ABSOLUTE_TTL_SECONDS * 1000;
+
+  const remainingHardSeconds = Math.floor((hardExpiresAt - now) / 1000);
+  if (remainingHardSeconds <= 0) {
+    await redis.del(sudoKey);
+    return { isUnlocked: false, refreshed: false, expiresAt: null };
+  }
+
   if (status.data.remainingSeconds <= SUDO_REFRESH_THRESHOLD) {
-    await redis.expire(`sudo:${userId}:${deviceId}`, SUDO_TTL_SECONDS);
+    const nextTtl = Math.min(SUDO_TTL_SECONDS, remainingHardSeconds);
+    await redis.set(sudoKey, String(hardExpiresAt), { ex: nextTtl });
     return {
       isUnlocked: true,
       refreshed: true,
-      expiresAt: Date.now() + SUDO_TTL_SECONDS * 1000,
+      expiresAt: now + nextTtl * 1000,
     };
   }
   return {
